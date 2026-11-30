@@ -38,8 +38,8 @@ Each resource has access levels, and each level includes the ones before it. For
 
 The **Account access** card and each environment card offer two presets:
 
-- **Read only.** Grants the lowest level on each resource, so the token can read workflows but not run them. It leaves out [API keys](/developer-tools/api-keys), because an API key can trigger workflows through the [Knock API](/api-reference/overview).
-- **Read and write.** Grants the highest level on each resource, so the token can also run workflows, promote commits, and read API keys.
+- **Read only.** Grants the lowest level on each resource, so the token can read resources but not change them. It leaves out [API keys](/developer-tools/api-keys), because an API key can trigger workflows through the [Knock API](/api-reference/overview).
+- **Read and write.** Grants the highest level on each resource, so the token can take actions like running workflows, promoting commits, and reading API keys.
 
 Neither preset grants **Environments**, **Billing**, **Agent sessions**, or **Manage** on **Members**. Both grant **Read** on **Members**. Set those resources yourself if the token needs them.
 
@@ -62,34 +62,33 @@ Account access applies across the whole account, not to one environment.
 
 <Callout
   type="warning"
-  title="Agent runs use the token's role, not its access"
+  title="Agent runs use a token's role, not its access."
   text={
     <>
       A <a href="/ai/agent">Knock agent</a> run started with a service token
-      acts with the token's role. The token's account and environment access
-      don't limit what the run can do.
+      acts with the token's role, which it inherits from the account member who
+      created it. The token's account and environment access don't limit what
+      the run can do.
     </>
   }
 />
 
 ### Environment access
 
-Environment access sets what the token can do inside each environment. The control next to **Environment access** decides how it applies:
+Environment access sets what the token can do inside each environment:
 
 - **All.** The token has the same access in every environment, including environments created later.
 - **Granular.** You set access for each environment on its own card. An environment created later starts with no access until you grant it on the token's page.
 
-If you've enabled environments, use **Granular** to give a token different access in each one, such as **Read and write** in development and **Read only** in production, or to keep a token out of production.
+If you've enabled environments, use **Granular** to give a token different access in each one, such as **Read and write** in development and **Read only** in production, or to keep a token out of production. A token's access in the development environment also applies on its [branches](/version-control/branches).
 
-Switching from **All** to **Granular** keeps each environment's access. Switching from **Granular** to **All** gives every environment the narrowest access they share, so the switch never widens what an environment can do. The dashboard asks you to confirm before it applies the change.
-
-If you've enabled environments, a token's access in the development environment also applies on its [branches](/version-control/branches).
+Switching from **All** to **Granular** preserves each environment's current access until you update it. Switching from **Granular** to **All** gives every environment the narrowest access they share, so the switch never widens what an environment can do. The dashboard asks you to confirm before it applies the change.
 
 Environment access covers these resources:
 
 | Resource             | Levels                | What it covers                                                                                              |
 | -------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Workflows            | Read, Run, Manage     | Workflows and their steps. **Run** triggers workflows.                                                      |
+| Workflows            | Read, Run, Manage     | Workflows and their steps. **Run** grants the ability to trigger workflows.                                 |
 | Guides               | Read, Manage          | In-app guides.                                                                                              |
 | Broadcasts           | Read, Manage          | Broadcasts.                                                                                                 |
 | Email layouts        | Read, Manage          | Email layouts.                                                                                              |
@@ -117,9 +116,8 @@ Environment access covers these resources:
 Your own role limits the access you can give a token:
 
 - You can only grant permissions your role holds in each environment. The dashboard disables any level or preset you can't grant.
-- Only owners can give a token full access or grant **Billing**. Once a token is restricted, only an owner can give it full access again.
-- When you edit a token that holds more than you could grant, you can still narrow its access.
-- When the token's role ranks above yours, such as an owner's token edited by an admin, you can only remove access.
+- Only owners can give a token full access or grant **Billing**.
+- You can always narrow a token's access, even when it holds more than you could grant. When the token's role ranks above yours, such as an owner's token edited by an admin, narrowing is the only change you can make.
 
 ## Change a token's access
 
@@ -129,17 +127,17 @@ Your own role limits the access you can give a token:
 
 The change takes effect immediately in every environment it touches, including production. The [audit log](/manage-your-account/audit-logs) records each change to a token's access.
 
-The **Details** tab summarizes the token's access, such as "Read and write in Development, Read only in Production", and shows who created the token, when it expires, and when it was last used.
+The token's **Details** tab summarizes its access, such as "Read and write in Development, Read only in Production," and shows who created the token, when it expires, and when it was last used.
 
-## When a request is outside a token's access
+## Insufficient access errors
 
-When a token calls a Management API endpoint it doesn't have access to, the request fails with a `403` and this message:
+When a token is used for a Management API, CLI, or MCP server action that it doesn't have access to, the request fails with a `403` and this message:
 
 ```text
 This token does not have the required permissions to perform this action
 ```
 
-The CLI and the MCP server return the same error, because they call the Management API with the token. To fix it, [change the token's access](#change-a-tokens-access) to include the resource and environment the request needs.
+To fix it, [change the token's access](#change-a-tokens-access) to include the resource and environment the request needs.
 
 ## Expiration
 
@@ -173,8 +171,8 @@ Deleting a token revokes it immediately. From then on, requests that use it fail
   >
     Yes. Pass the token as a bearer credential in your MCP client config. See
     [authenticate with a service
-    token](/ai/mcp-server#authenticate-with-a-service-token) for the config. The
-    MCP server can only do what the token's access includes.
+    token](/ai/mcp-server#authenticate-with-a-service-token) for more detail.
+    The MCP server can only do what the token's access includes.
   </Accordion>
   <Accordion
     title="How can I know which changes were made by a specific service token?"
