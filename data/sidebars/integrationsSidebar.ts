@@ -11,6 +11,10 @@ export const INTEGRATIONS_SIDEBAR: SidebarContent[] = [
     slug: "/integrations/overview",
   },
   {
+    title: "Channel groups",
+    slug: "/integrations/channel-groups",
+  },
+  {
     title: "Sources",
     slug: "/integrations/sources",
     pages: [
