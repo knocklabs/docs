@@ -7,7 +7,7 @@ section: Designing workflows
 
 Exit criteria end a [workflow](/concepts/workflows) run early when something happens for the run's recipient. Use them when an action from the recipient makes the rest of the workflow unnecessary. For example, an onboarding workflow that sends a reminder every few days can exit as soon as the recipient completes an "Account activated" [goal](/concepts/goals), without your application calling the [cancel workflow API](/api-reference/workflows/cancel).
 
-A workflow can have up to five exit rules. A run exits when any one of them matches.
+A workflow can have up to five exit criteria. A run exits when any one of them matches.
 
 ## How exit criteria work
 
@@ -18,7 +18,7 @@ A run can exit only while it's paused. The steps that can pause a run are:
 - [Wait for event functions](/designing-workflows/wait-for-event-function), until a matching event is received or the wait time expires.
 - [Fetch functions](/designing-workflows/fetch-function), during a [retry backoff](/designing-workflows/fetch-function#error-handling).
 
-Knock starts listening for a run's exit rules the first time the run pauses, so an event that arrives before then doesn't exit the run. From that point until the run finishes, a matching event exits the run. If the run is paused, it exits right away. If the run is between pauses, it exits at its next pause, or completes as normal if it doesn't pause again.
+Knock starts listening for a run's exit criteria the first time the run pauses, so an event that arrives before then doesn't exit the run. From that point until the run finishes, a matching event exits the run. If the run is paused, it exits right away. If the run is between pauses, it exits at its next pause, or completes as normal if it doesn't pause again.
 
 When a run exits:
 
@@ -28,11 +28,11 @@ When a run exits:
 
 Exit criteria also apply to [test runs](/send-notifications/testing-workflows).
 
-## Exit rules
+## Types of exit criteria
 
-Each exit rule listens for one kind of event for the run's recipient.
+Each exit criteria listens for one kind of event for the run's recipient.
 
-| Rule                            | The run exits when                                             |
+| Exit criteria                   | The run exits when                                             |
 | ------------------------------- | -------------------------------------------------------------- |
 | **This goal completes**         | The workflow's attached goal completes for the recipient.      |
 | **Source event occurs**         | A connected source sends the selected event for the recipient. |
@@ -40,15 +40,15 @@ Each exit rule listens for one kind of event for the run's recipient.
 
 ### Goal completion
 
-A goal rule exits the run when Knock records a [completion](/concepts/goals#completions) of the goal [attached to the workflow](/concepts/goals#attaching-a-goal-to-messaging) for the recipient. A workflow can have one attached goal, so it can have one goal rule.
+Goal completion exit criteria exit the run when Knock records a [completion](/concepts/goals#completions) of the goal [attached to the workflow](/concepts/goals#attaching-a-goal-to-messaging) for the recipient. A workflow can have one attached goal, so it can have one goal completion exit criteria.
 
-Goal attachments belong to an environment and go live without a commit, so a goal rule exits runs only in the environments where the workflow has an attached goal. Without one, the rule doesn't exit runs, and the **End of run** tab shows "No goal is attached, so this rule won't exit runs."
+Goal attachments belong to an environment and go live without a commit, so goal completion exit criteria exit runs only in the environments where the workflow has an attached goal. Without one, they don't exit runs, and the **End of run** tab shows "No goal is attached, so this rule won't exit runs."
 
-Goal rules don't take match conditions. To narrow when the rule matches, change the goal's [condition](/concepts/goals#goal-conditions).
+Goal completion exit criteria don't take match conditions. To narrow when they match, change the goal's [condition](/concepts/goals#goal-conditions).
 
 ### Source event
 
-A source event rule exits the run when a connected [source](/integrations/sources/overview) sends the selected event for the recipient. Configure:
+Source event exit criteria exit the run when a connected [source](/integrations/sources/overview) sends the selected event for the recipient. Configure:
 
 - **Event.** The source event to listen for. The source must be configured in the environment.
 - **Recipient path.** The path on the incoming event that contains the Knock user ID. Source events contain a `body` and `headers`, so the path usually starts with `body`, such as `body.userId`. Legacy [Segment](/integrations/sources/legacy/segment), [RudderStack](/integrations/sources/legacy/rudderstack), and [HTTP](/integrations/sources/legacy/http) sources use the top-level `userId` instead.
@@ -57,38 +57,38 @@ The run exits only when the user ID at the recipient path is the run's recipient
 
 ### Audience membership
 
-An audience rule exits the run when the recipient's membership in a [dynamic audience](/concepts/audiences#dynamic-audiences) changes. Configure:
+Audience exit criteria exit the run when the recipient's membership in a [dynamic audience](/concepts/audiences#dynamic-audiences) changes. Configure:
 
 - **Audience.** The audience to watch. It must be a dynamic audience in the environment.
 - **Membership event.** Either **Enter** or **Exit**.
 
 ### Match conditions
 
-Source event and audience rules can take match conditions, which filter the events that exit the run. They use the same [conditions builder](/concepts/conditions) and variables as [wait for event match conditions](/designing-workflows/wait-for-event-function#match-conditions), with the incoming event under `event.*`. A rule matches when any of its condition groups matches, and a group matches when all of its conditions match.
+Source event and audience exit criteria can take match conditions, which filter the events that exit the run. They use the same [conditions builder](/concepts/conditions) and variables as [wait for event match conditions](/designing-workflows/wait-for-event-function#match-conditions), with the incoming event under `event.*`. Each one matches when any of its condition groups matches, and a group matches when all of its conditions match.
 
-Each rule's match conditions must be 2 KB or smaller when serialized as JSON.
+The match conditions on each exit criteria must be 2 KB or smaller when serialized as JSON.
 
-### Rules that listen for the same event
+### Exit criteria that listen for the same event
 
-Two rules can't listen for the same event, even when their match conditions differ. Rules listen for the same event when they use the same source event and recipient path, or the same audience and membership event. The dashboard marks the second rule with "Same as another condition. Remove one to save your changes." To exit on more than one set of conditions for an event, add each set as a condition group on a single rule.
+Two exit criteria can't listen for the same event, even when their match conditions differ. They listen for the same event when they use the same source event and recipient path, or the same audience and membership event. The dashboard marks the second one with "Same as another condition. Remove one to save your changes." To exit on more than one set of conditions for an event, add each set as a condition group on a single exit criteria.
 
 ## Add exit criteria to a workflow
 
 Exit criteria are part of the workflow, so changes to them take effect when you commit the workflow.
 
 1. Open the workflow and click the **End** node at the bottom of the workflow. The **End of run** tab opens.
-2. Under **Exits when**, choose a rule and configure it. To add another rule, use **Add a condition**.
+2. Under **Exits when**, choose a type and configure it. To add more exit criteria, use **Add a condition**.
 3. Commit the workflow. In production, the action is labeled **Publish**.
 
-If the workflow has no step that pauses a run, the **End of run** tab shows "These won't take effect until the workflow has a delay, batch, or wait-for-event step. A run can only exit while it waits at one." Add one of those steps for the rules to exit runs.
+If the workflow has no step that pauses a run, the **End of run** tab shows "These won't take effect until the workflow has a delay, batch, or wait-for-event step. A run can only exit while it waits at one." Add one of those steps for the exit criteria to exit runs.
 
-If you've enabled [environments](/version-control/environments), exit criteria are promoted with the workflow. Audiences and sources are set up in each environment, so when you promote, merge, or clone a workflow, Knock warns you about any audience or source its exit rules use that's missing from the target environment. A rule whose audience is missing doesn't exit runs there.
+If you've enabled [environments](/version-control/environments), exit criteria are promoted with the workflow. Audiences and sources are set up in each environment, so when you promote, merge, or clone a workflow, Knock warns you about any audience or source its exit criteria use that's missing from the target environment. Audience exit criteria whose audience is missing don't exit runs there.
 
-Knock refuses to delete a source while a workflow's exit criteria use it, in any environment. Remove those rules and commit each workflow, or archive it, before you delete the source.
+Knock refuses to delete a source while a workflow's exit criteria use it, in any environment. Remove those exit criteria and commit each workflow, or archive it, before you delete the source.
 
 ## Manage exit criteria programmatically
 
-With the [Management API](/mapi-reference/workflows/schemas/workflow) and the [CLI](/cli/workflow/file-structure), set exit criteria in the workflow's `exit_criteria` field. It's a list of up to five rules, each with an `event` and optional `match_conditions`. Set `exit_criteria` to an empty list to remove every rule.
+With the [Management API](/mapi-reference/workflows/schemas/workflow) and the [CLI](/cli/workflow/file-structure), set exit criteria in the workflow's `exit_criteria` field. It's a list of up to five exit criteria, each with an `event` and optional `match_conditions`. Set `exit_criteria` to an empty list to remove them all.
 
 ```json title="Example exit criteria"
 {
@@ -115,9 +115,9 @@ With the [Management API](/mapi-reference/workflows/schemas/workflow) and the [C
 }
 ```
 
-The `event_type` sets the rule:
+The `event_type` sets the type of exit criteria:
 
-| `event_type`         | Rule                | Other `event` fields                                         |
+| `event_type`         | Type                | Other `event` fields                                         |
 | -------------------- | ------------------- | ------------------------------------------------------------ |
 | `goal_completed`     | Goal completion     | None. `match_conditions` must be empty.                      |
 | `integration_source` | Source event        | `integration_source_key`, `event_key`, and `recipient_path`. |
@@ -125,9 +125,9 @@ The `event_type` sets the rule:
 
 ## Debugging exited runs
 
-In the [workflow debugger](/send-notifications/debugging-workflows), an exited run has the **Exited** status. Select the **End** node to see which rule matched. See [when a run exits early](/send-notifications/debugging-workflows#when-a-run-exits-early) for more.
+In the [workflow debugger](/send-notifications/debugging-workflows), an exited run has the **Exited** status. Select the **End** node to see which exit criteria matched. See [when a run exits early](/send-notifications/debugging-workflows#when-a-run-exits-early) for more.
 
 ## Exit criteria and other ways to stop a run
 
-- **The cancel workflow API.** [Canceling a workflow](/send-notifications/canceling-workflows) stops a run when your application decides it should stop. If a cancellation request and an exit rule both apply to a paused run, the run ends canceled.
-- **A wait for event step.** A [wait for event step](/designing-workflows/wait-for-event-function) set to halt on match listens only while the run waits at that step. Exit criteria listen at every pause. If one event both resumes a wait for event step and matches an exit rule, the run exits.
+- **The cancel workflow API.** [Canceling a workflow](/send-notifications/canceling-workflows) stops a run when your application decides it should stop. If a cancellation request and the workflow's exit criteria both apply to a paused run, the run ends canceled.
+- **A wait for event step.** A [wait for event step](/designing-workflows/wait-for-event-function) set to halt on match listens only while the run waits at that step. Exit criteria listen at every pause. If one event both resumes a wait for event step and matches the workflow's exit criteria, the run exits.
