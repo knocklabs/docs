@@ -9,12 +9,12 @@ layout: integrations
 A channel group combines channels of the same type into a single destination for a channel step. The group's channel rules decide which of its channels send the message on each run, so one step can send to several providers. Use a channel group to:
 
 - **Send through several providers at once.** A push group holding APNs and FCM sends to iOS and Android devices from one push step.
-- **Route by recipient.** Send through a different SMS provider based on a recipient's country, or a different email channel for a given tenant.
+- **Route by recipient.** Send through a different SMS provider based on a recipient's country, or a different email channel for a given [tenant](/multi-tenancy/overview).
 - **Split traffic by percentage.** Warm a sending domain or move a share of recipients to a new provider. See the [sender domain migration tutorial](/tutorials/sender-domain-migration) for an example.
 - **Easily switch providers.** A group is a useful channel abstraction; switching later only means updating the group without having to change each workflow.
 
 <Callout
-  type="info"
+  type="warning"
   title="Channel group changes apply to every environment at once."
   text={
     <>
@@ -44,32 +44,6 @@ Use the button above, or complete the following steps:
 2. Select the channel type, then select **Target a group of channels**.
 3. Enter a **Name** and a **Key** for the group. The key must be unique and can't be changed after you create the group.
 4. Click **Create**.
-
-<figure>
-  <div className="flex flex-col gap-4 md:flex-row md:items-start">
-    <div className="min-w-0 md:flex-1">
-      <Image
-        src="/images/integrations/channel-groups/create-channel-group-modal.webp"
-        alt="The Target a group of channels option in the create channel modal"
-        width={2000}
-        height={1270}
-      />
-    </div>
-    <div className="min-w-0 md:flex-1">
-      <Image
-        src="/images/integrations/channel-groups/create-channel-group-list-button.webp"
-        alt="The create channel group button beside a channel type on the channels page"
-        width={2000}
-        height={1269}
-      />
-    </div>
-  </div>
-  <figcaption>
-    Start a channel group from <strong>Target a group of channels</strong> in
-    the create channel modal, or from the group button beside a channel type on
-    the channels page.
-  </figcaption>
-</figure>
 
 You can also ask the [Knock agent](/ai/agent) to create or update a channel group, or manage groups with the [Management API](/mapi-reference/channel_groups).
 
@@ -111,7 +85,7 @@ A random distribution condition routes a percentage of recipients to the channel
 
 Keep these limits in mind when you write rules:
 
-- **A channel sends at most one message per run.** When more than one rule targets _the same channel_ and several of them match, the channel still sends once.
+- **Matching rules don't multiply sends.** When several rules target _the same channel_ and more than one of them match, Knock sends through that channel once, the same as if a single rule matched. A push channel still delivers to each of the recipient's device tokens.
 - **A failed send doesn't fall back to another channel.** Rules decide which channels send before delivery, so if one channel fails, Knock doesn't try the next channel in the group.
 
 ## Use a channel group in a workflow or broadcast
@@ -134,13 +108,6 @@ Random cohorts route recipients by percentage rather than by evaluating a proper
 Knock hashes the recipient ID against the channel group to assign the cohort, so a given recipient consistently routes to the same channel across workflow runs.
 
 A single cohort rule only determines routing for the recipients inside that cohort, so it should be paired with at least one additional rule to catch remaining recipients. Set the channel group's `operator` to `any` so that messages are routed to only the first matching rule. To route the remaining recipients, create an `always` rule pointing at the fallback channel. The fallback rule must be the last rule in the group, after the cohort rule, so that only recipients not belonging to the cohort will reach it. With this configuration, Knock routes the cohort to the first channel and everyone else to the second.
-
-<Image
-  src="/images/integrations/channel-groups/random-cohort-rules.png"
-  alt="A first match channel group that sends 10% of recipients through Cloudflare and everyone else through Knock email"
-  width={1578}
-  height={996}
-/>
 
 ### Using more than one cohort
 
