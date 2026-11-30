@@ -1,16 +1,16 @@
 ---
 title: Service tokens
-description: Create service tokens for the Management API, CLI, and MCP server, and scope each one to the resources and environments it needs.
+description: Create service tokens and scope each one to the resources and environments it needs.
 section: Developer tools
 ---
 
-A service token authenticates requests to the [Management API](/developer-tools/management-api), [CLI](/developer-tools/knock-cli), and [MCP server](/ai/mcp-server) for resources under your Knock account. Service tokens start with `knock_st_`. They don't authenticate the Knock API, which uses [API keys](/developer-tools/api-keys).
+A service token authenticates requests to the [Management API](/developer-tools/management-api), [CLI](/developer-tools/knock-cli), and [MCP server](/ai/mcp-server) for resources under your Knock account. Service tokens start with `knock_st_`.
 
 Service tokens are account-wide. Each token's access decides which resources it can use and which [environments](/version-control/environments) it can reach, so you can give a CI pipeline, a script, or an agent only what it needs.
 
 ## Who can manage service tokens
 
-You need the owner or admin [role](/manage-your-account/roles-and-permissions), or a custom permission group that's allowed to manage service tokens.
+To create, edit, or revoke service tokens, you need the owner or admin [role](/manage-your-account/roles-and-permissions), or a custom permission group that's allowed to manage service tokens.
 
 A token takes the role of the member who creates it, and it can never hold a permission that role doesn't have. See [what you can grant](#what-you-can-grant) for how your role limits the access you give a token.
 
@@ -19,7 +19,7 @@ A token takes the role of the member who creates it, and it can never hold a per
 1. Go to <a href="https://dashboard.knock.app/~/settings/service-tokens" target="_blank">**Settings** > **Service tokens**</a> and click **New token**.
 2. Enter a **Name** that says what the token is for.
 3. Choose an **Expiration**. See [expiration](#expiration) for the options.
-4. Set the token's access. A new token starts as **Restricted** with **Read only** access in every environment. See [choose a token's access](#choose-a-tokens-access) for each control.
+4. [Set the token's access](#choose-a-tokens-access). A new token starts as **Restricted** with **Read only** access in every environment.
 5. Click **Create token**.
 6. Copy the token from the dialog and store it somewhere secure. **Knock shows the token only once.** After you close the dialog, the dashboard opens the token's page, where you can review its access.
 
@@ -30,20 +30,20 @@ The **Access** control sets how much of the Management API the token can use:
 - **Full access.** If you're an owner, the token can use every Management API endpoint in every environment. For any other role, the token gets every permission you can grant, in every environment.
 - **Restricted.** The token can only do what you choose under **Account access** and **Environment access**.
 
-A full access token can change or delete anything, including in production. Use **Restricted** unless the token needs everything.
+A token with full access can change or delete anything, including in production. Use **Restricted** unless the token needs everything.
 
-Each resource has access levels, and each level includes the ones before it. For example, **Manage** on workflows also grants **Run** and **Read**. Choose **No access** to leave a resource out.
+Each resource has access levels, and each level includes the ones before it. For example, **Manage** on [workflows](/concepts/workflows) also grants **Run** and **Read**. Set a resource to **None** to leave it out.
 
 ### Presets
 
-The **Account access** card and each environment card have two presets:
+The **Account access** card and each environment card offer two presets:
 
-- **Read only.** Grants the lowest level on each resource. The token can read workflows but not run them, and it leaves out API keys, because an API key can trigger workflows through the [Knock API](/api-reference/overview).
-- **Read and write.** Grants the highest level on each resource, including running workflows, promoting commits, and reading API keys.
+- **Read only.** Grants the lowest level on each resource, so the token can read workflows but not run them. It leaves out [API keys](/developer-tools/api-keys), because an API key can trigger workflows through the [Knock API](/api-reference/overview).
+- **Read and write.** Grants the highest level on each resource, so the token can also run workflows, promote commits, and read API keys.
 
 Neither preset grants **Environments**, **Billing**, **Agent sessions**, or **Manage** on **Members**. Both grant **Read** on **Members**. Set those resources yourself if the token needs them.
 
-Change a single resource's level and the card shows **Custom**.
+When you change a single resource's level, the card shows **Custom**.
 
 ### Account access
 
@@ -58,32 +58,34 @@ Account access applies across the whole account, not to one environment.
 | Members               | Read, Manage | Account members.                         |
 | Audit logs            | Read         | The account audit log.                   |
 | Billing               | Read         | Billing and usage.                       |
-| Agent sessions        | Read, Manage | Knock agent sessions.                    |
+| Agent sessions        | Read, Manage | Sessions with the Knock agent.           |
 
 <Callout
   type="warning"
   title="Agent runs use the token's role, not its access"
   text={
     <>
-      A run of the <a href="/ai/agent">Knock agent</a> started with a service
-      token acts with the role of the token's creator. The token's account and
-      environment access don't limit what the run can do.
+      A <a href="/ai/agent">Knock agent</a> run started with a service token
+      acts with the token's role. The token's account and environment access
+      don't limit what the run can do.
     </>
   }
 />
 
 ### Environment access
 
-Environment access sets what the token can do inside each environment. The control next to **Environment access** sets how it applies:
+Environment access sets what the token can do inside each environment. The control next to **Environment access** decides how it applies:
 
 - **All.** The token has the same access in every environment, including environments created later.
 - **Granular.** You set access for each environment on its own card. An environment created later starts with no access until you grant it on the token's page.
 
-If you've enabled [environments](/version-control/environments), use **Granular** to give a token different access in each one, such as **Read and write** in development and **Read only** in production, or to keep a token out of production entirely.
+If you've enabled environments, use **Granular** to give a token different access in each one, such as **Read and write** in development and **Read only** in production, or to keep a token out of production.
 
 Switching from **All** to **Granular** keeps each environment's access. Switching from **Granular** to **All** gives every environment the narrowest access they share, so the switch never widens what an environment can do. The dashboard asks you to confirm before it applies the change.
 
-If you've enabled environments, a token's access in the development environment also covers its [branches](/version-control/branches). A token needs access in development to read or change resources on a branch.
+If you've enabled environments, a token's access in the development environment also applies on its [branches](/version-control/branches).
+
+Environment access covers these resources:
 
 | Resource             | Levels                | What it covers                                                                                              |
 | -------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -125,7 +127,9 @@ Your own role limits the access you can give a token:
 2. On the **Permissions** tab, change the token's access.
 3. Click **Save permissions**.
 
-The change takes effect immediately, in every environment it touches, including production. The audit log records each change to a token's access. The **Details** tab summarizes the token's access, such as "Read and write in Development, Read only in Production", along with who created it, when it expires, and when it was last used.
+The change takes effect immediately in every environment it touches, including production. The [audit log](/manage-your-account/audit-logs) records each change to a token's access.
+
+The **Details** tab summarizes the token's access, such as "Read and write in Development, Read only in Production", and shows who created the token, when it expires, and when it was last used.
 
 ## When a request is outside a token's access
 
@@ -139,18 +143,18 @@ The CLI and the MCP server return the same error, because they call the Manageme
 
 ## Expiration
 
-Choose when a token stops working when you create it: **No expiration**, **1 day**, **7 days**, **14 days**, **30 days**, **90 days**, or a **Custom date**. A custom date runs to the end of that day, and it must be at least 24 hours away. The field's tip shows the exact time the token stops working.
+Set a token's expiration when you create it: **No expiration**, **1 day**, **7 days**, **14 days**, **30 days**, **90 days**, or a **Custom date**. A custom date runs to the end of that day and must be at least 24 hours away. The field's tip shows the exact time the token stops working.
 
 You can't change a token's expiration after you create it. To extend access, create a new token and revoke the old one.
 
-Once a token expires, its requests fail with a `401`, and it can no longer authenticate [Knock agent](/ai/agent) runs. The token's page shows when it stopped working. A token with no expiration shows a warning instead, because long-lived credentials are a security risk.
+Once a token expires, its requests fail with a `401`, and Knock agent runs can't authenticate with it. The token's page shows when it stopped working. For a token with no expiration, the page shows a warning that long-lived credentials are a security risk.
 
 ## Revoke a service token
 
 1. Go to <a href="https://dashboard.knock.app/~/settings/service-tokens" target="_blank">**Settings** > **Service tokens**</a>.
 2. Open the token's three-dot menu and click **Delete token**.
 
-Deleting a token revokes it immediately. Requests that use it fail from then on, through the Management API, the CLI, and the MCP server.
+Deleting a token revokes it immediately. From then on, requests that use it fail through the Management API, the CLI, and the MCP server.
 
 ## Frequently asked questions
 
@@ -159,10 +163,9 @@ Deleting a token revokes it immediately. Requests that use it fail from then on,
     title="Can I use a Knock service token against the Knock API?"
     anchorSlug="faq-service-token-with-knock-api"
   >
-    No, a service token can only be used against the Knock Management API, CLI,
-    and MCP server, not the Knock API. A token with **Read** on API keys can
-    exchange itself for an environment's API keys, which do authenticate the
-    Knock API.
+    No. A service token authenticates the Management API, CLI, and MCP server,
+    not the Knock API, which uses API keys. A token with **Read** on API keys
+    can exchange itself for an environment's API keys.
   </Accordion>
   <Accordion
     title="Can I use a service token with the MCP server?"
@@ -170,16 +173,16 @@ Deleting a token revokes it immediately. Requests that use it fail from then on,
   >
     Yes. Pass the token as a bearer credential in your MCP client config. See
     [authenticate with a service
-    token](/ai/mcp-server#authenticate-with-a-service-token). The MCP server can
-    only do what the token's access permits.
+    token](/ai/mcp-server#authenticate-with-a-service-token) for the config. The
+    MCP server can only do what the token's access includes.
   </Accordion>
   <Accordion
     title="How can I know which changes were made by a specific service token?"
     anchorSlug="faq-attributing-changes-to-service-token"
   >
-    Changes made with a service token appear in the audit log, like changes made
-    in the dashboard, with the token as the author. If you need help tracing a
-    request back to a service token, [contact our support
-    team](mailto:support@knock.app).
+    Changes made with a service token appear in the audit log with the token as
+    the author, the same way dashboard changes show the member who made them. If
+    you need help tracing a request back to a service token, [contact our
+    support team](mailto:support@knock.app).
   </Accordion>
 </AccordionGroup>
