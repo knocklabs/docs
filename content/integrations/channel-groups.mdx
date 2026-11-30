@@ -85,7 +85,7 @@ A random distribution condition routes a percentage of recipients to the channel
 
 Keep these limits in mind when you write rules:
 
-- **Matching rules don't multiply sends.** When several rules target _the same channel_ and more than one of them match, Knock sends through that channel once, the same as if a single rule matched. A push channel still delivers to each of the recipient's device tokens.
+- **A single provider will only send once.** When several rules target **the same channel** and more than one of them match, Knock sends through that channel once, the same as if a single rule matched. For example, two different Resend rule matches will only produce one message send.
 - **A failed send doesn't fall back to another channel.** Rules decide which channels send before delivery, so if one channel fails, Knock doesn't try the next channel in the group.
 
 ## Use a channel group in a workflow or broadcast
@@ -129,6 +129,8 @@ Delete a group from its page or from the options menu on its row in <a href="htt
 
 - In a workflow that isn't archived, including one whose [status](/concepts/workflows#workflow-status) is `Inactive`.
 - In a [broadcast](/concepts/broadcasts) that hasn't been sent yet, such as a draft or a scheduled broadcast.
+
+While the group is in use, the delete fails. The [Management API](/mapi-reference/channel_groups/delete) returns an error: `"Channel group is referenced by active resources and cannot be archived."` Knock checks both a workflow's saved changes and its published version, so remove the group from each step that targets it and commit or publish that change before you delete the group. Sent broadcasts and [archived workflows](/concepts/workflows#archiving-workflows) don't block a delete.
 
 Channel groups are account-wide, so a delete removes the group from every environment at once. If you've enabled [environments](/version-control/environments), Knock checks workflows and broadcasts in every environment and branch.
 
