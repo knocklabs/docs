@@ -70,16 +70,11 @@ Match conditions use the [conditions builder](/concepts/conditions) and can refe
 
 The match conditions on each exit criteria must be 2 KB or smaller when serialized as JSON.
 
-### Exit criteria that listen for the same event
-
-Two exit criteria can't listen for the same event, even when their match conditions differ. They listen for the same event when they use the same source event and recipient path, or the same audience and membership event.
-
 ## Add exit criteria to a workflow
 
 1. Open the workflow and click the **End** node. The **End of run** tab opens.
 2. Under **Exits when**, choose a type and configure it. To add more exit criteria, use **Add a condition**.
 3. Commit the workflow. In production, the action is labeled **Publish**.
-
 
 If you've enabled [environments](/version-control/environments), exit criteria are promoted with the workflow, and Knock warns you when an audience or source they use is missing from the target environment.
 
@@ -99,7 +94,19 @@ With the [Management API](/mapi-reference/workflows/schemas/workflow) and the [C
         "integration_source_key": "segment",
         "event_key": "Subscription Canceled",
         "recipient_path": "body.userId"
-      }
+      },
+      "match_conditions": [
+        {
+          "operator": "and",
+          "conditions": [
+            {
+              "variable": "event.data.plan",
+              "operator": "equal_to",
+              "argument": "pro"
+            }
+          ]
+        }
+      ]
     },
     {
       "event": {
@@ -124,3 +131,15 @@ The `event_type` sets the type of exit criteria:
 
 In the [workflow debugger](/send-notifications/debugging-workflows), an exited run has the **Exited** status. Select the **End** node to see which exit criteria matched. See [when a run exits early](/send-notifications/debugging-workflows#when-a-run-exits-early) for more.
 
+## Frequently asked questions
+
+<AccordionGroup>
+  <Accordion
+    title="Can I set multiple exit criteria for the same event?"
+    anchorSlug="faq-multiple-exit-criteria-same-event"
+  >
+    No. Two exit criteria can't listen for the same event, even when their match
+    conditions differ. To exit on more than one set of conditions for the same
+    event, add each set as a separate condition group on one exit criteria.
+  </Accordion>
+</AccordionGroup>
