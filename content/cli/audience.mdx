@@ -415,8 +415,8 @@ Archive an audience across all environments. Archiving removes the audience from
 
 <Callout
   type="alert"
-  title="Warning"
-  text="Archiving an audience affects ALL environments and cannot be undone. Use this command with caution."
+  title="Archiving an audience affects every environment."
+  text="The audience is archived in every environment, not only the one you pass with --environment, and the CLI can't restore it."
 />
 
 ### Flags
@@ -444,7 +444,60 @@ Archive an audience across all environments. Archiving removes the audience from
 <ExampleColumn>
 
 ```bash title="Basic usage"
-knock audience archive old-audience --environment=development
+knock audience archive old-audience --environment=production
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock audience discard <audience_key> [flags]" path="/audience/discard">
+<ContentColumn>
+
+Discard the uncommitted changes to an audience, returning it to its last committed version. The command changes only the environment you pass.
+
+<Callout
+  type="alert"
+  title="Discarded changes can't be recovered."
+  text="Discarding changes doesn't touch your local files. Pull the audience afterward to update your local copy, or a later push will apply the discarded changes again."
+/>
+
+If the audience has never been committed, the command exits with an error, because there's no committed version to return to.
+
+Audiences aren't branched. If you've enabled [environments](/version-control/environments) and you're working on a [branch](/version-control/branches), [exit the branch](/cli/branch/exit) with `knock branch exit` first. Discarding can't run on a branch, and the command exits with an error.
+
+The command asks you to confirm before it discards. Pass `--force` to skip the prompt. You must pass it when you use `--json` or run the command outside an interactive terminal, such as in CI. Otherwise the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to discard changes in."
+  />
+  <Attribute
+    name="--force"
+    type="boolean"
+    description="Skips the confirmation prompt. Required when using --json or running outside an interactive terminal. Defaults to false."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock audience discard new-signups --environment=production
+```
+
+```bash title="Discard changes and update your local copy"
+knock audience discard new-signups --environment=production --force
+knock audience pull new-signups --environment=production
 ```
 
 </ExampleColumn>

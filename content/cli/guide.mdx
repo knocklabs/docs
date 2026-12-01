@@ -526,3 +526,157 @@ knock guide generate-types \
 
 </ExampleColumn>
 </Section>
+
+<Section title="knock guide archive <guide_key> [flags]" path="/guide/archive">
+<ContentColumn>
+
+Archive a guide in every environment. Archiving frees the guide's key, so a new guide can use it. To restore it, [unarchive the guide](/cli/guide/unarchive).
+
+<Callout
+  type="alert"
+  title="Archiving a guide affects every environment."
+  text="The guide is archived in every environment, not only the one you pass with --environment."
+/>
+
+If a local copy of the guide exists in `<knock dir>/guides/<guide_key>`, or in the directory you pass with `--guides-dir`, the command removes that directory so a later push doesn't create the guide again. Any changes in it that you haven't pushed are lost.
+
+If you've enabled [environments](/version-control/environments) and you're working on a [branch](/version-control/branches), [exit the branch](/cli/branch/exit) with `knock branch exit` first. Archiving can't run on a branch, and the command exits with an error.
+
+The command asks you to confirm before it archives. Pass `--force` to skip the prompt. You must pass it when you use `--json` or run the command outside an interactive terminal, such as in CI. Otherwise the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to run the command in. The guide is archived in every environment."
+  />
+  <Attribute
+    name="--guides-dir"
+    type="string"
+    description="The directory to look in for a local copy of the guide. Defaults to the guides directory in your knock dir."
+  />
+  <Attribute
+    name="--force"
+    type="boolean"
+    description="Skips the confirmation prompt. Required when using --json or running outside an interactive terminal. The command still removes a local copy of the guide if it finds one. Defaults to false."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json. The output includes local_dir_removed, the path of the local directory the command removed, when it removed one."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock guide archive my-guide --environment=production
+```
+
+```bash title="Archive without a prompt, such as in CI"
+knock guide archive my-guide \
+  --environment=production \
+  --force
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock guide unarchive <guide_key> [flags]" path="/guide/unarchive">
+<ContentColumn>
+
+Restore an archived guide by its original key. Unarchiving restores the guide in every environment it was archived from. If the key was archived more than once, the command restores the most recent archive.
+
+The guide comes back inactive in every environment. [Activate the guide](/cli/guide/activate) in each environment where it should run.
+
+If a live guide uses the same key, [archive it](/cli/guide/archive) before you unarchive the archived one.
+
+Unarchiving doesn't create a local copy. [Pull the guide](/cli/guide/pull) to get one.
+
+If you've enabled [environments](/version-control/environments) and you're working on a [branch](/version-control/branches), [exit the branch](/cli/branch/exit) with `knock branch exit` first. Unarchiving can't run on a branch, and the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to run the command in. The guide is restored in every environment it was archived from."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock guide unarchive my-guide --environment=production
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock guide discard <guide_key> [flags]" path="/guide/discard">
+<ContentColumn>
+
+Discard the uncommitted changes to a guide, returning it to its last committed version. The command changes only the environment or branch you pass.
+
+<Callout
+  type="alert"
+  title="Discarded changes can't be recovered."
+  text="Discarding changes doesn't touch your local files. Pull the guide afterward to update your local copy, or a later push will apply the discarded changes again."
+/>
+
+If the guide has never been committed, the command exits with an error, because there's no committed version to return to.
+
+The command asks you to confirm before it discards. Pass `--force` to skip the prompt. You must pass it when you use `--json` or run the command outside an interactive terminal, such as in CI. Otherwise the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to discard changes in."
+  />
+  <Attribute
+    name="--branch"
+    type="string"
+    description="The branch to use. Defaults to the main branch."
+  />
+  <Attribute
+    name="--force"
+    type="boolean"
+    description="Skips the confirmation prompt. Required when using --json or running outside an interactive terminal. Defaults to false."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock guide discard my-guide --environment=production
+```
+
+```bash title="Discard changes and update your local copy"
+knock guide discard my-guide --environment=production --force
+knock guide pull my-guide --environment=production
+```
+
+</ExampleColumn>
+</Section>

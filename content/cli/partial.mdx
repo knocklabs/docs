@@ -421,3 +421,153 @@ knock partial open my-partial --environment=production
 
 </ExampleColumn>
 </Section>
+
+<Section title="knock partial archive <partial_key> [flags]" path="/partial/archive">
+<ContentColumn>
+
+Archive a partial in every environment. Archiving frees the partial's key, so a new partial can use it. To restore it, [unarchive the partial](/cli/partial/unarchive).
+
+<Callout
+  type="alert"
+  title="Archiving a partial affects every environment."
+  text="The partial is archived in every environment, not only the one you pass with --environment."
+/>
+
+If a local copy of the partial exists in `<knock dir>/partials/<partial_key>`, or in the directory you pass with `--partials-dir`, the command removes that directory so a later push doesn't create the partial again. Any changes in it that you haven't pushed are lost.
+
+If you've enabled [environments](/version-control/environments) and you're working on a [branch](/version-control/branches), [exit the branch](/cli/branch/exit) with `knock branch exit` first. Archiving can't run on a branch, and the command exits with an error.
+
+The command asks you to confirm before it archives. Pass `--force` to skip the prompt. You must pass it when you use `--json` or run the command outside an interactive terminal, such as in CI. Otherwise the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to run the command in. The partial is archived in every environment."
+  />
+  <Attribute
+    name="--partials-dir"
+    type="string"
+    description="The directory to look in for a local copy of the partial. Defaults to the partials directory in your knock dir."
+  />
+  <Attribute
+    name="--force"
+    type="boolean"
+    description="Skips the confirmation prompt. Required when using --json or running outside an interactive terminal. The command still removes a local copy of the partial if it finds one. Defaults to false."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json. The output includes local_dir_removed, the path of the local directory the command removed, when it removed one."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock partial archive my-partial --environment=production
+```
+
+```bash title="Archive without a prompt, such as in CI"
+knock partial archive my-partial \
+  --environment=production \
+  --force
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock partial unarchive <partial_key> [flags]" path="/partial/unarchive">
+<ContentColumn>
+
+Restore an archived partial by its original key. Unarchiving restores the partial in every environment it was archived from. If the key was archived more than once, the command restores the most recent archive.
+
+Unarchiving doesn't create a local copy. [Pull the partial](/cli/partial/pull) to get one.
+
+If you've enabled [environments](/version-control/environments) and you're working on a [branch](/version-control/branches), [exit the branch](/cli/branch/exit) with `knock branch exit` first. Unarchiving can't run on a branch, and the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to run the command in. The partial is restored in every environment it was archived from."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock partial unarchive my-partial --environment=production
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock partial discard <partial_key> [flags]" path="/partial/discard">
+<ContentColumn>
+
+Discard the uncommitted changes to a partial, returning it to its last committed version. The command changes only the environment or branch you pass.
+
+<Callout
+  type="alert"
+  title="Discarded changes can't be recovered."
+  text="Discarding changes doesn't touch your local files. Pull the partial afterward to update your local copy, or a later push will apply the discarded changes again."
+/>
+
+If the partial has never been committed, the command exits with an error, because there's no committed version to return to.
+
+The command asks you to confirm before it discards. Pass `--force` to skip the prompt. You must pass it when you use `--json` or run the command outside an interactive terminal, such as in CI. Otherwise the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to discard changes in."
+  />
+  <Attribute
+    name="--branch"
+    type="string"
+    description="The branch to use. Defaults to the main branch."
+  />
+  <Attribute
+    name="--force"
+    type="boolean"
+    description="Skips the confirmation prompt. Required when using --json or running outside an interactive terminal. Defaults to false."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock partial discard my-partial --environment=production
+```
+
+```bash title="Discard changes and update your local copy"
+knock partial discard my-partial --environment=production --force
+knock partial pull my-partial --environment=production
+```
+
+</ExampleColumn>
+</Section>

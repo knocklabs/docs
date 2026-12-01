@@ -426,15 +426,19 @@ knock reusable-request validate fetch-user
 <Section title="knock reusable-request archive <reusable_request_key> [flags]" path="/reusable-request/archive">
 <ContentColumn>
 
-Archive a reusable request across all environments. If a local copy exists at `<knock dir>/reusable-requests/<key>`, the command removes that directory so a later push does not create the reusable request again.
+Archive a reusable request in every environment. To restore it, [unarchive the reusable request](/cli/reusable-request/unarchive).
 
 <Callout
   type="alert"
-  title="Archiving removes the reusable request in every environment."
-  text="This action cannot be undone. When a knock.json file is present, the command also deletes the local reusable request directory."
+  title="Archiving a reusable request affects every environment."
+  text="The reusable request is archived in every environment, not only the one you pass with --environment."
 />
 
-`--environment` is required. Pass `--force` when you also pass `--json`.
+If a local copy of the reusable request exists in `<knock dir>/reusable-requests/<reusable_request_key>`, or in the directory you pass with `--reusable-requests-dir`, the command removes that directory so a later push doesn't create the reusable request again. Any changes in it that you haven't pushed are lost.
+
+If you've enabled [environments](/version-control/environments) and you're working on a [branch](/version-control/branches), [exit the branch](/cli/branch/exit) with `knock branch exit` first. Archiving can't run on a branch, and the command exits with an error.
+
+The command asks you to confirm before it archives. Pass `--force` to skip the prompt. You must pass it when you use `--json` or run the command outside an interactive terminal, such as in CI. Otherwise the command exits with an error.
 
 ### Flags
 
@@ -443,7 +447,99 @@ Archive a reusable request across all environments. If a local copy exists at `<
     name="--environment"
     type="string"
     isRequired
-    description="The environment in which the reusable request exists."
+    description="The environment to run the command in. The reusable request is archived in every environment."
+  />
+  <Attribute
+    name="--reusable-requests-dir"
+    type="string"
+    description="The directory to look in for a local copy of the reusable request. Defaults to the reusable-requests directory in your knock dir."
+  />
+  <Attribute
+    name="--force"
+    type="boolean"
+    description="Skips the confirmation prompt. Required when using --json or running outside an interactive terminal. The command still removes a local copy of the reusable request if it finds one. Defaults to false."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json. The output includes local_dir_removed, the path of the local directory the command removed, when it removed one."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock reusable-request archive fetch-user --environment=production
+```
+
+```bash title="Archive without a prompt, such as in CI"
+knock reusable-request archive fetch-user \
+  --environment=production \
+  --force
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock reusable-request unarchive <reusable_request_key> [flags]" path="/reusable-request/unarchive">
+<ContentColumn>
+
+Restore an archived reusable request by its original key. Unarchiving restores the reusable request in every environment it was archived from. If the key was archived more than once, the command restores the most recent archive.
+
+Unarchiving doesn't create a local copy. [Pull the reusable request](/cli/reusable-request/pull) to get one.
+
+If you've enabled [environments](/version-control/environments) and you're working on a [branch](/version-control/branches), [exit the branch](/cli/branch/exit) with `knock branch exit` first. Unarchiving can't run on a branch, and the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to run the command in. The reusable request is restored in every environment it was archived from."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock reusable-request unarchive fetch-user --environment=production
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock reusable-request discard <reusable_request_key> [flags]" path="/reusable-request/discard">
+<ContentColumn>
+
+Discard the uncommitted changes to a reusable request, returning it to its last committed version. The command changes only the environment or branch you pass.
+
+<Callout
+  type="alert"
+  title="Discarded changes can't be recovered."
+  text="Discarding changes doesn't touch your local files. Pull the reusable request afterward to update your local copy, or a later push will apply the discarded changes again."
+/>
+
+If the reusable request has never been committed, the command exits with an error, because there's no committed version to return to.
+
+The command asks you to confirm before it discards. Pass `--force` to skip the prompt. You must pass it when you use `--json` or run the command outside an interactive terminal, such as in CI. Otherwise the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to discard changes in."
   />
   <Attribute
     name="--branch"
@@ -453,16 +549,25 @@ Archive a reusable request across all environments. If a local copy exists at `<
   <Attribute
     name="--force"
     type="boolean"
-    description="Removes the confirmation prompt. Required when using --json. Defaults to false."
+    description="Skips the confirmation prompt. Required when using --json or running outside an interactive terminal. Defaults to false."
   />
-  <Attribute name="--json" type="string" description="Format output as json." />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
 </Attributes>
 
 </ContentColumn>
 <ExampleColumn>
 
 ```bash title="Basic usage"
-knock reusable-request archive fetch-user --environment=development
+knock reusable-request discard fetch-user --environment=production
+```
+
+```bash title="Discard changes and update your local copy"
+knock reusable-request discard fetch-user --environment=production --force
+knock reusable-request pull fetch-user --environment=production
 ```
 
 </ExampleColumn>

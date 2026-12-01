@@ -39,6 +39,7 @@ export const CLI_SIDEBAR: SidebarContent[] = [
       { slug: "/validate", title: "Validate audience" },
       { slug: "/open", title: "Open audience" },
       { slug: "/archive", title: "Archive audience" },
+      { slug: "/discard", title: "Discard audience changes" },
     ],
   },
 
@@ -81,6 +82,8 @@ export const CLI_SIDEBAR: SidebarContent[] = [
       { slug: "/run", title: "Run broadcast" },
       { slug: "/send", title: "Send broadcast" },
       { slug: "/open", title: "Open broadcast" },
+      { slug: "/archive", title: "Archive broadcast" },
+      { slug: "/unarchive", title: "Unarchive broadcast" },
     ],
   },
 
@@ -131,6 +134,12 @@ export const CLI_SIDEBAR: SidebarContent[] = [
   },
 
   {
+    title: "Feedback",
+    slug: "/cli/feedback",
+    pages: [{ slug: "/", title: "Send feedback" }],
+  },
+
+  {
     title: "Goals",
     slug: "/cli/goal",
     pages: [
@@ -163,6 +172,9 @@ export const CLI_SIDEBAR: SidebarContent[] = [
       { slug: "/activate", title: "Activate guide" },
       { slug: "/open", title: "Open guide" },
       { slug: "/generate-types", title: "Generate types" },
+      { slug: "/archive", title: "Archive guide" },
+      { slug: "/unarchive", title: "Unarchive guide" },
+      { slug: "/discard", title: "Discard guide changes" },
     ],
   },
 
@@ -205,6 +217,9 @@ export const CLI_SIDEBAR: SidebarContent[] = [
       { slug: "/push", title: "Push partials" },
       { slug: "/validate", title: "Validate partial" },
       { slug: "/open", title: "Open partial" },
+      { slug: "/archive", title: "Archive partial" },
+      { slug: "/unarchive", title: "Unarchive partial" },
+      { slug: "/discard", title: "Discard partial changes" },
     ],
   },
 
@@ -221,6 +236,8 @@ export const CLI_SIDEBAR: SidebarContent[] = [
       { slug: "/push", title: "Push reusable requests" },
       { slug: "/validate", title: "Validate reusable request" },
       { slug: "/archive", title: "Archive reusable request" },
+      { slug: "/unarchive", title: "Unarchive reusable request" },
+      { slug: "/discard", title: "Discard reusable request changes" },
     ],
   },
 
@@ -318,6 +335,9 @@ export const CLI_SIDEBAR: SidebarContent[] = [
       { slug: "/activate", title: "Activate workflow" },
       { slug: "/open", title: "Open workflow" },
       { slug: "/generate-types", title: "Generate types" },
+      { slug: "/archive", title: "Archive workflow" },
+      { slug: "/unarchive", title: "Unarchive workflow" },
+      { slug: "/discard", title: "Discard workflow changes" },
     ],
   },
 ];

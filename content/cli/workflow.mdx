@@ -620,3 +620,157 @@ knock workflow open my-workflow --environment=production
 
 </ExampleColumn>
 </Section>
+
+<Section title="knock workflow archive <workflow_key> [flags]" path="/workflow/archive">
+<ContentColumn>
+
+Archive a workflow in every environment. Archiving frees the workflow's key, so a new workflow can use it. To restore it, [unarchive the workflow](/cli/workflow/unarchive).
+
+<Callout
+  type="alert"
+  title="Archiving a workflow affects every environment."
+  text="The workflow is archived in every environment, not only the one you pass with --environment."
+/>
+
+If a local copy of the workflow exists in `<knock dir>/workflows/<workflow_key>`, or in the directory you pass with `--workflows-dir`, the command removes that directory so a later push doesn't create the workflow again. Any changes in it that you haven't pushed are lost.
+
+If you've enabled [environments](/version-control/environments) and you're working on a [branch](/version-control/branches), [exit the branch](/cli/branch/exit) with `knock branch exit` first. Archiving can't run on a branch, and the command exits with an error.
+
+The command asks you to confirm before it archives. Pass `--force` to skip the prompt. You must pass it when you use `--json` or run the command outside an interactive terminal, such as in CI. Otherwise the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to run the command in. The workflow is archived in every environment."
+  />
+  <Attribute
+    name="--workflows-dir"
+    type="string"
+    description="The directory to look in for a local copy of the workflow. Defaults to the workflows directory in your knock dir."
+  />
+  <Attribute
+    name="--force"
+    type="boolean"
+    description="Skips the confirmation prompt. Required when using --json or running outside an interactive terminal. The command still removes a local copy of the workflow if it finds one. Defaults to false."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json. The output includes local_dir_removed, the path of the local directory the command removed, when it removed one."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock workflow archive my-workflow --environment=production
+```
+
+```bash title="Archive without a prompt, such as in CI"
+knock workflow archive my-workflow \
+  --environment=production \
+  --force
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock workflow unarchive <workflow_key> [flags]" path="/workflow/unarchive">
+<ContentColumn>
+
+Restore an archived workflow by its original key. Unarchiving restores the workflow in every environment it was archived from. If the key was archived more than once, the command restores the most recent archive.
+
+The workflow comes back inactive in every environment. [Activate the workflow](/cli/workflow/activate) in each environment where it should run.
+
+If a live workflow uses the same key, [archive it](/cli/workflow/archive) before you unarchive the archived one.
+
+Unarchiving doesn't create a local copy. [Pull the workflow](/cli/workflow/pull) to get one.
+
+If you've enabled [environments](/version-control/environments) and you're working on a [branch](/version-control/branches), [exit the branch](/cli/branch/exit) with `knock branch exit` first. Unarchiving can't run on a branch, and the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to run the command in. The workflow is restored in every environment it was archived from."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock workflow unarchive my-workflow --environment=production
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock workflow discard <workflow_key> [flags]" path="/workflow/discard">
+<ContentColumn>
+
+Discard the uncommitted changes to a workflow, returning it to its last committed version. The command changes only the environment or branch you pass.
+
+<Callout
+  type="alert"
+  title="Discarded changes can't be recovered."
+  text="Discarding changes doesn't touch your local files. Pull the workflow afterward to update your local copy, or a later push will apply the discarded changes again."
+/>
+
+If the workflow has never been committed, the command exits with an error, because there's no committed version to return to.
+
+The command asks you to confirm before it discards. Pass `--force` to skip the prompt. You must pass it when you use `--json` or run the command outside an interactive terminal, such as in CI. Otherwise the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to discard changes in."
+  />
+  <Attribute
+    name="--branch"
+    type="string"
+    description="The branch to use. Defaults to the main branch."
+  />
+  <Attribute
+    name="--force"
+    type="boolean"
+    description="Skips the confirmation prompt. Required when using --json or running outside an interactive terminal. Defaults to false."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock workflow discard my-workflow --environment=production
+```
+
+```bash title="Discard changes and update your local copy"
+knock workflow discard my-workflow --environment=production --force
+knock workflow pull my-workflow --environment=production
+```
+
+</ExampleColumn>
+</Section>

@@ -442,3 +442,99 @@ knock broadcast open product-update --environment=production
 
 </ExampleColumn>
 </Section>
+
+<Section title="knock broadcast archive <broadcast_key> [flags]" path="/broadcast/archive">
+<ContentColumn>
+
+Archive a broadcast in the given environment or branch. A broadcast lives in a single environment, so archiving doesn't change any other environment. To restore it, [unarchive the broadcast](/cli/broadcast/unarchive).
+
+If a local copy of the broadcast exists in `<knock dir>/broadcasts/<broadcast_key>`, or in the directory you pass with `--broadcasts-dir`, the command removes that directory so a later push doesn't create the broadcast again. Any changes in it that you haven't pushed are lost.
+
+The command asks you to confirm before it archives. Pass `--force` to skip the prompt. You must pass it when you use `--json` or run the command outside an interactive terminal, such as in CI. Otherwise the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to run the command in. The broadcast is archived in this environment only."
+  />
+  <Attribute
+    name="--branch"
+    type="string"
+    description="The branch to use. Defaults to the main branch."
+  />
+  <Attribute
+    name="--broadcasts-dir"
+    type="string"
+    description="The directory to look in for a local copy of the broadcast. Defaults to the broadcasts directory in your knock dir."
+  />
+  <Attribute
+    name="--force"
+    type="boolean"
+    description="Skips the confirmation prompt. Required when using --json or running outside an interactive terminal. The command still removes a local copy of the broadcast if it finds one. Defaults to false."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json. The output includes local_dir_removed, the path of the local directory the command removed, when it removed one."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock broadcast archive product-update --environment=production
+```
+
+```bash title="Archive without a prompt, such as in CI"
+knock broadcast archive product-update \
+  --environment=production \
+  --force
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock broadcast unarchive <broadcast_key> [flags]" path="/broadcast/unarchive">
+<ContentColumn>
+
+Restore an archived broadcast in the given environment or branch by its original key. If the key was archived more than once, the command restores the most recent archive.
+
+If a live broadcast uses the same key, [archive it](/cli/broadcast/archive) before you unarchive the archived one.
+
+Unarchiving doesn't create a local copy. [Pull the broadcast](/cli/broadcast/pull) to get one.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to run the command in."
+  />
+  <Attribute
+    name="--branch"
+    type="string"
+    description="The branch to use. Defaults to the main branch."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock broadcast unarchive product-update --environment=production
+```
+
+</ExampleColumn>
+</Section>
