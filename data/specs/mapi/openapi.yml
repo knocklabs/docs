@@ -520,6 +520,34 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.AssetUploadRequest
       x-validate: null
+    ChannelProvidersResponse:
+      description: Channel providers available for creating channels.
+      example:
+        entries:
+          - channel_type: email
+            id: email_sendgrid
+            name: SendGrid
+            settings:
+              - default: null
+                enum: null
+                name: api_key
+                required: true
+                secret: true
+                type: string
+      properties:
+        entries:
+          description: Channel providers.
+          items:
+            $ref: '#/components/schemas/ChannelProvider'
+          type: array
+          x-struct: null
+          x-validate: null
+      required:
+        - entries
+      title: ChannelProvidersResponse
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.ChannelProvidersResponse
+      x-validate: null
     AuditLog:
       description: An account audit log entry. Commit rows are returned by the commits endpoint. The entry does not include the stored change diff.
       example:
@@ -3683,6 +3711,71 @@ components:
       title: GoalCompletedEvent
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.GoalCompletedEvent
+      x-validate: null
+    ChannelProviderSetting:
+      description: A setting a channel provider takes in a channel's environment settings.
+      example:
+        default: null
+        enum:
+          - us
+          - eu
+        name: region
+        required: true
+        secret: false
+        type: string
+      properties:
+        default:
+          description: The value the setting takes when a channel doesn't set it, or null when it has no default.
+          nullable: true
+          x-struct: null
+          x-validate: null
+        enum:
+          description: The values the setting accepts, or null when it accepts any value.
+          items:
+            type: string
+            x-struct: null
+            x-validate: null
+          nullable: true
+          type: array
+          x-struct: null
+          x-validate: null
+        name:
+          description: The setting's key in a channel's provider settings.
+          type: string
+          x-struct: null
+          x-validate: null
+        required:
+          description: Whether the provider always requires the setting.
+          type: boolean
+          x-struct: null
+          x-validate: null
+        secret:
+          description: Whether the setting is a secret. Secret values are write-only and never returned.
+          type: boolean
+          x-struct: null
+          x-validate: null
+        type:
+          description: The JSON type of the setting's value.
+          enum:
+            - string
+            - boolean
+            - integer
+            - number
+            - object
+            - array
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - name
+        - type
+        - required
+        - secret
+        - enum
+        - default
+      title: ChannelProviderSetting
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.ChannelProviderSetting
       x-validate: null
     WorkflowUpdateUserStep:
       description: An update user step. Updates properties of a specific user referenced in the workflow.
@@ -10856,6 +10949,86 @@ components:
       type: object
       x-struct: null
       x-validate: null
+    ChannelProvider:
+      description: A channel provider, with the settings it takes.
+      example:
+        channel_type: email
+        id: email_mailgun
+        name: Mailgun
+        settings:
+          - default: null
+            enum: null
+            name: api_key
+            required: true
+            secret: true
+            type: string
+          - default: null
+            enum: null
+            name: domain
+            required: true
+            secret: false
+            type: string
+          - default: null
+            enum:
+              - us
+              - eu
+            name: region
+            required: true
+            secret: false
+            type: string
+          - default: false
+            enum: null
+            name: open_tracking
+            required: false
+            secret: false
+            type: boolean
+          - default: false
+            enum: null
+            name: link_tracking
+            required: false
+            secret: false
+            type: boolean
+      properties:
+        channel_type:
+          description: The type of channel the provider sends messages through.
+          enum:
+            - email
+            - in_app
+            - in_app_feed
+            - in_app_guide
+            - sms
+            - push
+            - chat
+            - http
+          type: string
+          x-struct: null
+          x-validate: null
+        id:
+          description: The provider's id, used as a channel's `provider`.
+          type: string
+          x-struct: null
+          x-validate: null
+        name:
+          description: The provider's display name.
+          type: string
+          x-struct: null
+          x-validate: null
+        settings:
+          description: The settings the provider takes in a channel's environment settings.
+          items:
+            $ref: '#/components/schemas/ChannelProviderSetting'
+          type: array
+          x-struct: null
+          x-validate: null
+      required:
+        - id
+        - name
+        - channel_type
+        - settings
+      title: ChannelProvider
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.ChannelProvider
+      x-validate: null
     AssetUpload:
       description: A time-limited permission to upload an asset file directly to storage.
       example:
@@ -11744,7 +11917,7 @@ components:
           x-struct: null
           x-validate: null
         operator:
-          description: Determines how the channel rules are applied ('any' means any rule can match, 'all' means all rules must match).
+          description: How many matching rules send. `any` sends through the first matching rule's channel only. `all` sends through every matching rule's channel.
           enum:
             - any
             - all
@@ -11885,7 +12058,7 @@ components:
           x-struct: null
           x-validate: null
         operator:
-          description: Determines how the channel rules are applied ('any' means any rule can match, 'all' means all rules must match). Defaults to 'any'.
+          description: How many matching rules send. `any` sends through the first matching rule's channel only. `all` sends through every matching rule's channel. Defaults to `any`.
           enum:
             - any
             - all
@@ -18285,6 +18458,71 @@ paths:
           		panic(err.Error())
           	}
           	fmt.Printf("%+v\n", response.Partial)
+          }
+  /v1/channel_providers:
+    get:
+      callbacks: {}
+      description: |
+        Returns the providers available for creating channels, with the settings each provider takes.
+        Providers that existing channels use but new channels can't are left out; get them with
+        `getChannelProvider`. Settings marked `secret` are write-only: a channel's secret values are
+        never returned.
+
+        Some providers require more settings depending on another setting's value, such as the
+        certificate or token fields for APNs' `auth_scheme`. Those are checked when the channel's
+        settings are saved.
+      operationId: listChannelProviders
+      parameters: []
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelProvidersResponse'
+          description: OK
+      summary: List channel providers
+      tags:
+        - Channels
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const channelProviders = await client.channelProviders.list();
+
+          console.log(channelProviders.entries);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          channel_providers = client.channel_providers.list()
+          print(channel_providers.entries)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	channelProviders, err := client.ChannelProviders.List(context.TODO())
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", channelProviders.Entries)
           }
   /v1/whoami:
     get:
@@ -25501,6 +25739,78 @@ paths:
           	}
           	fmt.Printf("%+v\n", page)
           }
+  /v1/channel_providers/{provider_id}:
+    get:
+      callbacks: {}
+      description: |
+        Returns a channel provider with the settings it takes. This includes providers that existing
+        channels use but new channels can't, which `listChannelProviders` leaves out. Settings marked
+        `secret` are write-only: a channel's secret values are never returned.
+
+        Returns a 404 when no provider has the id, or when the provider isn't enabled for the account.
+      operationId: getChannelProvider
+      parameters:
+        - description: The id of the channel provider to retrieve, such as `email_sendgrid`.
+          in: path
+          name: provider_id
+          required: true
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelProvider'
+          description: OK
+      summary: Get a channel provider
+      tags:
+        - Channels
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const channelProvider = await client.channelProviders.retrieve('provider_id');
+
+          console.log(channelProvider.id);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          channel_provider = client.channel_providers.retrieve(
+              "provider_id",
+          )
+          print(channel_provider.id)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	channelProvider, err := client.ChannelProviders.Get(context.TODO(), "provider_id")
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", channelProvider.ID)
+          }
   /v1/warehouse_syncs/{warehouse_sync_key}/settings:
     put:
       callbacks: {}
@@ -26490,15 +26800,6 @@ paths:
             type: string
             x-struct: null
             x-validate: null
-        - description: The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `"development"`.
-          in: query
-          name: branch
-          required: false
-          schema:
-            example: feature-branch
-            type: string
-            x-struct: null
-            x-validate: null
         - description: Filter webhooks by event type in dotted format (e.g. `message.sent`).
           in: query
           name: event_type
@@ -26638,15 +26939,6 @@ paths:
           required: false
           schema:
             example: development
-            type: string
-            x-struct: null
-            x-validate: null
-        - description: The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `"development"`.
-          in: query
-          name: branch
-          required: false
-          schema:
-            example: feature-branch
             type: string
             x-struct: null
             x-validate: null
@@ -33280,7 +33572,14 @@ paths:
   /v1/channel_groups/{channel_group_key}:
     delete:
       callbacks: {}
-      description: Archives (soft deletes) a channel group by key.
+      description: |
+        Archives (soft deletes) a channel group by key. Channel groups are account-wide, so this
+        deletes the group in every environment.
+
+        Returns a 422 with the code `channel_group_in_use` while a workflow that isn't archived, or a
+        broadcast that hasn't been sent, targets the group in any environment or branch. Knock checks
+        both a workflow's saved changes and its published version. Deleting a group frees its key, so
+        upserting the same key afterward creates a new channel group.
       operationId: deleteChannelGroup
       parameters:
         - description: The key of the channel group to delete.
@@ -33296,6 +33595,15 @@ paths:
           content:
             application/json: {}
           description: No Content
+        "422":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `channel_group_in_use` when a workflow or unsent broadcast targets the channel group.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Unprocessable Entity
       summary: Delete a channel group
       tags:
         - Channel Groups
@@ -33405,7 +33713,12 @@ paths:
           }
     put:
       callbacks: {}
-      description: Creates or updates a channel group by key.
+      description: |
+        Creates or updates a channel group by key. Channel groups are account-wide, so a change takes
+        effect immediately in every environment, without a commit.
+
+        When `operator` is `any` and the group has more than one rule, every rule except the last must
+        be an `if` or `unless` rule. Returns a 422 when an `always` rule comes before the last rule.
       operationId: upsertChannelGroup
       parameters:
         - description: The key of the channel group to upsert.
@@ -34243,15 +34556,6 @@ paths:
             type: string
             x-struct: null
             x-validate: null
-        - description: The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `"development"`.
-          in: query
-          name: branch
-          required: false
-          schema:
-            example: feature-branch
-            type: string
-            x-struct: null
-            x-validate: null
       responses:
         "200":
           content:
@@ -34347,15 +34651,6 @@ paths:
             type: string
             x-struct: null
             x-validate: null
-        - description: The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `"development"`.
-          in: query
-          name: branch
-          required: false
-          schema:
-            example: feature-branch
-            type: string
-            x-struct: null
-            x-validate: null
       responses:
         "200":
           content:
@@ -34433,15 +34728,6 @@ paths:
           required: false
           schema:
             example: development
-            type: string
-            x-struct: null
-            x-validate: null
-        - description: The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `"development"`.
-          in: query
-          name: branch
-          required: false
-          schema:
-            example: feature-branch
             type: string
             x-struct: null
             x-validate: null
