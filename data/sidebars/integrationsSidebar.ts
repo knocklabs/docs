@@ -172,6 +172,10 @@ export const INTEGRATIONS_SIDEBAR: SidebarContent[] = [
     ],
   },
   {
+    title: "Channel groups",
+    slug: "/integrations/channel-groups",
+  },
+  {
     title: "Webhook",
     slug: "/integrations/webhook",
     pages: [{ slug: "/overview", title: "Overview" }],

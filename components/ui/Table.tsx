@@ -51,12 +51,23 @@ export const TheadElement = (props) => (
   <Box as="thead" {...props} style={{ textAlign: "left", ...props.style }} />
 );
 
-const Table = ({ headers, rows, codeColumns = [0], codeCells = [] }) => (
+const Table = ({
+  headers,
+  rows,
+  codeColumns = [0],
+  codeCells = [],
+  columnWidths = [],
+}) => (
   <TableElement>
     <TheadElement>
       <tr>
         {headers.map((header, i) => (
-          <ThElement key={i}>{header}</ThElement>
+          <ThElement
+            key={i}
+            style={columnWidths[i] ? { width: columnWidths[i] } : undefined}
+          >
+            {header}
+          </ThElement>
         ))}
       </tr>
     </TheadElement>
