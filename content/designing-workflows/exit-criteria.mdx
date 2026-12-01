@@ -1,11 +1,11 @@
 ---
 title: Exit criteria
-description: Learn how to end a workflow run early when its recipient completes a goal, sends a source event, or changes audience membership.
+description: Learn how to early exit a workflow run when its recipient completes a goal, sends a source event, or changes dynamic audience membership.
 tags: ["workflows", "goals", "audiences", "events", "cancellations"]
 section: Designing workflows
 ---
 
-Exit criteria end a [workflow](/concepts/workflows) run early when something happens for the run's recipient. Use them when an action from the recipient makes the rest of the workflow unnecessary. For example, an onboarding workflow that sends a reminder every few days can exit as soon as the recipient completes an "Account activated" [goal](/concepts/goals), without your application calling the [cancel workflow API](/api-reference/workflows/cancel).
+Exit criteria end a [workflow](/concepts/workflows) run early when something happens for the run's recipient. Use them when you want to prevent the rest of a workflow from running after the recipient takes some action, without needing to manually call the [cancel workflow API](/api-reference/workflows/cancel). For example, an onboarding workflow that sends a reminder every few days can exit as soon as the recipient completes an "Account activated" [goal](/concepts/goals).
 
 A workflow can have up to five exit criteria. A run exits when any one of them matches.
 
@@ -18,7 +18,7 @@ A run can exit only while it's paused. The steps that can pause a run are:
 - [Wait for event functions](/designing-workflows/wait-for-event-function), until a matching event is received or the wait time expires.
 - [Fetch functions](/designing-workflows/fetch-function), during a [retry backoff](/designing-workflows/fetch-function#error-handling).
 
-Knock starts listening for a run's exit criteria the first time the run pauses, so an event that arrives before then doesn't exit the run. From that point until the run finishes, a matching event exits the run. If the run is paused, it exits right away. If the run is between pauses, it exits at its next pause, or completes as normal if it doesn't pause again.
+Knock starts waiting for the exit criteria the first time the run pauses. From that point until the run finishes, a matching event exits the run.
 
 When a run exits:
 
@@ -40,11 +40,9 @@ Each exit criteria listens for one kind of event for the run's recipient.
 
 ### Goal completion
 
-Goal completion exit criteria exit the run when Knock records a [completion](/concepts/goals#completions) of the goal [attached to the workflow](/concepts/goals#attaching-a-goal-to-messaging) for the recipient. A workflow can have one attached goal, so it can have one goal completion exit criteria.
+Goal completion exit criteria exit the run when Knock records a [completion](/concepts/goals#completions) of the workflow's [attached goal](/concepts/goals#attaching-a-goal-to-messaging) for that recipient. A workflow can only have one attached goal, so it can only have one goal completion exit criteria.
 
-Goal attachments belong to an environment and go live without a commit, so goal completion exit criteria exit runs only in the environments where the workflow has an attached goal. Without one, they don't exit runs, and the **End of run** tab shows "No goal is attached, so this exit criteria won't exit runs."
-
-Goal completion exit criteria don't take match conditions. To narrow when they match, change the goal's [condition](/concepts/goals#goal-conditions).
+Goal attachments are environment level and go live independent of workflow commits, so goal completion exit criteria only work in environments where the workflow has an attached goal.
 
 ### Source event
 
@@ -62,6 +60,8 @@ Audience exit criteria exit the run when the recipient's membership in a [dynami
 - **Audience.** The audience to watch. It must be a dynamic audience in the environment.
 - **Membership event.** Either **Enter** or **Exit**.
 
+A workflow can have both an **Enter** and an **Exit** exit criteria for the same audience, so the run exits when the recipient makes either transition.
+
 ### Match conditions
 
 Source event and audience exit criteria can take match conditions, which filter the events that exit the run. Each exit criteria matches when any of its condition groups matches, and a group matches when all of its conditions match.
@@ -72,21 +72,17 @@ The match conditions on each exit criteria must be 2 KB or smaller when serializ
 
 ### Exit criteria that listen for the same event
 
-Two exit criteria can't listen for the same event, even when their match conditions differ. They listen for the same event when they use the same source event and recipient path, or the same audience and membership event. The dashboard marks the second one with "Same as another condition. Remove one to save your changes." To exit on more than one set of conditions for an event, add each set as a condition group on a single exit criteria.
+Two exit criteria can't listen for the same event, even when their match conditions differ. They listen for the same event when they use the same source event and recipient path, or the same audience and membership event.
 
 ## Add exit criteria to a workflow
 
-Exit criteria are part of the workflow, so changes to them take effect when you commit the workflow.
-
-1. Open the workflow and click the **End** node at the bottom of the workflow. The **End of run** tab opens.
+1. Open the workflow and click the **End** node. The **End of run** tab opens.
 2. Under **Exits when**, choose a type and configure it. To add more exit criteria, use **Add a condition**.
 3. Commit the workflow. In production, the action is labeled **Publish**.
 
-If the workflow has no step that pauses a run, the **End of run** tab shows "These won't take effect until the workflow has a delay, batch, or wait-for-event step. A run can only exit while it waits at one." Add one of those steps for the exit criteria to exit runs.
+Exit criteria only exit runs in workflows that [pause](#how-exit-criteria-work).
 
-If you've enabled [environments](/version-control/environments), exit criteria are promoted with the workflow. Audiences and sources are set up in each environment, so when you promote, merge, or clone a workflow, Knock warns you about any audience or source its exit criteria use that's missing from the target environment. Audience exit criteria whose audience is missing don't exit runs there.
-
-Knock refuses to delete a source while a workflow's exit criteria use it, in any environment. Remove those exit criteria and commit each workflow, or archive it, before you delete the source.
+If you've enabled [environments](/version-control/environments), exit criteria are promoted with the workflow, and Knock warns you when an audience or source they use is missing from the target environment.
 
 ## Manage exit criteria programmatically
 
