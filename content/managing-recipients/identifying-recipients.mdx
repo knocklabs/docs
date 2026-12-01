@@ -15,28 +15,43 @@ tags:
 section: Managing recipients
 ---
 
-To send notifications to a recipient or reference them as an actor in a notification, their data must be stored in Knock. This process is called **identifying** and works across user and object recipients.
-
-Recipient properties enable Knock to deliver personalized notifications. Properties like `email` and `phone_number` are essential for message delivery, while `name` and custom properties power personalization in your notification content and workflow logic. Properties like `timezone` and `locale` enable you to design mindful notifications for users around the world via [send windows](/designing-workflows/send-windows) and [translations](/template-editor/translations). Knock also tracks [delivery and engagement analytics](/send-notifications/message-statuses) for each identified recipient, giving you insights into notification performance and user behavior.
-
-There are three ways to identify recipients:
-
-- **Direct identification**. Make a single server-side API request (`PUT /v1/users/{user_id}`) to upsert one recipient.
-- **Inline identification**. Upsert recipients by including recipient data in other server-side API requests (e.g., `POST /v1/workflows/{workflow_key}/trigger`) or when initializing the `KnockProvider` client-side.
-- **Bulk identification**. Make a single server-side API request (`POST /v1/users/bulk/identify`) to upsert many recipients at once.
+To send notifications to a recipient or reference them as an actor in a notification, their data must be stored in Knock. This process is called **identifying**. This page covers identifying [users](/concepts/users), the most common type of recipient.
 
 <Callout
   type="info"
-  title="Note:"
+  title="Objects are identified the same way."
   text={
     <>
-      All identification methods in Knock use an upsert approach. This means any
-      existing data for a recipient is merged during the upsert operation.
+      <a href="/concepts/objects">Objects</a> have their own set and bulk set
+      endpoints, and you can also identify them from a source or create them in
+      the dashboard. See{" "}
+      <a href="/concepts/objects#sending-object-data-to-knock">
+        sending object data to Knock
+      </a>
+      .
     </>
   }
 />
 
-## Direct identification
+Recipient properties enable Knock to deliver personalized notifications. Properties like `email` and `phone_number` are essential for message delivery, while `name` and custom properties power personalization in your notification content and [workflow](/concepts/workflows) logic. Properties like `timezone` and `locale` enable you to design mindful notifications for users around the world via [send windows](/designing-workflows/send-windows) and [translations](/template-editor/translations). Knock also tracks [delivery and engagement analytics](/send-notifications/message-statuses) for each identified recipient, giving you insights into notification performance and user behavior.
+
+You can identify users in the following ways:
+
+- **[API](#identify-with-the-api).** Upsert users one at a time, in bulk, or inline in other requests, such as workflow triggers.
+- **[Sources](#identify-from-a-source).** Identify users from events sent by a CDP, auth provider, or other service, or sync them from your data warehouse on a schedule.
+- **[Dashboard](#identify-from-the-dashboard).** Add users one at a time, or upload a CSV of users.
+
+Every method is an upsert. If a user already exists, Knock merges the data you send into the user's existing data.
+
+## Identify with the API
+
+The Knock API offers three ways to identify recipients:
+
+- **Direct identification.** Make a single server-side API request (`PUT /v1/users/{user_id}`) to upsert one recipient.
+- **Inline identification.** Upsert recipients by including their data in other server-side API requests, such as `POST /v1/workflows/{workflow_key}/trigger`, or when initializing the `KnockProvider` client-side.
+- **Bulk identification.** Make a single server-side API request (`POST /v1/users/bulk/identify`) to upsert many recipients at once.
+
+### Direct identification
 
 Make a server-side API request to upsert a single recipient in Knock. This is useful to ensure that recipient data is updated on an ongoing basis, like reflecting updates to user information or changes to object properties in your system.
 
@@ -47,7 +62,7 @@ Make a server-side API request to upsert a single recipient in Knock. This is us
 
 [API reference ->](/api-reference/users/update)
 
-## Inline identification
+### Inline identification
 
 You can also identify recipients during other operations, eliminating the need for separate identification API calls.
 
@@ -112,7 +127,7 @@ text={
   </Accordion>
 </AccordionGroup>
 
-## Bulk identification
+### Bulk identification
 
 The bulk identification endpoint enables you to upsert many recipients in a single server-side request. This is ideal for initial data imports or large-scale updates.
 
@@ -122,6 +137,41 @@ The bulk identification endpoint enables you to upsert many recipients in a sing
 />
 
 [API reference ->](/api-reference/users/bulk/identify)
+
+## Identify from a source
+
+[Sources](/integrations/sources/overview) bring data from other services into Knock. If your user data already lives in a CDP, an auth provider, or a data warehouse, a source can keep your users in Knock up to date without separate identify calls.
+
+- **Event streams.** Map an incoming event, such as a Segment `identify` call or a Clerk `user.created` webhook, to the **Identify user** action. Knock creates or updates the user each time the event arrives. See [event-to-action mapping](/integrations/sources/streams#event-to-action-mapping) to set up the action.
+- **Warehouse syncs.** Point a sync at a table or SQL query of users. On each run, Knock creates or updates a user for each row. See [syncs](/integrations/sources/syncs#what-you-can-sync) to set one up.
+
+Event mappings and syncs are set up per environment, so configure them in each environment that needs users from the source.
+
+## Identify from the dashboard
+
+You can also add users from the **Users** page in the dashboard, either one at a time or in bulk with a CSV. This is useful when you're getting started with Knock or want to add a few test users without writing code. Users you add here are available immediately in your current environment.
+
+### Add a user
+
+Go to <a href="https://dashboard.knock.app/~/users" target="_blank">**Users**</a> and click **Add user**. Enter a user ID and any other properties you want to set, such as name or email, then click **Save user**.
+
+### Upload users from a CSV
+
+To add or update many users at once, such as during an initial import, upload one or more CSV files of up to 100MB each.
+
+1. Go to <a href="https://dashboard.knock.app/~/users" target="_blank">**Users**</a> and click **Upload CSV**.
+2. Select your file.
+3. Map each column to a user property in Knock. You must map one column to `user_id`. You can add any other column as a new custom property, or skip it.
+4. Click **Upload users**.
+
+Knock processes the upload in the background and shows its progress on the **Users** page. You can run one upload at a time per environment.
+
+A few things to keep in mind when mapping your CSV:
+
+- Knock matches rows to existing users by `user_id`, not email. If you map an email column to `user_id`, Knock creates new users instead of updating existing ones.
+- Empty cells are skipped, so they don't overwrite existing values.
+- All values are stored as strings.
+- To set a user's [commercial subscription status](/preferences/commercial-unsubscribe), map a column to `commercial_subscribed` with `true` or `false` values. If you need to set [channel data](/managing-recipients/setting-channel-data) or other [preferences](/preferences/overview), we recommend using the [API](#identify-with-the-api).
 
 ## Setting recipient properties
 
@@ -146,7 +196,7 @@ Recipients have some reserved property names:
 Recipients also accept any number of custom properties as key-value pairs that you define. Custom properties enable you to reference recipient attributes when sending notifications.
 
 <Callout
-  emoji="⚠️"
+  type="warning"
   title="Recipient custom properties cannot exceed 256 kB in size."
   text={
     <>
@@ -165,8 +215,8 @@ Knock provides a flexible set of APIs for you to manage your user data as you sc
 
 When getting started with Knock, you'll likely have existing recipients to migrate into Knock:
 
-- **Quick start**. Use [inline identification](#inline-identification) to start calling your workflows without any prerequisite calls to the Knock API.
-- **Data import**. Use our [bulk identification](/api-reference/users/bulk/identify) to import all recipient data into Knock first.
+- **Quick start.** Use [inline identification](#inline-identification) to start calling your workflows without any prerequisite calls to the Knock API.
+- **Data import.** Import all user data into Knock first with [bulk identification](#bulk-identification), a [CSV upload](#upload-users-from-a-csv), or a [warehouse sync](#identify-from-a-source).
 
 ### Ongoing updates
 
@@ -178,6 +228,8 @@ After identifying your current recipients in Knock, you'll want to continue to u
 A common approach is making subsequent calls to Knock's user identify API following such events. Many customers do this via a deferred job in their backend systems.
 
 Another option is to offload these updates to your workflow trigger calls via inline identification. If you always send Knock the full set of data for your recipients [via workflow trigger calls](/api-reference/workflows/trigger), you can keep your user data up to date in Knock without any additional handling on your end.
+
+If your user data already flows through a CDP, an auth provider, or a data warehouse, a [source](#identify-from-a-source) can keep it up to date in Knock instead.
 
 ## Frequently asked questions
 
