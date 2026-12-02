@@ -1,9 +1,9 @@
 import { useRouter } from "next/router";
 import { PLATFORM_SIDEBAR } from "@/data/sidebars/platformSidebar";
 import {
-  TUTORIALS_SIDEBAR,
-  parentSection as TUTORIALS_SECTION,
-} from "@/data/sidebars/tutorialsSidebar";
+  USE_CASES_SIDEBAR,
+  parentSection as USE_CASES_SECTION,
+} from "@/data/sidebars/useCasesSidebar";
 import {
   DEVELOPER_TOOLS_SIDEBAR_CONTENT,
   parentSection as DEVELOPER_TOOLS_SECTION,
@@ -16,8 +16,9 @@ export function useSidebarContent(): {
 } {
   const { asPath } = useRouter();
 
-  if (asPath.startsWith("/tutorials")) {
-    return { content: TUTORIALS_SIDEBAR, parentSection: TUTORIALS_SECTION };
+  // Tutorials are recipes in the Use cases tab, so both paths share its sidebar.
+  if (asPath.startsWith("/use-cases") || asPath.startsWith("/tutorials")) {
+    return { content: USE_CASES_SIDEBAR, parentSection: USE_CASES_SECTION };
   }
 
   if (asPath.startsWith("/developer-tools")) {

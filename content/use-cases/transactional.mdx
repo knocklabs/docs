@@ -1,0 +1,57 @@
+---
+title: Transactional messaging
+description: Send the messages users expect as a direct result of an action, such as password resets, receipts, and security alerts.
+tags: ["use cases", "transactional", "email", "workflows"]
+section: Use cases
+---
+
+Transactional messages are triggered by a specific user's action or by an event on their account, and the user expects to receive them. They're usually one-to-one, time-sensitive, and part of how your product works: a password reset, an order receipt, a failed payment notice, or a new sign-in alert.
+
+## When to use this pattern
+
+Use it when the message:
+
+- Is sent to one recipient, or a small set, because of something that just happened.
+- Would confuse or block the user if it didn't arrive.
+- Doesn't promote anything. If a message mixes a receipt with a promotion, treat it as [promotional](/use-cases/promotional) for consent purposes.
+
+## Building blocks
+
+| Building block                                                                                                             | Why it matters for transactional messages                                                                                                                               |
+| -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Workflows](/designing-workflows/overview)                                                                                 | Model each message, with one channel step or several.                                                                                                                   |
+| [Triggering with the API](/send-notifications/triggering-workflows/api)                                                    | Send the message from your backend at the moment the action happens.                                                                                                    |
+| [Idempotent requests](/api-reference/overview/idempotent-requests)                                                         | Retry a trigger safely without sending the same message twice.                                                                                                          |
+| [Validating trigger data](/designing-workflows/validating-trigger-data)                                                    | Reject a trigger with missing or malformed data before a message reaches a user.                                                                                        |
+| [Preferences](/preferences/overview)                                                                                       | Keep users in control of optional messages, and use a workflow's "Override recipient preferences" setting for messages that must always send, such as a password reset. |
+| [Workflow categories](/concepts/workflows#workflow-categories)                                                             | Group transactional workflows so preferences and reporting can treat them together.                                                                                     |
+| [Email](/integrations/email/overview), [SMS](/integrations/sms/overview), and [push](/integrations/push/overview) channels | Deliver through the providers you already use.                                                                                                                          |
+| [Message statuses](/send-notifications/message-statuses) and [debugging](/send-notifications/debugging-workflows)          | Confirm delivery and trace any message that didn't arrive.                                                                                                              |
+
+## Recommended setup
+
+1. Create one workflow per message, such as `password-reset` or `payment-failed`, and give it a category.
+1. Trigger it from your backend with the [API](/send-notifications/triggering-workflows/api) or an [SDK](/developer-tools/sdks), and pass an idempotency key with each request.
+1. Add a [trigger data schema](/designing-workflows/validating-trigger-data) so a bad request fails loudly instead of sending a broken message.
+1. Decide whether recipients can opt out. For security and account messages, enable "Override recipient preferences" on the workflow. See [preferences](/preferences/overview) for how overrides work.
+1. If you also send marketing email, configure a separate email channel and sending domain for it, so transactional deliverability stays protected. The [broadcasts overview](/concepts/broadcasts) explains why.
+1. Use [send windows](/designing-workflows/send-windows) only for messages that can wait. Most transactional messages should send immediately.
+
+## Examples
+
+- **Account security.** Password resets, sign-in from a new device, and changes to an email address or two-factor settings.
+- **Billing.** Receipts, invoices, failed payments, and card expiry reminders.
+- **Orders and bookings.** Confirmations, shipping updates, and booking reminders, often across email and SMS.
+- **Customer-facing webhooks.** Deliver the same events to your customers' systems with [customer-facing webhooks](/tutorials/customer-webhooks).
+
+## Launch checklist
+
+- Every transactional workflow has a category and, where needed, a trigger data schema.
+- Messages that must always send override recipient preferences, and every other message respects them.
+- Your sending domain is authenticated with your email provider.
+- Your team knows how to [debug a workflow run](/send-notifications/debugging-workflows) when a user says a message never arrived.
+
+## Related
+
+- [Product notifications](/use-cases/product-notifications), for activity-driven messages that users can tune.
+- [Implementation guide](/tutorials/implementation-guide), for planning a move from an in-house notification system.

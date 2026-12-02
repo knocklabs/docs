@@ -631,6 +631,11 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: "/use-cases",
+        destination: "/use-cases/overview",
+        permanent: true,
+      },
+      {
         source: "/in-app-ui",
         destination: "/in-app-ui/overview",
         permanent: true,

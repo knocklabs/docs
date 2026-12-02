@@ -129,6 +129,60 @@ const findInSidebarContent = (
   return undefined;
 };
 
+// Top-level sections with an empty slug group pages from several content
+// directories by full path (for example, the Platform "Broadcasts" section
+// lists /concepts/broadcasts). Their pages can't be found by walking URL
+// segments, so this returns the breadcrumb trail for a page inside one:
+// the section, any nested groups, and the page.
+const findGroupedPageTrail = (
+  fullSidebarContent: SidebarSection[] | SidebarContent[],
+  fullPath: string,
+): SidebarPage[] | undefined => {
+  const search = (
+    pages: SidebarSection["pages"],
+    prefix: string,
+  ): SidebarPage[] | undefined => {
+    for (const page of pages ?? []) {
+      const pagePath = `${prefix}${page.slug}`;
+      if ("pages" in page && page.pages) {
+        const nested = search(page.pages, pagePath);
+        if (nested) {
+          const firstChild = page.pages[0];
+          return [
+            {
+              slug: page.slug,
+              title: page.title,
+              path: `${pagePath}${firstChild?.slug ?? ""}`,
+            },
+            ...nested,
+          ];
+        }
+      } else if (pagePath === fullPath) {
+        return [{ slug: page.slug, title: page.title, path: pagePath }];
+      }
+    }
+    return undefined;
+  };
+
+  for (const section of fullSidebarContent) {
+    if (section.slug !== "" || !("pages" in section) || !section.pages) {
+      continue;
+    }
+    const trail = search(section.pages, "");
+    if (trail) {
+      return [
+        {
+          slug: section.slug,
+          title: section.title ?? "",
+          path: section.pages[0]?.slug ?? "",
+        },
+        ...trail,
+      ];
+    }
+  }
+  return undefined;
+};
+
 // Returns the breadcrumbs and adjacent pages in the sidebar given a path
 export const getSidebarInfo = (
   paths: string[],
@@ -154,9 +208,17 @@ export const getSidebarInfo = (
     });
   }
 
+  const groupedTrail = findGroupedPageTrail(
+    fullSidebarContent,
+    `/${paths.join("/")}`,
+  );
+  if (groupedTrail) {
+    breadcrumbs.push(...groupedTrail);
+  }
+
   // Iterate over each path segment and traverse the sidebar
   // by finding the correct sections and pages
-  for (let i = 0; i < paths.length; i++) {
+  for (let i = 0; !groupedTrail && i < paths.length; i++) {
     const slug = paths[i];
 
     // Traverse sidebar to find section or page

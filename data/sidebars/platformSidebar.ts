@@ -1,10 +1,15 @@
 import { SidebarSection } from "../types";
 
+// The Platform sidebar is grouped by product surface (workflows, broadcasts,
+// guides, audiences and data, and so on), matching the product menu on
+// knock.app. Sections with an empty `slug` hold pages from several content
+// directories, so each page in them uses its full path. Grouping pages this way
+// changes the sidebar only: every page keeps its URL.
 export const PLATFORM_SIDEBAR: SidebarSection[] = [
   {
     title: "Getting started",
     slug: "/getting-started",
-    desc: "An introduction to the basics of Knock.",
+    desc: "An introduction to Knock and how to send your first message.",
     pages: [
       { slug: "/what-is-knock", title: "What is Knock?" },
       {
@@ -16,6 +21,7 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
           { slug: "/react", title: "React" },
         ],
       },
+      { slug: "/choosing-how-to-send", title: "Choosing how to send" },
       { slug: "/example-apps", title: "Example apps" },
     ],
     sidebarMenuDefaultOpen: true,
@@ -27,16 +33,12 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
     pages: [
       { slug: "/overview", title: "Overview" },
       { slug: "/workflows", title: "Workflows" },
-      { slug: "/broadcasts", title: "Broadcasts" },
-      { slug: "/guides", title: "Guides" },
       { slug: "/channels", title: "Channels" },
       { slug: "/recipients", title: "Recipients" },
       { slug: "/users", title: "Users" },
-      { slug: "/preferences", title: "Preferences" },
       { slug: "/objects", title: "Objects" },
       { slug: "/subscriptions", title: "Subscriptions" },
-      { slug: "/audiences", title: "Audiences" },
-      { slug: "/goals", title: "Goals" },
+      { slug: "/preferences", title: "Preferences" },
       { slug: "/schedules", title: "Schedules" },
       { slug: "/messages", title: "Messages" },
       { slug: "/conditions", title: "Conditions" },
@@ -44,36 +46,24 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
     ],
   },
   {
-    title: "Knock AI",
-    slug: "/ai",
-    desc: "Use AI in the dashboard, inside workflows, in your IDE, and in external clients.",
+    title: "Workflows",
+    slug: "",
+    desc: "Orchestrate transactional and lifecycle messaging across channels with triggers, function steps, and conditions.",
     pages: [
-      { slug: "/overview", title: "Overview" },
-      { slug: "/agent", title: "Knock agent" },
-      { slug: "/agent-function", title: "Agent workflow function" },
-      { slug: "/cli", title: "Knock CLI" },
-      { slug: "/mcp-server", title: "Knock MCP server" },
-      { slug: "/skills", title: "Skills" },
+      { slug: "/designing-workflows/overview", title: "Overview" },
       {
-        slug: "/plugins",
-        title: "Plugins",
+        slug: "/send-notifications/triggering-workflows",
+        title: "Triggering workflows",
         pages: [
-          { slug: "/claude", title: "Claude" },
-          { slug: "/chatgpt", title: "ChatGPT" },
-          { slug: "/cursor", title: "Cursor" },
-          { slug: "/grok-bot", title: "Grok Bot" },
+          { slug: "/overview", title: "Overview" },
+          { slug: "/api", title: "With the API" },
+          { slug: "/schedules", title: "On a schedule" },
+          { slug: "/events", title: "From an event" },
+          { slug: "/audiences", title: "For an audience" },
         ],
       },
-    ],
-  },
-  {
-    title: "Workflows",
-    slug: "/designing-workflows",
-    desc: "Learn how to design notifications using Knock's workflow builder, then explore advanced features such as batching, delays, and more.",
-    pages: [
-      { slug: "/overview", title: "Overview" },
       {
-        slug: "",
+        slug: "/designing-workflows",
         title: "Function steps",
         pages: [
           { slug: "/delay-function", title: "Delay function" },
@@ -94,7 +84,7 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
         ],
       },
       {
-        slug: "",
+        slug: "/designing-workflows",
         title: "Data steps",
         pages: [
           {
@@ -119,18 +109,81 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
           },
         ],
       },
-      { slug: "/step-conditions", title: "Step conditions" },
-      { slug: "/channel-step", title: "Channel steps" },
-      { slug: "/in-app-guide-step", title: "In-app guide step" },
-      { slug: "/send-windows", title: "Send windows" },
-      { slug: "/validating-trigger-data", title: "Validating trigger data" },
+      {
+        slug: "/designing-workflows/step-conditions",
+        title: "Step conditions",
+      },
+      { slug: "/designing-workflows/channel-step", title: "Channel steps" },
+      { slug: "/designing-workflows/send-windows", title: "Send windows" },
+      {
+        slug: "/designing-workflows/validating-trigger-data",
+        title: "Validating trigger data",
+      },
+      {
+        slug: "/send-notifications/canceling-workflows",
+        title: "Canceling workflows",
+      },
     ],
   },
-
   {
-    title: "Templates",
+    title: "Broadcasts",
+    slug: "",
+    desc: "Send one-time messages, such as announcements, launches, and newsletters, to an audience across channels.",
+    pages: [{ slug: "/concepts/broadcasts", title: "Overview" }],
+  },
+  {
+    title: "Guides",
+    slug: "",
+    desc: "Ship in-product messaging, such as banners, modals, and onboarding, rendered with your own components.",
+    pages: [
+      { slug: "/concepts/guides", title: "Overview" },
+      {
+        slug: "/designing-workflows/in-app-guide-step",
+        title: "In-app guide step",
+      },
+    ],
+  },
+  {
+    title: "Audiences and data",
+    slug: "",
+    desc: "Model your users, accounts, and custom entities in Knock, and group them into audiences.",
+    pages: [
+      { slug: "/managing-recipients/overview", title: "Overview" },
+      {
+        slug: "/managing-recipients/identifying-recipients",
+        title: "Identifying recipients",
+      },
+      { slug: "/concepts/audiences", title: "Audiences" },
+      { slug: "/managing-recipients/schemas", title: "Recipient schemas" },
+      {
+        slug: "/managing-recipients/setting-channel-data",
+        title: "Setting channel data",
+      },
+      {
+        slug: "/multi-tenancy",
+        title: "Tenants",
+        pages: [
+          { slug: "/overview", title: "Overview" },
+          { slug: "/tenant-scoping", title: "Tenant scoping" },
+          { slug: "/per-tenant-branding", title: "Per-tenant branding" },
+          {
+            slug: "/per-tenant-translations",
+            title: "Per-tenant translations",
+          },
+          {
+            slug: "/per-tenant-preferences",
+            title: "Per-tenant preferences",
+          },
+        ],
+      },
+      { slug: "/managing-recipients/deleting-users", title: "Deleting users" },
+      { slug: "/managing-recipients/merging-users", title: "Merging users" },
+    ],
+  },
+  {
+    title: "Content and templates",
     slug: "/template-editor",
-    desc: "Learn how to work with templates in Knock.",
+    desc: "Create on-brand, personalized message content with templates, partials, branding, and translations.",
     pages: [
       { slug: "/overview", title: "Overview" },
       { slug: "/email-templates", title: "Email templates" },
@@ -151,63 +204,10 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
       { slug: "/reference-liquid-helpers", title: "Liquid helpers reference" },
     ],
   },
-
   {
-    title: "Send messages",
-    slug: "/send-notifications",
-    desc: "Learn how to send and debug notifications using Knock.",
-    pages: [
-      {
-        slug: "/triggering-workflows",
-        title: "Triggering workflows",
-        pages: [
-          { slug: "/overview", title: "Overview" },
-          { slug: "/api", title: "With the API" },
-          { slug: "/schedules", title: "On a schedule" },
-          { slug: "/events", title: "From an event" },
-          { slug: "/audiences", title: "For an audience" },
-        ],
-      },
-      { slug: "/canceling-workflows", title: "Canceling workflows" },
-      { slug: "/delivering-notifications", title: "Delivering notifications" },
-      { slug: "/message-statuses", title: "Message statuses" },
-      { slug: "/tracking", title: "Link & open tracking" },
-      { slug: "/analytics", title: "Analytics" },
-      { slug: "/testing-workflows", title: "Testing workflows" },
-      { slug: "/debugging-workflows", title: "Debugging workflows" },
-    ],
-  },
-
-  {
-    title: "Recipients",
-    slug: "/managing-recipients",
-    desc: "Learn more about how to manage notification recipients with Knock.",
-    pages: [
-      { slug: "/overview", title: "Overview" },
-      { slug: "/identifying-recipients", title: "Identifying recipients" },
-      { slug: "/schemas", title: "Recipient schemas" },
-      { slug: "/setting-channel-data", title: "Setting channel data" },
-      { slug: "/deleting-users", title: "Deleting users" },
-      { slug: "/merging-users", title: "Merging users" },
-    ],
-  },
-
-  {
-    title: "Multi-tenancy",
-    slug: "/multi-tenancy",
-    desc: "Learn how to use Knock's multi-tenancy features to power per-tenant notification experiences.",
-    pages: [
-      { slug: "/overview", title: "Overview" },
-      { slug: "/tenant-scoping", title: "Tenant scoping" },
-      { slug: "/per-tenant-branding", title: "Per-tenant branding" },
-      { slug: "/per-tenant-translations", title: "Per-tenant translations" },
-      { slug: "/per-tenant-preferences", title: "Per-tenant preferences" },
-    ],
-  },
-  {
-    title: "Preferences",
+    title: "Preferences and compliance",
     slug: "/preferences",
-    desc: "Learn how to power notification preferences with Knock.",
+    desc: "Give recipients control over the messages they receive, and handle commercial unsubscribe.",
     pages: [
       { slug: "/overview", title: "Overview" },
       {
@@ -227,9 +227,58 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
     ],
   },
   {
-    title: "Version control",
+    title: "Measure and optimize",
+    slug: "",
+    desc: "Track delivery and engagement, measure goals, and test and debug your messaging.",
+    pages: [
+      {
+        slug: "/send-notifications/delivering-notifications",
+        title: "Delivering messages",
+      },
+      {
+        slug: "/send-notifications/message-statuses",
+        title: "Message statuses",
+      },
+      { slug: "/send-notifications/tracking", title: "Link & open tracking" },
+      { slug: "/send-notifications/analytics", title: "Analytics" },
+      { slug: "/concepts/goals", title: "Goals" },
+      {
+        slug: "/send-notifications/testing-workflows",
+        title: "Testing workflows",
+      },
+      {
+        slug: "/send-notifications/debugging-workflows",
+        title: "Debugging workflows",
+      },
+    ],
+  },
+  {
+    title: "Agents and AI",
+    slug: "/ai",
+    desc: "Use AI in the dashboard, inside workflows, in your IDE, and in external clients.",
+    pages: [
+      { slug: "/overview", title: "Overview" },
+      { slug: "/agent", title: "Knock agent" },
+      { slug: "/agent-function", title: "Agent workflow function" },
+      { slug: "/cli", title: "Knock CLI" },
+      { slug: "/mcp-server", title: "Knock MCP server" },
+      { slug: "/skills", title: "Skills" },
+      {
+        slug: "/plugins",
+        title: "Plugins",
+        pages: [
+          { slug: "/claude", title: "Claude" },
+          { slug: "/chatgpt", title: "ChatGPT" },
+          { slug: "/cursor", title: "Cursor" },
+          { slug: "/grok-bot", title: "Grok Bot" },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Branches and environments",
     slug: "/version-control",
-    desc: "Learn how versioning works within your Knock resources.",
+    desc: "Work on branches, review changes, and promote them across environments.",
     pages: [
       { slug: "/overview", title: "Overview" },
       { slug: "/environments", title: "Environments" },
