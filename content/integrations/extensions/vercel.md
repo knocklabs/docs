@@ -6,7 +6,7 @@ tags: ["vercel", "extensions"]
 section: Integrations > Extensions
 ---
 
-You can use the Knock + Vercel integration to easily synchronize your Knock API keys to one or more Vercel projects. You'll find the Knock Vercel integration in the <a href="https://vercel.com/integrations/knock" target="_blank" rel="noopener">Vercel marketplace</a> for you to install. The Vercel integration isn't available for accounts in the EU [region](/manage-your-account/data-residency) yet.
+You can use the Knock + Vercel integration to easily synchronize your Knock API keys to one or more Vercel projects. You'll find the Knock Vercel integration in the <a href="https://vercel.com/integrations/knock" target="_blank" rel="noopener">Vercel marketplace</a> for you to install. The Vercel integration isn't available in the EU [region](/manage-your-account/data-residency) yet.
 
 <Callout type="warning" title="Enable environments before you install." text={<>We recommend <a href="/version-control/environments#enable-environments">enabling environments</a> before you install this integration, so that your Vercel development target maps to your Knock development environment.</>} />
 

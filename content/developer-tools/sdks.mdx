@@ -145,81 +145,87 @@ Knock also provides a Node.js SDK for the [Management API](/developer-tools/mana
   />
 </SdkCardGroup>
 
-## Use the EU region
+## Set your region
 
-Every Knock SDK sends requests to the US region at `https://api.knock.app` by default. If your account is in the EU [region](/manage-your-account/data-residency), set the SDK's host or base URL to `https://api.eu.knock.app`. Use the API key from your EU account's dashboard.
+Knock SDKs connect to the US region by default. If your account is in another [region](/manage-your-account/data-residency), set the SDK's host to your region's API host, and use the API keys from that region's dashboard.
+
+| Region | API host                   |
+| ------ | -------------------------- |
+| US     | `https://api.knock.app`    |
+| EU     | `https://api.eu.knock.app` |
 
 ### Server-side SDKs
 
-Each server-side SDK takes a base URL option when you create the client. The Stainless-generated SDKs also read the `KNOCK_BASE_URL` environment variable.
+The Node, Python, Ruby, Go, and Java SDKs read the `KNOCK_BASE_URL` environment variable. Set it to your region's API host and no code change is needed. To set the host in code instead, pass it when you create the client:
 
 ```javascript title="Node"
 import Knock from "@knocklabs/node";
 
 const knock = new Knock({
   apiKey: process.env.KNOCK_API_KEY,
-  baseURL: "https://api.eu.knock.app",
+  baseURL: process.env.KNOCK_BASE_URL,
 });
 ```
 
 ```python title="Python"
+import os
 from knockapi import Knock
 
-client = Knock(api_key="sk_12345", base_url="https://api.eu.knock.app")
+client = Knock(api_key=os.environ["KNOCK_API_KEY"], base_url=os.environ["KNOCK_BASE_URL"])
 ```
 
 ```ruby title="Ruby"
 require "knockapi"
 
-client = Knockapi::Client.new(api_key: "sk_12345", base_url: "https://api.eu.knock.app")
+client = Knockapi::Client.new(api_key: ENV["KNOCK_API_KEY"], base_url: ENV["KNOCK_BASE_URL"])
 ```
 
 ```go title="Go"
 client := knock.NewClient(
-	option.WithAPIKey("sk_12345"),
-	option.WithBaseURL("https://api.eu.knock.app"),
+	option.WithAPIKey(os.Getenv("KNOCK_API_KEY")),
+	option.WithBaseURL(os.Getenv("KNOCK_BASE_URL")),
 )
 ```
 
 ```java title="Java"
 KnockClient client = KnockOkHttpClient.builder()
-    .apiKey("sk_12345")
-    .baseUrl("https://api.eu.knock.app")
+    .apiKey(System.getenv("KNOCK_API_KEY"))
+    .baseUrl(System.getenv("KNOCK_BASE_URL"))
     .build();
 ```
 
 ```csharp title=".NET"
 var knockClient = new KnockClient(
   new KnockOptions {
-    ApiKey = "sk_12345",
-    ApiBaseURL = "https://api.eu.knock.app/v1"
+    ApiKey = Environment.GetEnvironmentVariable("KNOCK_API_KEY"),
+    ApiBaseURL = Environment.GetEnvironmentVariable("KNOCK_BASE_URL") + "/v1"
   });
 ```
 
 ```elixir title="Elixir"
 config :my_app, MyApp.Knock,
-  api_key: "sk_12345",
-  host: "https://api.eu.knock.app"
+  api_key: System.get_env("KNOCK_API_KEY"),
+  host: System.get_env("KNOCK_BASE_URL")
 ```
 
 ```php title="PHP"
-$client = new Client('sk_12345');
-$client->setHost('https://api.eu.knock.app');
+$client = new Client(getenv('KNOCK_API_KEY'));
+$client->setHost(getenv('KNOCK_BASE_URL'));
 ```
 
-The .NET SDK's base URL includes the `/v1` path. The other SDKs take the host only.
+The .NET SDK's base URL includes the `/v1` path. The other SDKs take the host alone.
 
-The [Management API SDK](#management-api-sdks) takes a `baseURL` option in the same way. Set it to `https://control.eu.knock.app`.
+The [Management API SDK](#management-api-sdks) takes a `baseURL` option the same way. Set it to your region's Management API host, such as `https://control.eu.knock.app`.
 
 ### Client-side SDKs
 
-Each client-side SDK takes a host option. Set it to `https://api.eu.knock.app`. The SDK connects its real-time WebSocket to the same host.
+Each client-side SDK takes a host option. Set it to your region's API host. The SDK opens its real-time WebSocket on the same host. In these examples, `knockApiHost` holds your region's API host.
 
 ```jsx title="React"
 <KnockProvider
-  apiKey={process.env.KNOCK_PUBLIC_API_KEY}
+  apiKey={knockPublicApiKey}
   user={{ id: currentUser.id }}
-  host="https://api.eu.knock.app"
+  host={knockApiHost}
 >
   <YourApp />
 </KnockProvider>
@@ -228,33 +234,31 @@ Each client-side SDK takes a host option. Set it to `https://api.eu.knock.app`. 
 ```javascript title="JavaScript"
 import Knock from "@knocklabs/client";
 
-const knock = new Knock(process.env.KNOCK_PUBLIC_API_KEY, {
-  host: "https://api.eu.knock.app",
-});
+const knock = new Knock(knockPublicApiKey, { host: knockApiHost });
 ```
 
 ```swift title="iOS"
 try await Knock.shared.setup(
-  publishableKey: "pk_12345",
+  publishableKey: knockPublicApiKey,
   pushChannelId: "apns-channel-id",
-  options: Knock.KnockStartupOptions(hostname: "https://api.eu.knock.app")
+  options: Knock.KnockStartupOptions(hostname: knockApiHost)
 )
 ```
 
 ```kotlin title="Android"
 Knock.setup(
   context = applicationContext,
-  publishableKey = "pk_12345",
+  publishableKey = knockPublicApiKey,
   pushChannelId = "fcm-channel-id",
-  options = KnockStartupOptions(hostname = "https://api.eu.knock.app")
+  options = KnockStartupOptions(hostname = knockApiHost)
 )
 ```
 
 ```dart title="Flutter"
 final knock = Knock(
-  "pk_12345",
-  options: KnockOptions(host: "https://api.eu.knock.app"),
+  knockPublicApiKey,
+  options: KnockOptions(host: knockApiHost),
 );
 ```
 
-React Native and Expo use the same `host` prop on `KnockProvider` as React.
+React Native and Expo take the same `host` prop on `KnockProvider` as React.
