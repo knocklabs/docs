@@ -13,11 +13,7 @@ import {
   useMobileSearch,
 } from "@/components/ui/MobileSearch";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
-import {
-  NAV_TABS,
-  REFERENCE_LINKS,
-  selectedTab,
-} from "@/components/ui/navTabs";
+import { NAV_TABS, selectedTab } from "@/components/ui/navTabs";
 
 type PageHeaderProps = {
   mobileSidebar?: React.ReactNode;
@@ -161,38 +157,6 @@ const PageHeader = ({ skipHighlight, mobileSidebar }: PageHeaderProps) => {
             )}
           </Tabs.List>
         </Tabs>
-        {!skipHighlight && selectedTab(asPath) === "reference" && (
-          <Stack
-            as="nav"
-            aria-label="Reference"
-            className="reference-subnav"
-            direction="row"
-            gap="4"
-            px="6"
-            py="2"
-            borderTopWidth="px"
-            borderColor="gray-4"
-            style={{ overflowX: "auto" }}
-          >
-            {REFERENCE_LINKS.map((link) => {
-              const isActive = asPath.startsWith(link.prefix);
-              return (
-                <Text
-                  key={link.href}
-                  as="a"
-                  href={link.href}
-                  size="1"
-                  weight={isActive ? "medium" : "regular"}
-                  color={isActive ? "default" : "gray"}
-                  aria-current={isActive ? "page" : undefined}
-                  style={{ whiteSpace: "nowrap", textDecoration: "none" }}
-                >
-                  {link.label}
-                </Text>
-              );
-            })}
-          </Stack>
-        )}
       </Box>
     </Box>
   );

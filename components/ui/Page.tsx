@@ -1,6 +1,13 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { createContext, useContext, useRef, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useRef,
+  useState,
+} from "react";
+import type { SidebarContent, SidebarSection } from "@/data/types";
 
 import { Button } from "@telegraph/button";
 import { Icon } from "@telegraph/icon";
@@ -315,12 +322,19 @@ const DefaultFullSidebar = ({
   content,
   samePageRouting = false,
   contentProps = {},
+  header = null,
+}: {
+  content: SidebarSection[] | SidebarContent[];
+  samePageRouting?: boolean;
+  contentProps?: Record<string, unknown>;
+  header?: ReactNode;
 }) => {
   const scrollerRef = useRef<HTMLDivElement>(null);
   return (
     <SidebarContext.Provider value={{ samePageRouting }}>
       <Sidebar.FullLayout scrollerRef={scrollerRef}>
         <Sidebar.ScrollContainer {...contentProps} scrollerRef={scrollerRef}>
+          {header}
           {content.map((section) => (
             <Sidebar.Section
               key={`${section.slug}:${section.title}`}
