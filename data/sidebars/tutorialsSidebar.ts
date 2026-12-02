@@ -29,6 +29,10 @@ export const TUTORIALS_SIDEBAR: SidebarContent[] = [
     title: "Customer-facing webhooks",
   },
   {
+    slug: `${baseSlug}/archiving-message-content`,
+    title: "Archiving message content",
+  },
+  {
     slug: `${baseSlug}/building-recurring-digests`,
     title: "Recurring digests",
   },
