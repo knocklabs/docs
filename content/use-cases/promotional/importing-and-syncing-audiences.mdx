@@ -1,0 +1,62 @@
+---
+title: Importing and syncing audiences
+description: Bring the segments you target into Knock from your warehouse, CDP, reverse ETL tool, a CSV, or your own code, and keep them current.
+tags:
+  [
+    "use cases",
+    "promotional",
+    "marketing",
+    "audiences",
+    "segments",
+    "warehouse",
+    "reverse etl",
+  ]
+section: Use cases
+---
+
+Campaigns are only as good as their targeting. Most teams already define their segments somewhere else, in a warehouse model, a CDP, or their own database. This page covers the ways to get those segments into Knock and keep them up to date.
+
+## Choose an approach
+
+| Approach                                                                                               | Best for                                                                          | Audience type |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | ------------- |
+| Rules on user properties                                                                               | Segments you can describe with data already in Knock, such as `plan` equals `pro` | Dynamic       |
+| [Warehouse syncs](/integrations/sources/syncs)                                                         | Segments modeled in Snowflake, BigQuery, Redshift, Databricks, or PostgreSQL      | Static        |
+| Reverse ETL ([Hightouch](/integrations/sources/hightouch), [Fivetran](/integrations/sources/fivetran)) | Teams that already use a reverse ETL tool to send segments to other tools         | Static        |
+| [Audiences API](/api-reference/audiences)                                                              | Segments your own code computes                                                   | Static        |
+| CSV upload                                                                                             | One-off lists, such as event attendees                                            | Static        |
+
+A [dynamic audience](/recipients/audiences#dynamic-audiences) updates itself as user properties change. A [static audience](/recipients/audiences#static-audiences) changes only when something adds or removes members.
+
+## Keep user data in sync first
+
+Whichever approach you use, recipients must exist in Knock with the properties your templates and conditions need. Sync users from your warehouse with a [sync](/integrations/sources/syncs), send identify calls from a CDP [source](/integrations/sources/overview) such as Segment or RudderStack, or [identify users](/recipients/identifying-recipients) from your backend. For a broadcast, uploading a CSV also creates or updates the users in it.
+
+## Dynamic audiences from user properties
+
+If the rule can be written as conditions on user properties, build a [dynamic audience](/recipients/audiences#dynamic-audiences). Knock keeps it current in real time, and workflows can [trigger when users join it](/workflows/triggering/audiences). This is the simplest option when your user data is already in Knock.
+
+## Warehouse syncs
+
+A [sync](/integrations/sources/syncs) reads a model from your warehouse on a schedule and writes it into Knock as users, tenants, objects, audiences, or subscriptions. Point a sync at a query that returns the members of a segment, and Knock keeps a static audience matched to it, including removing rows that disappear.
+
+## Reverse ETL tools
+
+If you already use Hightouch or Fivetran, add Knock as a destination and sync your segments to Knock audiences. See [syncing audiences from Hightouch](/integrations/sources/hightouch#syncing-audiences-into-knock-from-hightouch) and [from Fivetran](/integrations/sources/fivetran#syncing-audiences-into-knock-from-fivetran).
+
+## The audiences API
+
+Create the audience in the dashboard, then add and remove members from your own code with the [audiences API](/api-reference/audiences). The API accepts up to 1,000 members per request, so batch larger updates.
+
+## CSV uploads
+
+For a one-off list, upload a CSV to an audience in the dashboard, or directly to a broadcast. You can map columns to user properties, and for broadcasts to [per-recipient data](/broadcasts/targeting#per-recipient-data) used only in that send.
+
+## Audiences and tenants
+
+In a B2B product, a user can belong to several accounts. Include a tenant ID with each membership to target the user in the context of one account, with that account's branding and preferences. See [audiences and tenants](/recipients/audiences#audiences-and-tenants).
+
+## Related
+
+- [Audiences](/recipients/audiences)
+- [Targeting a broadcast](/broadcasts/targeting)

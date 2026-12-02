@@ -118,6 +118,16 @@ const nextConfig = {
     return [
       // Docs reorganization (December 2026): pages moved into product pillars and use cases
       {
+        source: "/developer-tools/agent-toolkit/human-in-the-loop-flows",
+        destination: "/use-cases/agentic/human-in-the-loop",
+        permanent: true,
+      },
+      {
+        source: "/use-cases/transactional/customer-webhooks",
+        destination: "/use-cases/product-notifications/customer-webhooks",
+        permanent: true,
+      },
+      {
         source: "/guides",
         destination: "/guides/overview",
         permanent: true,
@@ -539,7 +549,7 @@ const nextConfig = {
       },
       {
         source: "/tutorials/customer-webhooks",
-        destination: "/use-cases/transactional/customer-webhooks",
+        destination: "/use-cases/product-notifications/customer-webhooks",
         permanent: true,
       },
       {
@@ -624,7 +634,7 @@ const nextConfig = {
       },
       {
         source: "/guides/customer-webhooks",
-        destination: "/use-cases/transactional/customer-webhooks",
+        destination: "/use-cases/product-notifications/customer-webhooks",
         permanent: true,
       },
       {

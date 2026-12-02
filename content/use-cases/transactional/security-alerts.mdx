@@ -1,0 +1,87 @@
+---
+title: "Recipe: security alerts"
+description: Alert users to new sign-ins and account changes across email, SMS, and push, so they can act quickly if it wasn't them.
+tags: ["use cases", "transactional", "security", "alerts", "recipe"]
+section: Use cases
+---
+
+Security alerts tell a user that something changed on their account: a sign-in from a new device, a new email address, a disabled two-factor setting, or a new API key. They must arrive quickly, they must reach the user even if they've opted out of other messages, and they should never be batched.
+
+## What you'll build
+
+- A `security-alert` workflow that handles several kinds of account events with one template per channel.
+- An email to every user, plus an SMS or push for users who have a phone number or device on file.
+
+## Before you begin
+
+- Configure an [email channel](/integrations/email/overview), and optionally an [SMS](/integrations/sms/overview) or [push](/integrations/push/overview) channel.
+- To send push, [set channel data](/recipients/setting-channel-data) with each user's device tokens.
+
+## Steps
+
+### 1. Create the workflow
+
+Create a workflow with the key `security-alert` and set its category to `transactional`. Enable "Override recipient preferences" in the workflow settings, so an alert reaches users who have opted out of other email.
+
+### 2. Add channel steps
+
+Add an email step, then an SMS or push step. Add a [step condition](/workflows/step-conditions) to the SMS step so it runs only when the recipient has a phone number, for example `recipient.phone_number` exists.
+
+Don't add a delay, batch, or throttle step. Each alert should send on its own, right away.
+
+### 3. Write one template for several events
+
+Pass an `event_type` in the trigger data and use it in the template, so one workflow covers several account changes:
+
+```liquid title="Security alert email body"
+{% case data.event_type %}
+{% when "new_sign_in" %}
+We noticed a new sign-in to your account from {{ data.device }} near {{ data.location }}.
+{% when "email_changed" %}
+The email address on your account was changed to {{ data.new_email }}.
+{% when "mfa_disabled" %}
+Two-factor authentication was turned off for your account.
+{% endcase %}
+
+When: {{ data.occurred_at | date: "%B %-d, %Y at %-I:%M %p %Z" }}
+
+If this was you, you don't need to do anything. If it wasn't,
+[secure your account]({{ data.secure_account_url }}).
+```
+
+Add a [trigger data schema](/workflows/validating-trigger-data) that requires `event_type`, `occurred_at`, and `secure_account_url`.
+
+### 4. Trigger it from your backend
+
+```javascript title="Trigger a security alert"
+await knock.workflows.trigger(
+  "security-alert",
+  {
+    recipients: [user.id],
+    data: {
+      event_type: "new_sign_in",
+      device: "Chrome on macOS",
+      location: "Lisbon, Portugal",
+      occurred_at: new Date().toISOString(),
+      secure_account_url: "https://app.example.com/settings/security",
+    },
+  },
+  { idempotencyKey: `security-${session.id}` },
+);
+```
+
+For an email address change, send the alert to the old address as well as the new one. Pass the old address with an [inline identification](/workflows/triggering/api#identifying-recipients-inline) or a separate trigger.
+
+### 5. Test and commit
+
+[Test](/workflows/testing-workflows) each `event_type`, then commit the workflow.
+
+## Variations
+
+- **Admins of an account.** In a B2B product, alert the admins of a [tenant](/recipients/tenants/overview) when a new API key is created or SSO settings change.
+- **Security channel in Slack.** Let customers route security alerts to their own [Slack channel](/integrations/chat/slack/overview).
+
+## Related
+
+- [Password reset](/use-cases/transactional/password-reset)
+- [Deliverability checklist](/use-cases/transactional/deliverability-checklist)

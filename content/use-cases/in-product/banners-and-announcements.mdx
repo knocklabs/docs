@@ -1,0 +1,70 @@
+---
+title: Banners and announcements
+description: Show a banner for launches, outages, or policy changes on the pages where it matters, and let users dismiss it, without an engineering deploy.
+tags: ["use cases", "in-product", "guides", "banner", "announcements", "recipe"]
+section: Use cases
+---
+
+Banners are the most common in-product message: a strip at the top of the page that announces a feature, warns about planned maintenance, or explains a policy change. With guides, engineers add a banner slot once, and product and marketing teams publish banners to it from the Knock dashboard whenever they need one.
+
+## What you'll build
+
+- A banner slot in your app, rendered with Knock's pre-built banner component.
+- A guide that shows a launch banner to a target audience on specific pages.
+- Dismissal and click tracking, with a goal for the launch.
+
+## Before you begin
+
+- Create a guide channel in the Knock dashboard and note its channel ID.
+- Install `@knocklabs/react`. Guides are also available in [other SDKs](/in-app-ui/overview).
+
+## Steps
+
+### 1. Add the guide provider
+
+Wrap your app in `KnockProvider` and `KnockGuideProvider`, passing your guide channel ID. See [rendering guides](/in-app-ui/guides/render-guides) for the full setup, including how to pass runtime data for targeting.
+
+### 2. Add a banner slot
+
+Render the pre-built [banner component](/in-app-ui/react/banner) where banners should appear, usually at the top of your main layout. It shows the highest priority banner the current user is eligible for, and renders nothing otherwise.
+
+```jsx title="Add a banner slot to your layout"
+import { Banner } from "@knocklabs/react";
+
+export const AppLayout = ({ children }) => (
+  <>
+    <Banner />
+    {children}
+  </>
+);
+```
+
+To match your design system exactly, build your own component with the `useGuide` hook instead. The [banner docs](/in-app-ui/react/banner) include an example.
+
+### 3. Create the guide
+
+In the dashboard, [create a guide](/guides/creating-guides) with the banner [message type](/guides/message-types/overview) and write the content: a title, a short body, and a button that links to the feature. Use Liquid to personalize it with the recipient's properties or runtime data.
+
+### 4. Target and activate it
+
+- **Targeting** decides who's eligible. Pick an [audience](/recipients/audiences), such as admins on the Pro plan, and add conditions on runtime data if needed. See [targeting](/guides/creating-guides#targeting).
+- **Activation** decides where it shows. Add a path rule, such as `/projects/*`, so the banner appears only on relevant pages. See [activation](/guides/creating-guides#activation).
+
+### 5. Track engagement and measure
+
+The pre-built banner records when it's seen, clicked, and dismissed. Attach a [goal](/analytics/goals) to the guide to measure whether users try the feature, and review results in [guide analytics](/guides/analytics).
+
+### 6. Publish
+
+Preview the guide for a test user with the [dashboard preview and the guides toolbar](/guides/debugging-guides), then enable it. Disable it when the announcement is over.
+
+## Variations
+
+- **Outage and maintenance notices.** Target all users and enable the guide during an incident. Because guides update in real time, the banner appears without a deploy.
+- **Per-account announcements.** Target a guide to specific [tenants](/guides/creating-guides#working-with-tenants), such as accounts on a legacy plan.
+- **Pair with email.** Send the same announcement by email with a [broadcast](/use-cases/promotional/feature-launches).
+
+## Related
+
+- [Modals and paywalls](/use-cases/in-product/modals-and-paywalls)
+- [Ordering and throttling](/guides/ordering-guides)

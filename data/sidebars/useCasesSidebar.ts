@@ -10,20 +10,30 @@ export const parentSection: SidebarContent = {
 // combine, and the pages after it are step-by-step recipes for that pattern.
 export const USE_CASES_SIDEBAR: SidebarSection[] = [
   {
-    title: "Start here",
+    title: "Overview",
     slug: "/use-cases",
     desc: "Find the Knock building blocks for each kind of message you send.",
-    pages: [{ slug: "/overview", title: "Overview" }],
+    pages: [
+      { slug: "/overview", title: "Choosing the right tool" },
+      { slug: "/matrix", title: "Use case × product × channel matrix" },
+    ],
     sidebarMenuDefaultOpen: true,
   },
   {
-    title: "Transactional",
+    title: "Transactional messaging",
     slug: "/use-cases/transactional",
     desc: "Password resets, receipts, security alerts, and other messages users expect.",
     pages: [
-      { slug: "/overview", title: "Overview" },
-      { slug: "/customer-webhooks", title: "Customer-facing webhooks" },
-      { slug: "/whatsapp-via-twilio", title: "WhatsApp via Twilio" },
+      { slug: "/overview", title: "What counts as transactional" },
+      { slug: "/reference-setup", title: "Reference setup" },
+      { slug: "/password-reset", title: "Recipe: password reset" },
+      {
+        slug: "/receipts-and-failed-payments",
+        title: "Recipe: receipts and failed payments",
+      },
+      { slug: "/security-alerts", title: "Recipe: security alerts" },
+      { slug: "/whatsapp-via-twilio", title: "Recipe: WhatsApp via Twilio" },
+      { slug: "/deliverability-checklist", title: "Deliverability checklist" },
     ],
     sidebarMenuDefaultOpen: true,
   },
@@ -33,18 +43,32 @@ export const USE_CASES_SIDEBAR: SidebarSection[] = [
     desc: "Activity, collaboration, and alerting messages across in-app and out-of-app channels.",
     pages: [
       { slug: "/overview", title: "Overview" },
-      { slug: "/alerting", title: "Cross-channel alerting" },
-      { slug: "/recurring-digests", title: "Recurring digests" },
+      {
+        slug: "/activity-feeds-and-inboxes",
+        title: "Activity feeds and inboxes",
+      },
+      { slug: "/mentions-and-comments", title: "Mentions and comments" },
+      { slug: "/recurring-digests", title: "Digests and batching" },
+      { slug: "/alerting", title: "Usage and limit alerts" },
+      { slug: "/slack-and-teams", title: "Slack and Teams notifications" },
+      { slug: "/customer-webhooks", title: "Customer-facing webhooks" },
       { slug: "/web-push-with-fcm", title: "Web push with FCM" },
     ],
-    sidebarMenuDefaultOpen: true,
   },
   {
-    title: "Lifecycle",
+    title: "Lifecycle messaging",
     slug: "/use-cases/lifecycle",
     desc: "Onboarding, activation, and retention journeys that react to what users do.",
     pages: [
       { slug: "/overview", title: "Overview" },
+      { slug: "/onboarding-journeys", title: "Onboarding journeys" },
+      {
+        slug: "/trial-ending-and-conversion",
+        title: "Trial ending and conversion",
+      },
+      { slug: "/activation-nudges", title: "Activation nudges" },
+      { slug: "/win-back", title: "Win-back" },
+      { slug: "/nps-and-surveys", title: "NPS and surveys" },
       {
         slug: "/ab-testing-with-launchdarkly",
         title: "A/B testing with LaunchDarkly",
@@ -53,41 +77,70 @@ export const USE_CASES_SIDEBAR: SidebarSection[] = [
     sidebarMenuDefaultOpen: true,
   },
   {
-    title: "Promotional",
+    title: "Promotional and marketing",
     slug: "/use-cases/promotional",
     desc: "Launches, newsletters, and announcements sent to an audience.",
-    pages: [{ slug: "/overview", title: "Overview" }],
-    sidebarMenuDefaultOpen: true,
+    pages: [
+      { slug: "/overview", title: "Overview" },
+      { slug: "/feature-launches", title: "Feature launches" },
+      {
+        slug: "/newsletters-and-announcements",
+        title: "Newsletters and announcements",
+      },
+      {
+        slug: "/importing-and-syncing-audiences",
+        title: "Importing and syncing audiences",
+      },
+      {
+        slug: "/consent-and-commercial-unsubscribe",
+        title: "Consent and commercial unsubscribe",
+      },
+      { slug: "/measuring-campaigns", title: "Measuring campaigns" },
+    ],
   },
   {
-    title: "In-product",
+    title: "In-product messaging",
     slug: "/use-cases/in-product",
     desc: "Banners, modals, onboarding, and paywalls inside your product.",
     pages: [
       { slug: "/overview", title: "Overview" },
+      {
+        slug: "/banners-and-announcements",
+        title: "Banners and announcements",
+      },
+      { slug: "/modals-and-paywalls", title: "Modals and paywalls" },
+      { slug: "/onboarding-checklists", title: "Onboarding checklists" },
+      { slug: "/contextual-tips", title: "Contextual tips" },
       { slug: "/guides-in-vue", title: "Guides in Vue.js" },
     ],
-    sidebarMenuDefaultOpen: true,
   },
   {
-    title: "Agentic",
+    title: "Agentic messaging",
     slug: "/use-cases/agentic",
     desc: "Messages written or sent by AI agents, with humans in the loop.",
-    pages: [{ slug: "/overview", title: "Overview" }],
-    sidebarMenuDefaultOpen: true,
+    pages: [
+      { slug: "/overview", title: "Overview" },
+      {
+        slug: "/personalizing-with-agent-steps",
+        title: "Personalizing with agent steps",
+      },
+      { slug: "/ai-summaries-and-digests", title: "AI summaries and digests" },
+      { slug: "/human-in-the-loop", title: "Human-in-the-loop flows" },
+      {
+        slug: "/agents-building-on-branches",
+        title: "Agents building on branches",
+      },
+    ],
   },
   {
-    title: "Migrate to Knock",
+    title: "Migrations",
     slug: "/use-cases/migrations",
     desc: "Move templates, data, and sending domains into Knock.",
     pages: [
-      { slug: "/migrate-from-braze", title: "Migrate from Braze" },
-      { slug: "/migrate-from-courier", title: "Migrate from Courier" },
-      {
-        slug: "/email-templates-with-ai",
-        title: "Migrate email templates with AI",
-      },
-      { slug: "/sender-domain", title: "Migrate your sender domain" },
+      { slug: "/migrate-from-braze", title: "From Braze" },
+      { slug: "/migrate-from-courier", title: "From Courier" },
+      { slug: "/email-templates-with-ai", title: "Email template migration" },
+      { slug: "/sender-domain", title: "Sender domain migration" },
     ],
   },
 ];

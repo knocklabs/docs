@@ -17,12 +17,29 @@ type PageHeaderProps = {
 const TAB_ROUTES: Array<{ prefix: string; tab: string }> = [
   { prefix: "/in-app-ui", tab: "in-app-ui" },
   { prefix: "/developer-tools", tab: "developer-tools" },
-  { prefix: "/api-reference", tab: "api-reference" },
-  { prefix: "/mapi-reference", tab: "mapi-reference" },
-  { prefix: "/cli", tab: "cli-reference" },
+  { prefix: "/api-reference", tab: "reference" },
+  { prefix: "/mapi-reference", tab: "reference" },
+  { prefix: "/cli", tab: "reference" },
   { prefix: "/use-cases", tab: "use-cases" },
   { prefix: "/integrations", tab: "integrations" },
 ];
+
+// The Reference tab groups the three generated references. When it's active, a
+// second row links between them.
+const REFERENCE_LINKS: Array<{ prefix: string; href: string; label: string }> =
+  [
+    {
+      prefix: "/api-reference",
+      href: "/api-reference/overview",
+      label: "API reference",
+    },
+    {
+      prefix: "/mapi-reference",
+      href: "/mapi-reference/overview",
+      label: "Management API",
+    },
+    { prefix: "/cli", href: "/cli/overview", label: "CLI" },
+  ];
 
 function selectedTab(pathname: string): string {
   const match = TAB_ROUTES.find((route) => pathname.startsWith(route.prefix));
@@ -156,31 +173,48 @@ const PageHeader = ({ skipHighlight, mobileSidebar }: PageHeaderProps) => {
               In-app UI
             </Tabs.Tab>
             <Tabs.Tab
-              value="api-reference"
-              as="a"
-              href="/api-reference/overview"
-            >
-              API reference
-            </Tabs.Tab>
-            <Tabs.Tab value="cli-reference" as="a" href="/cli/overview">
-              CLI reference
-            </Tabs.Tab>
-            <Tabs.Tab
-              value="mapi-reference"
-              as="a"
-              href="/mapi-reference/overview"
-            >
-              Management API
-            </Tabs.Tab>
-            <Tabs.Tab
               value="developer-tools"
               as={Link}
               href="/developer-tools/overview"
             >
-              Developer tools
+              Developers
+            </Tabs.Tab>
+            <Tabs.Tab value="reference" as="a" href="/api-reference/overview">
+              Reference
             </Tabs.Tab>
           </Tabs.List>
         </Tabs>
+        {!skipHighlight && selectedTab(asPath) === "reference" && (
+          <Stack
+            as="nav"
+            aria-label="Reference"
+            direction="row"
+            gap="4"
+            px="6"
+            py="2"
+            borderTopWidth="px"
+            borderColor="gray-4"
+            style={{ overflowX: "auto" }}
+          >
+            {REFERENCE_LINKS.map((link) => {
+              const isActive = asPath.startsWith(link.prefix);
+              return (
+                <Text
+                  key={link.href}
+                  as="a"
+                  href={link.href}
+                  size="1"
+                  weight={isActive ? "medium" : "regular"}
+                  color={isActive ? "default" : "gray"}
+                  aria-current={isActive ? "page" : undefined}
+                  style={{ whiteSpace: "nowrap", textDecoration: "none" }}
+                >
+                  {link.label}
+                </Text>
+              );
+            })}
+          </Stack>
+        )}
       </Box>
     </Box>
   );

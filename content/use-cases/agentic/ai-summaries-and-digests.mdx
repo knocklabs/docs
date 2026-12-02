@@ -1,0 +1,72 @@
+---
+title: AI summaries and digests
+description: Turn a batch of activity or a week of data into a short, readable summary for each recipient with an agent step in a digest workflow.
+tags: ["use cases", "agentic", "ai", "digests", "summaries", "batch", "recipe"]
+section: Use cases
+---
+
+A digest that lists 40 comments is a chore to read. A digest that says "Your team closed the Q3 plan and is waiting on your review of the pricing page" gets read. This recipe adds an agent step to a digest, so each recipient gets a summary written from their own activity.
+
+## What you'll build
+
+- A digest workflow that collects activity with a batch, or loads it on a schedule.
+- An agent step that summarizes the activity for the recipient.
+- An email template that leads with the summary and keeps the full list below it.
+
+## Steps
+
+### 1. Collect the activity
+
+Pick a digest pattern. See [choosing a digest pattern](/use-cases/product-notifications/recurring-digests#choosing-a-digest-pattern):
+
+- With a [batch function](/workflows/functions/batch), activity collects as it's triggered, and the batched `activities` are available to later steps when the window closes.
+- With a [schedule](/workflows/schedules) and a [fetch function](/workflows/functions/fetch), the workflow runs on a timetable and loads the activity from your API.
+
+### 2. Add an agent step
+
+After the batch or fetch step, add an [agent function](/workflows/functions/agent) step with a step ref such as `summary`. Reference the activity in the prompt:
+
+```liquid title="Summary prompt"
+## Goal
+
+Write a two-sentence summary of what happened in {{ recipient.name }}'s
+workspace. Lead with anything that needs their action.
+
+## Inputs
+
+{% for activity in activities %}
+- {{ activity.actor.name }} {{ activity.action }} {{ activity.object_title }}
+{% endfor %}
+
+## Process
+
+Group related activity. Don't invent details that aren't in the inputs.
+```
+
+Batch steps return up to ten activities by default. If you need more in the prompt, see [the batch render limit](/workflows/functions/batch#setting-the-batch-render-limit-beyond-10), or pass counts with `total_activities`.
+
+### 3. Lead the email with the summary
+
+The agent's text response is available as `data.summary.text`. Put it at the top of the email, with a fallback, and keep the full list below for anyone who wants detail:
+
+```liquid title="Digest email body"
+{{ data.summary.text | default: "Here's what happened in your workspace." }}
+
+{% for activity in activities %}
+- {{ activity.actor.name }} {{ activity.action }} {{ activity.object_title }}
+{% endfor %}
+```
+
+### 4. Test and launch
+
+[Test the workflow](/workflows/testing-workflows) with recipients who have a lot of activity and recipients who have very little, and check that the summary stays accurate in both cases.
+
+## Variations
+
+- **Slack summaries.** Post the summary to a customer's channel instead of email. See [Slack and Teams notifications](/use-cases/product-notifications/slack-and-teams).
+- **Skip quiet weeks.** Add a [step condition](/workflows/step-conditions) so the email sends only when `run.total_activities` is above a threshold.
+
+## Related
+
+- [Digests and batching](/use-cases/product-notifications/recurring-digests)
+- [Personalizing with agent steps](/use-cases/agentic/personalizing-with-agent-steps)

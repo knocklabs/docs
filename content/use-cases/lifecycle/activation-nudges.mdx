@@ -1,0 +1,50 @@
+---
+title: Activation nudges
+description: Nudge users toward the actions that predict retention, such as inviting a teammate, and stop as soon as they take them.
+tags: ["use cases", "lifecycle", "activation", "nudges", "audiences", "recipe"]
+section: Use cases
+---
+
+Activation nudges push users toward the actions that make them stick: connecting an integration, inviting a teammate, or creating a second project. Unlike onboarding, they aren't tied to signup. A user can enter an activation journey whenever their data shows they're stuck, and leaves as soon as they're not.
+
+## What you'll build
+
+- A dynamic audience of users who haven't taken a key action, such as inviting a teammate.
+- A workflow that runs when a user joins that audience, with an email and an in-product nudge.
+- A goal that records a completion when the user leaves the audience by taking the action.
+
+## Steps
+
+### 1. Keep the data in Knock
+
+Store the properties that describe activation on each [user](/recipients/users), such as `teammates_invited` and `days_since_signup`. Update them from your backend when they change, or sync them from your warehouse with a [source](/integrations/sources/overview) such as Hightouch, Fivetran, or a data warehouse like Snowflake.
+
+### 2. Create a dynamic audience
+
+Create a [dynamic audience](/recipients/audiences#dynamic-audiences) with conditions such as `teammates_invited` equals 0 and `days_since_signup` is greater than 3. Knock moves users in and out of the audience in real time as their properties change.
+
+### 3. Trigger a workflow when users join
+
+Create a workflow with the key `nudge-invite-teammate`, and set its trigger to the audience. See [triggering for an audience](/workflows/triggering/audiences). Every user who joins the audience starts a run.
+
+### 4. Build the nudge
+
+Add these steps:
+
+1. An [in-app guide step](/guides/in-app-guide-step) that shows a [contextual tip](/use-cases/in-product/contextual-tips) next to the invite button.
+1. A [wait for event](/workflows/functions/wait-for-event) step that listens for the user leaving the audience, with a wait time of three days. Halt the workflow on a match.
+1. An email that explains why teams who collaborate get more out of your product, with a link to invite someone.
+
+### 5. Measure it
+
+Create a [goal](/analytics/goals) with an audience exit condition for the same audience, and attach it to the workflow. A user who invites a teammate leaves the audience, which counts as a completion.
+
+## Variations
+
+- **Several nudges, one at a time.** Build one audience and workflow per activation step, and use a [throttle](/workflows/functions/throttle) or [guide ordering and throttling](/guides/ordering-guides) so users don't get them all at once.
+- **Test what works.** Add an [experiment](/workflows/functions/experiment) step to compare an email-first nudge with an in-product-first nudge.
+
+## Related
+
+- [Onboarding journeys](/use-cases/lifecycle/onboarding-journeys)
+- [Audiences](/recipients/audiences)

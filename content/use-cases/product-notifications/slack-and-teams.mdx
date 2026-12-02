@@ -1,0 +1,76 @@
+---
+title: Slack and Teams notifications
+description: Let customers connect Slack or Microsoft Teams and route product notifications to their channels or to direct messages.
+tags:
+  [
+    "use cases",
+    "product notifications",
+    "slack",
+    "microsoft teams",
+    "chat",
+    "recipe",
+  ]
+section: Use cases
+---
+
+Many teams live in Slack or Microsoft Teams, and they want your product's notifications there too: new leads posted to a sales channel, failed builds sent to an engineering channel, or a direct message when someone is assigned a task. Knock lets your customers connect their own workspace and choose where each kind of notification goes.
+
+## Choose a pattern
+
+| Pattern                                     | Where the connection lives                                          | Good for                                                   |
+| ------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Post to a channel in a customer's workspace | Channel data on an [object](/recipients/objects), such as a project | Activity on a shared resource, such as a project or a deal |
+| Send a direct message to a user             | Channel data on the [user](/recipients/users)                       | Personal notifications, such as assignments and mentions   |
+| Post to your own team's workspace           | Your own Slack app, configured once                                 | Internal alerts, such as a new signup or a large order     |
+
+The [Slack overview](/integrations/chat/slack/overview#choosing-where-to-store-channel-data-users-vs-objects) explains how to choose between users and objects.
+
+## What you'll build
+
+- A Slack channel in Knock connected to your own Slack app.
+- A settings page in your product where customers connect Slack and pick a channel, built with SlackKit.
+- A workflow that posts to the channel each customer picked.
+
+## Steps
+
+### 1. Connect your Slack app
+
+Create a Slack app, then add a Slack channel in Knock with its credentials. See [connect your own Slack app](/integrations/chat/slack/overview#connect-your-own-slack-app).
+
+### 2. Let customers connect their workspace
+
+Add [SlackKit](/in-app-ui/react/slack-kit) to your product's settings page. Its components handle the OAuth connection, map each [tenant](/recipients/tenants/overview) in your product to the customer's Slack workspace, and let a user pick the channels to store as channel data on the object you choose.
+
+### 3. Add a Slack step to the workflow
+
+Add a chat step for your Slack channel to the workflow, such as `deal-updated`. Write the template in markdown or with [Block Kit](/integrations/chat/slack/overview#block-based-templates) for richer layouts.
+
+### 4. Trigger with the object as the recipient
+
+Trigger the workflow with the object that holds the channel data, and the tenant that holds the workspace connection:
+
+```javascript title="Post a deal update to the customer's chosen Slack channel"
+await knock.workflows.trigger("deal-updated", {
+  actor: user.id,
+  recipients: [{ collection: "deals", id: deal.id }],
+  tenant: account.id,
+  data: { deal_name: deal.name, stage: deal.stage, deal_url: dealUrl },
+});
+```
+
+Follow the full walkthrough in [sending a message to channels](/integrations/chat/slack/sending-a-message-to-channels).
+
+## Microsoft Teams
+
+The same patterns work in Microsoft Teams. Use [TeamsKit](/in-app-ui/react/teams-kit) to let customers connect their tenant and pick a team and channel, then follow [sending a message to channels](/integrations/chat/microsoft-teams/sending-a-message-to-channels) or [sending a direct message](/integrations/chat/microsoft-teams/sending-a-direct-message).
+
+## Variations
+
+- **Direct messages.** Store the Slack user ID on each user and add them as recipients. See [sending a direct message](/integrations/chat/slack/sending-a-direct-message).
+- **Internal alerts.** Post to your own workspace for events your team cares about. See [sending an internal message](/integrations/chat/slack/sending-an-internal-message).
+- **Both channels and email.** Keep an email step for users who haven't connected chat, using a [step condition](/workflows/step-conditions) on their channel data.
+
+## Related
+
+- [Mentions and comments](/use-cases/product-notifications/mentions-and-comments)
+- [Chat integrations overview](/integrations/chat/overview)

@@ -322,7 +322,10 @@ const DefaultFullSidebar = ({
       <Sidebar.FullLayout scrollerRef={scrollerRef}>
         <Sidebar.ScrollContainer {...contentProps} scrollerRef={scrollerRef}>
           {content.map((section) => (
-            <Sidebar.Section key={section.slug} section={section} />
+            <Sidebar.Section
+              key={`${section.slug}:${section.title}`}
+              section={section}
+            />
           ))}
         </Sidebar.ScrollContainer>
       </Sidebar.FullLayout>
@@ -334,7 +337,10 @@ const DefaultMobileSidebar = ({ content, samePageRouting = false }) => (
   <MobileSidebar>
     <SidebarContext.Provider value={{ samePageRouting }}>
       {content.map((section) => (
-        <Sidebar.Section key={section.slug} section={section} />
+        <Sidebar.Section
+          key={`${section.slug}:${section.title}`}
+          section={section}
+        />
       ))}
     </SidebarContext.Provider>
   </MobileSidebar>
