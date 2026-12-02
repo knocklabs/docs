@@ -15,7 +15,7 @@ export const USE_CASES_SIDEBAR: SidebarSection[] = [
     desc: "Find the Knock building blocks for each kind of message you send.",
     pages: [
       { slug: "/overview", title: "Choosing the right tool" },
-      { slug: "/matrix", title: "Use case × product × channel matrix" },
+      { slug: "/breakdown", title: "Use case breakdown" },
     ],
     sidebarMenuDefaultOpen: true,
   },

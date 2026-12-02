@@ -33,11 +33,6 @@ export function getInAppSidebar(
   return {
     breadcrumbs: [
       {
-        slug: "in-app-ui",
-        title: "In-App UI",
-        path: "/in-app-ui",
-      },
-      {
         slug: `/in-app-ui/${selectedSdkContent.value}`,
         title: selectedSdkContent.title,
         path: `/in-app-ui/${selectedSdkContent.value}`,
@@ -188,7 +183,6 @@ const findPageTrail = (
 export const getSidebarInfo = (
   paths: string[],
   fullSidebarContent: SidebarSection[] | SidebarContent[],
-  parentSection?: SidebarContent,
 ) => {
   // Set up return data
   let breadcrumbs: SidebarPage[] = [];
@@ -200,15 +194,8 @@ export const getSidebarInfo = (
     fullSidebarContent;
   let path = "";
 
-  //If there is a parent section, add it to the breadcrumbs as the first item
-  if (parentSection) {
-    breadcrumbs.push({
-      slug: parentSection.slug,
-      title: parentSection.title,
-      path: parentSection.slug,
-    });
-  }
-
+  // Breadcrumbs start below the top tab (Product, Use cases, and so on),
+  // since the header already shows which tab the reader is in.
   const groupedTrail = findPageTrail(fullSidebarContent, `/${paths.join("/")}`);
   if (groupedTrail) {
     breadcrumbs.push(...groupedTrail);

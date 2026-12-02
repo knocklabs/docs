@@ -57,6 +57,7 @@ export const MobileSidebar = ({ children }: { children: React.ReactNode }) => {
       <Button
         onClick={handleSidebarOpen}
         variant="ghost"
+        size="1"
         bg="surface-1"
         icon={{
           icon: isOpen ? X : Menu,

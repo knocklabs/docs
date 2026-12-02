@@ -3,7 +3,7 @@ import type { SidebarSection } from "../types";
 
 export const IN_APP_UI_SIDEBAR: SidebarSection[] = [
   {
-    title: "In-app UI",
+    title: "Getting started",
     slug: "/in-app-ui",
     desc: "Use the Knock in-app experiences APIs and components to build rich notifications experiences inside of your product.",
     pages: [

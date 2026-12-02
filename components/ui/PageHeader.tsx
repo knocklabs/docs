@@ -122,9 +122,9 @@ const PageHeader = ({ skipHighlight, mobileSidebar }: PageHeaderProps) => {
             className="md-visible-flex"
             direction="row"
             alignItems="center"
-            gap="1"
+            gap="2"
             marginLeft="auto"
-            mr="2"
+            mr="1"
           >
             <MobileSearchButton search={mobileSearch} />
             <ThemeSwitcher />
