@@ -7,6 +7,11 @@ import { useRouter } from "next/router";
 import Autocomplete from "@/components/ui/Autocomplete";
 import AskAiButton from "@/components/ui/AskAiButton";
 import { KnockWordmark } from "@/components/ui/KnockWordmark";
+import {
+  MobileSearchButton,
+  MobileSearchRow,
+  useMobileSearch,
+} from "@/components/ui/MobileSearch";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
 import {
   NAV_TABS,
@@ -21,6 +26,7 @@ type PageHeaderProps = {
 
 const PageHeader = ({ skipHighlight, mobileSidebar }: PageHeaderProps) => {
   const { asPath } = useRouter();
+  const mobileSearch = useMobileSearch();
 
   return (
     <Box
@@ -42,7 +48,7 @@ const PageHeader = ({ skipHighlight, mobileSidebar }: PageHeaderProps) => {
           gap="1"
           style={{ position: "relative" }}
         >
-          {/* Left section: Logo + Search (mobile only) */}
+          {/* Left section: Logo */}
           <Stack direction="row" alignItems="flex-end" style={{ minWidth: 0 }}>
             <Stack direction="row" alignItems="flex-end" pb="1">
               <Box as={Link} href="/" display="block" ml="1_5" mr="2">
@@ -52,9 +58,6 @@ const PageHeader = ({ skipHighlight, mobileSidebar }: PageHeaderProps) => {
                 Docs
               </Text>
             </Stack>
-            <Box ml="6" className="md-visible">
-              <Autocomplete />
-            </Box>
           </Stack>
           {/* Center section: Search + Ask AI (desktop only, centered) */}
           <Stack
@@ -114,11 +117,21 @@ const PageHeader = ({ skipHighlight, mobileSidebar }: PageHeaderProps) => {
               Get started
             </Button>
           </Stack>
-          <Box className="md-visible" mr="2">
+          {/* Right section: Search icon + theme (mobile only) */}
+          <Stack
+            className="md-visible-flex"
+            direction="row"
+            alignItems="center"
+            gap="1"
+            marginLeft="auto"
+            mr="2"
+          >
+            <MobileSearchButton search={mobileSearch} />
             <ThemeSwitcher />
-          </Box>
+          </Stack>
           {mobileSidebar}
         </Stack>
+        <MobileSearchRow search={mobileSearch} />
         <Tabs
           value={skipHighlight ? "" : selectedTab(asPath)}
           className="main-header-tabs"
