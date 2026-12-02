@@ -32,6 +32,10 @@ export const USE_CASES_SIDEBAR: SidebarSection[] = [
         title: "Recipe: receipts and failed payments",
       },
       { slug: "/security-alerts", title: "Recipe: security alerts" },
+      {
+        slug: "/archiving-message-content",
+        title: "Recipe: archiving message content",
+      },
       { slug: "/whatsapp-via-twilio", title: "Recipe: WhatsApp via Twilio" },
       { slug: "/deliverability-checklist", title: "Deliverability checklist" },
     ],

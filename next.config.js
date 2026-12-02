@@ -548,6 +548,11 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: "/tutorials/archiving-message-content",
+        destination: "/use-cases/transactional/archiving-message-content",
+        permanent: true,
+      },
+      {
         source: "/tutorials/customer-webhooks",
         destination: "/use-cases/product-notifications/customer-webhooks",
         permanent: true,
