@@ -7,24 +7,23 @@ section: Designing workflows
 
 Exit criteria end a [workflow](/concepts/workflows) run early when something happens for the run's recipient. Use them when you want to prevent the rest of a workflow from running after the recipient takes some action, without needing to manually call the [cancel workflow API](/api-reference/workflows/cancel). For example, an onboarding workflow that sends a reminder every few days can exit as soon as the recipient completes an "Account activated" [goal](/concepts/goals).
 
-A workflow can have up to five exit criteria. A run exits when any one of them matches.
+A workflow can have up to five total exit criteria, and a run will exit when any one of them matches.
 
 ## How exit criteria work
 
 A run can exit only while it's paused. The steps that can pause a run are:
 
-- [Batch functions](/designing-workflows/batch-function), while the batch window is open.
-- [Delay functions](/designing-workflows/delay-function), for the configured delay window.
-- [Wait for event functions](/designing-workflows/wait-for-event-function), until a matching event is received or the wait time expires.
-- [Fetch functions](/designing-workflows/fetch-function), during a [retry backoff](/designing-workflows/fetch-function#error-handling).
+- [Batch functions](/designing-workflows/batch-function)
+- [Delay functions](/designing-workflows/delay-function)
+- [Wait for event functions](/designing-workflows/wait-for-event-function)
 
-Knock starts waiting for the exit criteria the first time the run pauses. From that point until the run finishes, a matching event exits the run.
+Knock begins waiting for exit criteria the first time a run pauses. From that point until the run finishes, any matching event will exit the run.
 
 When a run exits:
 
 - No later steps execute, so the run sends no further messages.
-- The run's status is **Exited**.
-- If the run opened a [batch](/designing-workflows/batch-function), the batch closes without sending. The next trigger for the recipient opens a new batch.
+- The run's status changes to **Exited**.
+- If the run opened a [batch](/designing-workflows/batch-function), the batch closes without sending and its activities are discarded. The next trigger for the recipient opens a new batch.
 
 Exit criteria also apply to [test runs](/send-notifications/testing-workflows).
 
@@ -40,22 +39,21 @@ Each exit criteria listens for one kind of event for the run's recipient.
 
 ### Goal completion
 
-Goal completion exit criteria exit the run when Knock records a [completion](/concepts/goals#completions) of the workflow's [attached goal](/concepts/goals#attaching-a-goal-to-messaging) for that recipient. A workflow can only have one attached goal, so it can only have one goal completion exit criteria.
+Goal completion exit criteria stop a run when Knock records a [completion](/concepts/goals#completions) of the workflow's [attached goal](/concepts/goals#attaching-a-goal-to-messaging) for that recipient. A workflow can only have one attached goal, so it can only have one goal completion exit criteria.
 
-Goal attachments are environment level and go live independent of workflow commits, so goal completion exit criteria only work in environments where the workflow has an attached goal.
+Goal completion exit criteria only work in environments where the workflow has an attached goal. Goal attachments are set per environment and go live independently of workflow commits, so be sure that your goal is configured in the desired environment.
 
 ### Source event
 
-Source event exit criteria exit the run when a connected [source](/integrations/sources/overview) sends the selected event for the recipient. Configure:
+Source event exit criteria stop a run when a connected [source](/integrations/sources/overview) sends the selected event for the recipient. Configure:
 
 - **Event.** The source event to listen for. The source must be configured in the environment.
 - **Recipient path.** The path on the incoming event that contains the Knock user ID. Source events contain a `body` and `headers`, so the path usually starts with `body`, such as `body.userId`. Legacy [Segment](/integrations/sources/legacy/segment), [RudderStack](/integrations/sources/legacy/rudderstack), and [HTTP](/integrations/sources/legacy/http) sources use the top-level `userId` instead.
 
-The run exits only when the user ID at the recipient path is the run's recipient.
 
 ### Audience membership
 
-Audience exit criteria exit the run when the recipient's membership in a [dynamic audience](/concepts/audiences#dynamic-audiences) changes. Configure:
+Audience exit criteria stop a run when the recipient's membership in a [dynamic audience](/concepts/audiences#dynamic-audiences) changes. Configure:
 
 - **Audience.** The audience to watch. It must be a dynamic audience in the environment.
 - **Membership event.** Either **Enter** or **Exit**.
@@ -64,11 +62,10 @@ A workflow can have both an **Enter** and an **Exit** exit criteria for the same
 
 ### Match conditions
 
-Source event and audience exit criteria can take match conditions, which filter the events that exit the run. Each exit criteria matches when any of its condition groups matches, and a group matches when all of its conditions match.
+Source event and audience exit criteria can take match conditions, which filter the events that exit the run. Each exit criteria matches when any of its condition groups match, and each condition group matches when all of its conditions match.
 
-Match conditions use the [conditions builder](/concepts/conditions) and can reference only the incoming event, under `event.*`. See [wait for event match conditions](/designing-workflows/wait-for-event-function#match-conditions) for the `event.*` fields of source and audience events. Knock rejects a condition on any other variable, such as `recipient.email`, with "`recipient.email` is not supported".
+Match conditions use the [conditions builder](/concepts/conditions) and can reference only the incoming event, under `event.*`. See [wait for event match conditions](/designing-workflows/wait-for-event-function#match-conditions) for the `event.*` fields of source and audience events. Knock rejects a condition on any other variable.
 
-The match conditions on each exit criteria must be 2 KB or smaller when serialized as JSON.
 
 ## Add exit criteria to a workflow
 
