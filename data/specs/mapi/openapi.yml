@@ -2181,6 +2181,42 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.WorkflowDelayStep
       x-validate: null
+    WarehouseRequest:
+      description: A warehouse payload for upsert. Fields left out keep their current values. `name` and `type` are required to create a warehouse, and `type` can't change after. A warehouse can be created without `connection_settings` and connected later.
+      example:
+        connection_settings:
+          database: ANALYTICS
+          host: acme.snowflakecomputing.com
+          username: KNOCK
+        name: Analytics
+        type: snowflake
+      properties:
+        connection_settings:
+          additionalProperties: true
+          description: 'How Knock connects to the warehouse. The fields depend on the type. Redshift: `host`, `port`, `database`, `username`, `cluster_identifier`, `region`, and `iam_role_arn`, with optional `ssh_tunnel_host`, `ssh_tunnel_port`, `ssh_tunnel_username`, and `ssh_public_key`. Snowflake: `host`, `port`, `database`, `username`, and an optional `public_key`. Postgres: `host`, `port`, `database`, `username`, and `password`, with the same optional SSH tunnel fields as Redshift. BigQuery: `project_id`, `region`, and `service_account_email`. Databricks: `host`, `port`, `http_path`, `catalog`, `client_id`, and `client_secret`. Left out, Knock generates the Snowflake `public_key`, or the `ssh_public_key` for an SSH tunnel, and returns it for you to install. The `password` and `client_secret` are write-only, and needed again with any change to the connection. Fields left out keep their current values.'
+          type: object
+          x-struct: null
+          x-validate: null
+        name:
+          description: The name of the warehouse.
+          type: string
+          x-struct: null
+          x-validate: null
+        type:
+          description: The type of data warehouse.
+          enum:
+            - redshift
+            - snowflake
+            - postgres
+            - bigquery
+            - databricks
+          type: string
+          x-struct: null
+          x-validate: null
+      title: WarehouseRequest
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.WarehouseRequest
+      x-validate: null
     Warehouse:
       description: A warehouse is one database in your data warehouse that Knock reads from. Warehouses belong to the project and are shared by every environment.
       example:
@@ -2207,7 +2243,7 @@ components:
           x-validate: null
         connection_settings:
           additionalProperties: true
-          description: How Knock connects to the warehouse. The fields depend on the warehouse type, such as `host`, `port`, `database`, and `username`, or `project_id`, `region`, and `service_account_email` for BigQuery. Credentials such as passwords are never returned.
+          description: 'How Knock connects to the warehouse. The fields depend on the warehouse type, such as `host`, `port`, `database`, and `username`, or `project_id`, `region`, and `service_account_email` for BigQuery. Secrets are never returned: a Postgres warehouse has `password_set` and a Databricks warehouse has `client_secret_set` instead, true once Knock has the secret for the saved connection.'
           nullable: true
           type: object
           x-struct: null
@@ -2254,6 +2290,7 @@ components:
             - snowflake
             - postgres
             - bigquery
+            - databricks
           type: string
           x-struct: null
           x-validate: null
@@ -2389,6 +2426,28 @@ components:
       title: WorkflowWaitForEventAudienceEvent
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.WorkflowWaitForEventAudienceEvent
+      x-validate: null
+    WrappedGuideGroupRequestRequest:
+      description: Wraps the GuideGroupRequest request under the guide_group key.
+      example:
+        guide_group:
+          display_interval:
+            unit: minutes
+            value: 30
+          display_sequence:
+            throttled:
+              - changelog-banner
+            unthrottled:
+              - welcome-modal
+          preview_url: https://app.example.com/preview
+      properties:
+        guide_group:
+          $ref: '#/components/schemas/GuideGroupRequest'
+      required:
+        - guide_group
+      title: WrappedGuideGroupRequestRequest
+      type: object
+      x-struct: null
       x-validate: null
     WarehouseSyncTarget:
       description: The collection or audience the sync writes to. `object` and `subscription` syncs set `collection`, and `static_audience_membership` syncs set `audience_key`. Null for `user` and `tenant` syncs.
@@ -2887,6 +2946,23 @@ components:
       type: object
       x-struct: null
       x-validate: null
+    ArchiveWarehouseResponse:
+      description: The response from archiving a warehouse.
+      example:
+        result: success
+      properties:
+        result:
+          description: The result of the archive operation.
+          example: success
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - result
+      title: ArchiveWarehouseResponse
+      type: object
+      x-struct: null
+      x-validate: null
     CreateEnvironmentRequest:
       description: A request to create an environment.
       example:
@@ -3252,6 +3328,32 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.SourcePreprocessScript
       x-validate: null
+    WrappedWarehouseResponse:
+      description: Wraps the Warehouse response under the `warehouse` key.
+      example:
+        warehouse:
+          connection_error: null
+          connection_settings:
+            database: ANALYTICS
+            host: acme.snowflakecomputing.com
+            port: 443
+            username: KNOCK
+          connection_status: connected
+          created_at: "2026-10-01T12:00:00Z"
+          key: analytics
+          last_tested_at: "2026-11-01T12:00:00Z"
+          name: Analytics
+          type: snowflake
+          updated_at: "2026-11-01T12:00:00Z"
+      properties:
+        warehouse:
+          $ref: '#/components/schemas/Warehouse'
+      required:
+        - warehouse
+      title: WrappedWarehouseResponse
+      type: object
+      x-struct: null
+      x-validate: null
     RunWorkflowResponse:
       description: A response to a run workflow request.
       example:
@@ -3276,6 +3378,24 @@ components:
           archived_at: null
           created_at: "2021-01-01T00:00:00Z"
           custom_icon_url: null
+          environment_settings:
+            development:
+              channel_settings:
+                from_address: hello@example.com
+                from_name: Example Inc
+              conditions:
+                all:
+                  - argument: "true"
+                    operator: equal_to
+                    variable: recipient.email_opt_in
+              id: 550e8400-e29b-41d4-a716-446655440001
+              is_sandbox: false
+              is_valid: true
+              provider_settings:
+                api_key: '{{ vars.sendgrid_api_key }}'
+                check_delivery_status: true
+                link_tracking: true
+                open_tracking: true
           id: 01234567-89ab-cdef-0123-456789abcdef
           key: my-sendgrid-channel
           name: My Sendgrid Channel
@@ -4433,6 +4553,23 @@ components:
         - entries
         - page_info
       title: PaginatedWebhookResponse
+      type: object
+      x-struct: null
+      x-validate: null
+    ArchiveWarehouseSyncResponse:
+      description: The response from archiving a warehouse sync.
+      example:
+        result: success
+      properties:
+        result:
+          description: The result of the archive operation.
+          example: success
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - result
+      title: ArchiveWarehouseSyncResponse
       type: object
       x-struct: null
       x-validate: null
@@ -5737,6 +5874,24 @@ components:
         archived_at: null
         created_at: "2021-01-01T00:00:00Z"
         custom_icon_url: null
+        environment_settings:
+          development:
+            channel_settings:
+              from_address: hello@example.com
+              from_name: Example Inc
+            conditions:
+              all:
+                - argument: "true"
+                  operator: equal_to
+                  variable: recipient.email_opt_in
+            id: 550e8400-e29b-41d4-a716-446655440001
+            is_sandbox: false
+            is_valid: true
+            provider_settings:
+              api_key: '{{ vars.sendgrid_api_key }}'
+              check_delivery_status: true
+              link_tracking: true
+              open_tracking: true
         id: 01234567-89ab-cdef-0123-456789abcdef
         key: my-sendgrid-channel
         name: My Sendgrid Channel
@@ -6666,6 +6821,41 @@ components:
       title: WorkflowRequest
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.WorkflowRequest
+      x-validate: null
+    GuideGroupRequest:
+      description: The guide group fields to change. Every field is optional, and a field left out stays as it is.
+      example:
+        display_interval:
+          unit: minutes
+          value: 30
+        display_sequence:
+          throttled:
+            - changelog-banner
+          unthrottled:
+            - welcome-modal
+        preview_url: https://app.example.com/preview
+      properties:
+        display_interval:
+          anyOf:
+            - $ref: '#/components/schemas/GuideGroupDisplayInterval'
+            - nullable: true
+              x-struct: null
+              x-validate: null
+          description: How long to wait after one throttled guide is shown before showing the next. Pass null to remove the wait.
+          type: object
+          x-struct: null
+          x-validate: null
+        display_sequence:
+          $ref: '#/components/schemas/GuideGroupDisplaySequence'
+        preview_url:
+          description: An http or https URL that guide previews open, unless a guide sets its own. Pass null to clear it.
+          nullable: true
+          type: string
+          x-struct: null
+          x-validate: null
+      title: GuideGroupRequest
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.GuideGroupRequest
       x-validate: null
     WarehouseSyncMapping:
       description: Maps one column from the warehouse to one field in Knock.
@@ -8255,6 +8445,24 @@ components:
                 archived_at: null
                 created_at: "2021-01-01T00:00:00Z"
                 custom_icon_url: null
+                environment_settings:
+                  development:
+                    channel_settings:
+                      from_address: hello@example.com
+                      from_name: Example Inc
+                    conditions:
+                      all:
+                        - argument: "true"
+                          operator: equal_to
+                          variable: recipient.email_opt_in
+                    id: 550e8400-e29b-41d4-a716-446655440001
+                    is_sandbox: false
+                    is_valid: true
+                    provider_settings:
+                      api_key: '{{ vars.sendgrid_api_key }}'
+                      check_delivery_status: true
+                      link_tracking: true
+                      open_tracking: true
                 id: 01234567-89ab-cdef-0123-456789abcdef
                 key: my-sendgrid-channel
                 name: My Sendgrid Channel
@@ -11848,6 +12056,24 @@ components:
               archived_at: null
               created_at: "2021-01-01T00:00:00Z"
               custom_icon_url: null
+              environment_settings:
+                development:
+                  channel_settings:
+                    from_address: hello@example.com
+                    from_name: Example Inc
+                  conditions:
+                    all:
+                      - argument: "true"
+                        operator: equal_to
+                        variable: recipient.email_opt_in
+                  id: 550e8400-e29b-41d4-a716-446655440001
+                  is_sandbox: false
+                  is_valid: true
+                  provider_settings:
+                    api_key: '{{ vars.sendgrid_api_key }}'
+                    check_delivery_status: true
+                    link_tracking: true
+                    open_tracking: true
               id: 01234567-89ab-cdef-0123-456789abcdef
               key: my-sendgrid-channel
               name: My Sendgrid Channel
@@ -12021,6 +12247,34 @@ components:
       title: DynamicAudienceRequest
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.DynamicAudienceRequest
+      x-validate: null
+    GuideGroupDisplayInterval:
+      description: How long to wait after one throttled guide is shown before showing the next, as a unit and a value.
+      example:
+        unit: hours
+        value: 1
+      properties:
+        unit:
+          description: The unit of time.
+          enum:
+            - minutes
+            - hours
+            - days
+          type: string
+          x-struct: null
+          x-validate: null
+        value:
+          description: The number of units. Must be greater than 0.
+          minimum: 1
+          type: integer
+          x-struct: null
+          x-validate: null
+      required:
+        - unit
+        - value
+      title: GuideGroupDisplayInterval
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.GuideGroupDisplayInterval
       x-validate: null
     ChannelGroupRequest:
       description: A request to create or update a channel group.
@@ -12362,6 +12616,76 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.MessageTypes.JsonField
       x-validate: null
+    GuideGroup:
+      description: A guide group sets the order guides are shown in and how long to wait between them. Each environment has one group, with the key `default`, that holds every guide in the environment.
+      example:
+        created_at: "2024-01-01T00:00:00Z"
+        display_interval:
+          unit: hours
+          value: 1
+        display_sequence:
+          throttled:
+            - onboarding-tour
+            - changelog-banner
+          unthrottled:
+            - welcome-modal
+        key: default
+        name: Default
+        preview_url: https://app.example.com/preview
+        updated_at: "2024-01-01T00:00:00Z"
+      properties:
+        created_at:
+          description: The timestamp of when the guide group was created.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+        display_interval:
+          anyOf:
+            - $ref: '#/components/schemas/GuideGroupDisplayInterval'
+            - nullable: true
+              x-struct: null
+              x-validate: null
+          description: How long to wait after one throttled guide is shown before showing the next. Null when there's no wait.
+          type: object
+          x-struct: null
+          x-validate: null
+        display_sequence:
+          $ref: '#/components/schemas/GuideGroupDisplaySequence'
+        key:
+          description: The key of the guide group. Always `default`.
+          type: string
+          x-struct: null
+          x-validate: null
+        name:
+          description: The name of the guide group.
+          type: string
+          x-struct: null
+          x-validate: null
+        preview_url:
+          description: The URL that guide previews open, unless a guide sets its own.
+          nullable: true
+          type: string
+          x-struct: null
+          x-validate: null
+        updated_at:
+          description: The timestamp of when the guide group was last updated.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - key
+        - name
+        - display_interval
+        - preview_url
+        - display_sequence
+        - created_at
+        - updated_at
+      title: GuideGroup
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.GuideGroup
+      x-validate: null
     TagsResponse:
       description: A list of tags in the project's catalog.
       example:
@@ -12406,6 +12730,11 @@ components:
         channel_settings:
           from_address: hello@example.com
           from_name: Example Inc
+        conditions:
+          all:
+            - argument: "true"
+              operator: equal_to
+              variable: recipient.email_opt_in
         id: 550e8400-e29b-41d4-a716-446655440001
         is_sandbox: false
         is_valid: true
@@ -12419,6 +12748,16 @@ components:
           additionalProperties: true
           description: Channel-type-specific settings (e.g., from_address for email). Structure varies by channel type.
           nullable: true
+          type: object
+          x-struct: null
+          x-validate: null
+        conditions:
+          anyOf:
+            - $ref: '#/components/schemas/ConditionGroup'
+            - nullable: true
+              x-struct: null
+              x-validate: null
+          description: Conditions that decide whether a message is sent through this channel in this environment. Omitted when the channel has no conditions.
           type: object
           x-struct: null
           x-validate: null
@@ -13895,6 +14234,24 @@ components:
                   archived_at: null
                   created_at: "2021-01-01T00:00:00Z"
                   custom_icon_url: null
+                  environment_settings:
+                    development:
+                      channel_settings:
+                        from_address: hello@example.com
+                        from_name: Example Inc
+                      conditions:
+                        all:
+                          - argument: "true"
+                            operator: equal_to
+                            variable: recipient.email_opt_in
+                      id: 550e8400-e29b-41d4-a716-446655440001
+                      is_sandbox: false
+                      is_valid: true
+                      provider_settings:
+                        api_key: '{{ vars.sendgrid_api_key }}'
+                        check_delivery_status: true
+                        link_tracking: true
+                        open_tracking: true
                   id: 01234567-89ab-cdef-0123-456789abcdef
                   key: my-sendgrid-channel
                   name: My Sendgrid Channel
@@ -13937,6 +14294,33 @@ components:
         - entries
         - page_info
       title: PaginatedChannelGroupResponse
+      type: object
+      x-struct: null
+      x-validate: null
+    WrappedGuideGroupResponse:
+      description: Wraps the GuideGroup response under the `guide_group` key.
+      example:
+        guide_group:
+          created_at: "2024-01-01T00:00:00Z"
+          display_interval:
+            unit: hours
+            value: 1
+          display_sequence:
+            throttled:
+              - onboarding-tour
+              - changelog-banner
+            unthrottled:
+              - welcome-modal
+          key: default
+          name: Default
+          preview_url: https://app.example.com/preview
+          updated_at: "2024-01-01T00:00:00Z"
+      properties:
+        guide_group:
+          $ref: '#/components/schemas/GuideGroup'
+      required:
+        - guide_group
+      title: WrappedGuideGroupResponse
       type: object
       x-struct: null
       x-validate: null
@@ -14432,6 +14816,25 @@ components:
       type: object
       x-struct: null
       x-validate: null
+    WrappedWarehouseRequestRequest:
+      description: Wraps the WarehouseRequest request under the warehouse key.
+      example:
+        warehouse:
+          connection_settings:
+            database: ANALYTICS
+            host: acme.snowflakecomputing.com
+            username: KNOCK
+          name: Analytics
+          type: snowflake
+      properties:
+        warehouse:
+          $ref: '#/components/schemas/WarehouseRequest'
+      required:
+        - warehouse
+      title: WrappedWarehouseRequestRequest
+      type: object
+      x-struct: null
+      x-validate: null
     MessageTypeTextField:
       description: A text field used in a message type.
       example:
@@ -14913,6 +15316,46 @@ components:
       required:
         - guide
       title: WrappedGuideResponse
+      type: object
+      x-struct: null
+      x-validate: null
+    PaginatedGuideGroupResponse:
+      description: A paginated list of GuideGroup. Contains a list of entries and page information.
+      example:
+        entries:
+          - created_at: "2024-01-01T00:00:00Z"
+            display_interval:
+              unit: hours
+              value: 1
+            display_sequence:
+              throttled:
+                - onboarding-tour
+                - changelog-banner
+              unthrottled:
+                - welcome-modal
+            key: default
+            name: Default
+            preview_url: https://app.example.com/preview
+            updated_at: "2024-01-01T00:00:00Z"
+        page_info:
+          after: null
+          before: null
+          page_size: 25
+      properties:
+        entries:
+          description: A list of entries.
+          items:
+            $ref: '#/components/schemas/GuideGroup'
+          nullable: false
+          type: array
+          x-struct: null
+          x-validate: null
+        page_info:
+          $ref: '#/components/schemas/PageInfo'
+      required:
+        - entries
+        - page_info
+      title: PaginatedGuideGroupResponse
       type: object
       x-struct: null
       x-validate: null
@@ -15847,6 +16290,40 @@ components:
       title: Audience
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.Audience
+      x-validate: null
+    GuideGroupDisplaySequence:
+      description: The order the group's guides are shown in, as lists of guide keys. Unthrottled guides come first.
+      example:
+        throttled:
+          - onboarding-tour
+          - changelog-banner
+        unthrottled:
+          - welcome-modal
+      properties:
+        throttled:
+          description: The keys of the guides that wait for the group's display interval, in display order.
+          items:
+            type: string
+            x-struct: null
+            x-validate: null
+          type: array
+          x-struct: null
+          x-validate: null
+        unthrottled:
+          description: The keys of the guides that skip the group's display interval, in display order.
+          items:
+            type: string
+            x-struct: null
+            x-validate: null
+          type: array
+          x-struct: null
+          x-validate: null
+      required:
+        - unthrottled
+        - throttled
+      title: GuideGroupDisplaySequence
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.GuideGroupDisplaySequence
       x-validate: null
     PaginatedReusableRequestResponse:
       description: A paginated list of ReusableRequest. Contains a list of entries and page information.
@@ -17053,6 +17530,24 @@ components:
           - archived_at: null
             created_at: "2021-01-01T00:00:00Z"
             custom_icon_url: null
+            environment_settings:
+              development:
+                channel_settings:
+                  from_address: hello@example.com
+                  from_name: Example Inc
+                conditions:
+                  all:
+                    - argument: "true"
+                      operator: equal_to
+                      variable: recipient.email_opt_in
+                id: 550e8400-e29b-41d4-a716-446655440001
+                is_sandbox: false
+                is_valid: true
+                provider_settings:
+                  api_key: '{{ vars.sendgrid_api_key }}'
+                  check_delivery_status: true
+                  link_tracking: true
+                  open_tracking: true
             id: 01234567-89ab-cdef-0123-456789abcdef
             key: my-sendgrid-channel
             name: My Sendgrid Channel
@@ -18670,6 +19165,119 @@ paths:
           		panic(err.Error())
           	}
           	fmt.Printf("%+v\n", sourcesResponse.Entries)
+          }
+  /v1/guide_groups:
+    get:
+      callbacks: {}
+      description: Returns the guide groups in a given environment. Each environment has one group, with the key `default`.
+      operationId: listGuideGroups
+      parameters:
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `"development"`.
+          in: query
+          name: branch
+          required: false
+          schema:
+            example: feature-branch
+            type: string
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                description: A paginated list of GuideGroup. Contains a list of entries and page information.
+                example:
+                  entries:
+                    - created_at: "2024-01-01T00:00:00Z"
+                      display_interval:
+                        unit: hours
+                        value: 1
+                      display_sequence:
+                        throttled:
+                          - onboarding-tour
+                          - changelog-banner
+                        unthrottled:
+                          - welcome-modal
+                      key: default
+                      name: Default
+                      preview_url: https://app.example.com/preview
+                      updated_at: "2024-01-01T00:00:00Z"
+                  page_info:
+                    after: null
+                    before: null
+                    page_size: 25
+                properties:
+                  entries:
+                    description: A list of entries.
+                    items:
+                      $ref: '#/components/schemas/GuideGroup'
+                    nullable: false
+                    type: array
+                    x-struct: null
+                    x-validate: null
+                  page_info:
+                    $ref: '#/components/schemas/PageInfo'
+                required:
+                  - entries
+                  - page_info
+                title: PaginatedGuideGroupResponse
+                type: object
+                x-struct: null
+                x-validate: null
+          description: OK
+      summary: List guide groups
+      tags:
+        - Guides
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const guideGroups = await client.guideGroups.list();
+
+          console.log(guideGroups.entries);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          guide_groups = client.guide_groups.list()
+          print(guide_groups.entries)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	guideGroups, err := client.GuideGroups.List(context.TODO(), knockmapi.GuideGroupListParams{})
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", guideGroups.Entries)
           }
   /v1/email_layouts/preview:
     post:
@@ -23094,6 +23702,24 @@ paths:
                             archived_at: null
                             created_at: "2021-01-01T00:00:00Z"
                             custom_icon_url: null
+                            environment_settings:
+                              development:
+                                channel_settings:
+                                  from_address: hello@example.com
+                                  from_name: Example Inc
+                                conditions:
+                                  all:
+                                    - argument: "true"
+                                      operator: equal_to
+                                      variable: recipient.email_opt_in
+                                id: 550e8400-e29b-41d4-a716-446655440001
+                                is_sandbox: false
+                                is_valid: true
+                                provider_settings:
+                                  api_key: '{{ vars.sendgrid_api_key }}'
+                                  check_delivery_status: true
+                                  link_tracking: true
+                                  open_tracking: true
                             id: 01234567-89ab-cdef-0123-456789abcdef
                             key: my-sendgrid-channel
                             name: My Sendgrid Channel
@@ -25298,6 +25924,24 @@ paths:
                     - archived_at: null
                       created_at: "2021-01-01T00:00:00Z"
                       custom_icon_url: null
+                      environment_settings:
+                        development:
+                          channel_settings:
+                            from_address: hello@example.com
+                            from_name: Example Inc
+                          conditions:
+                            all:
+                              - argument: "true"
+                                operator: equal_to
+                                variable: recipient.email_opt_in
+                          id: 550e8400-e29b-41d4-a716-446655440001
+                          is_sandbox: false
+                          is_valid: true
+                          provider_settings:
+                            api_key: '{{ vars.sendgrid_api_key }}'
+                            check_delivery_status: true
+                            link_tracking: true
+                            open_tracking: true
                       id: 01234567-89ab-cdef-0123-456789abcdef
                       key: my-sendgrid-channel
                       name: My Sendgrid Channel
@@ -27054,6 +27698,111 @@ paths:
           	}
           	fmt.Printf("%+v\n", webhook.Webhook)
           }
+  /v1/warehouses/{warehouse_key}/test:
+    put:
+      callbacks: {}
+      description: |
+        Tests the warehouse's connection now, such as after installing its public key in the warehouse. Returns the warehouse with the result in `connection_status`, `connection_error`, and `last_tested_at`. A Postgres or Databricks connection whose last save failed needs its secret again, so upsert it instead.
+      operationId: testWarehouseConnection
+      parameters:
+        - description: The key of the warehouse to test.
+          in: path
+          name: warehouse_key
+          required: true
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                description: Wraps the Warehouse response under the `warehouse` key.
+                example:
+                  warehouse:
+                    connection_error: null
+                    connection_settings:
+                      database: ANALYTICS
+                      host: acme.snowflakecomputing.com
+                      port: 443
+                      username: KNOCK
+                    connection_status: connected
+                    created_at: "2026-10-01T12:00:00Z"
+                    key: analytics
+                    last_tested_at: "2026-11-01T12:00:00Z"
+                    name: Analytics
+                    type: snowflake
+                    updated_at: "2026-11-01T12:00:00Z"
+                properties:
+                  warehouse:
+                    $ref: '#/components/schemas/Warehouse'
+                required:
+                  - warehouse
+                title: WrappedWarehouseResponse
+                type: object
+                x-struct: null
+                x-validate: null
+          description: OK
+      summary: Test a warehouse's connection
+      tags:
+        - Warehouses
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const response = await client.warehouses.test('warehouse_key');
+
+          console.log(response.warehouse);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          response = client.warehouses.test(
+              warehouse_key="warehouse_key",
+          )
+          print(response.warehouse)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	response, err := client.Warehouses.Test(
+          		context.TODO(),
+          		"warehouse_key",
+          		knockmapi.WarehouseTestParams{},
+          	)
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", response.Warehouse)
+          }
   /v1/partials/{partial_key}/discard:
     put:
       callbacks: {}
@@ -28048,6 +28797,103 @@ paths:
           	fmt.Printf("%+v\n", response.ClaimURL)
           }
   /v1/warehouses/{warehouse_key}:
+    delete:
+      callbacks: {}
+      description: |
+        Archives a warehouse and removes its connection, so its key can be used again. Refused while a sync in any environment uses the warehouse, so archive those syncs first. Archiving can't be undone.
+
+        Requires permission to manage extensions.
+      operationId: archiveWarehouse
+      parameters:
+        - description: The key of the warehouse to archive.
+          in: path
+          name: warehouse_key
+          required: true
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                description: The response from archiving a warehouse.
+                example:
+                  result: success
+                properties:
+                  result:
+                    description: The result of the archive operation.
+                    example: success
+                    type: string
+                    x-struct: null
+                    x-validate: null
+                required:
+                  - result
+                title: ArchiveWarehouseResponse
+                type: object
+                x-struct: null
+                x-validate: null
+          description: OK
+      summary: Archive a warehouse
+      tags:
+        - Warehouses
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const warehouse = await client.warehouses.delete('warehouse_key');
+
+          console.log(warehouse.result);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          warehouse = client.warehouses.delete(
+              warehouse_key="warehouse_key",
+          )
+          print(warehouse.result)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	warehouse, err := client.Warehouses.Delete(
+          		context.TODO(),
+          		"warehouse_key",
+          		knockmapi.WarehouseDeleteParams{},
+          	)
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", warehouse.Result)
+          }
     get:
       callbacks: {}
       description: Retrieve a warehouse by its key.
@@ -28126,6 +28972,141 @@ paths:
           		panic(err.Error())
           	}
           	fmt.Printf("%+v\n", warehouse.ConnectionStatus)
+          }
+    put:
+      callbacks: {}
+      description: |
+        Creates a warehouse, or updates its name or connection if it exists. A warehouse belongs to the project and is shared by every environment. Its `type` can't change after it's created. Connection fields left out keep their current values.
+
+        A Postgres `password` or a Databricks `client_secret` is write-only: Knock passes it to the warehouse service and never stores or returns it. Send it again with any change to the connection. A save with a secret tests the connection before returning. Otherwise, the connection is tested in the background. Either way, check `connection_status` for the result, since a failed connection still saves.
+
+        Requires permission to manage extensions. On an account that restricts production changes, a warehouse a production sync reads from can't be changed through the API.
+      operationId: upsertWarehouse
+      parameters:
+        - description: The key of the warehouse to upsert.
+          in: path
+          name: warehouse_key
+          required: true
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+      requestBody:
+        content:
+          application/json:
+            schema:
+              description: Wraps the WarehouseRequest request under the warehouse key.
+              example:
+                warehouse:
+                  connection_settings:
+                    database: ANALYTICS
+                    host: acme.snowflakecomputing.com
+                    username: KNOCK
+                  name: Analytics
+                  type: snowflake
+              properties:
+                warehouse:
+                  $ref: '#/components/schemas/WarehouseRequest'
+              required:
+                - warehouse
+              title: WrappedWarehouseRequestRequest
+              type: object
+              x-struct: null
+              x-validate: null
+        description: Params
+        required: false
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                description: Wraps the Warehouse response under the `warehouse` key.
+                example:
+                  warehouse:
+                    connection_error: null
+                    connection_settings:
+                      database: ANALYTICS
+                      host: acme.snowflakecomputing.com
+                      port: 443
+                      username: KNOCK
+                    connection_status: connected
+                    created_at: "2026-10-01T12:00:00Z"
+                    key: analytics
+                    last_tested_at: "2026-11-01T12:00:00Z"
+                    name: Analytics
+                    type: snowflake
+                    updated_at: "2026-11-01T12:00:00Z"
+                properties:
+                  warehouse:
+                    $ref: '#/components/schemas/Warehouse'
+                required:
+                  - warehouse
+                title: WrappedWarehouseResponse
+                type: object
+                x-struct: null
+                x-validate: null
+          description: OK
+      summary: Upsert a warehouse
+      tags:
+        - Warehouses
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const warehouse = await client.warehouses.update('warehouse_key', { warehouse: {} });
+
+          console.log(warehouse.warehouse);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          warehouse = client.warehouses.update(
+              warehouse_key="warehouse_key",
+              warehouse={},
+          )
+          print(warehouse.warehouse)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	warehouse, err := client.Warehouses.Update(
+          		context.TODO(),
+          		"warehouse_key",
+          		knockmapi.WarehouseUpdateParams{
+          			Warehouse: knockmapi.WarehouseUpdateParamsWarehouse{},
+          		},
+          	)
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", warehouse.Warehouse)
           }
   /v1/billing/summary:
     get:
@@ -31674,6 +32655,131 @@ paths:
           	}
           	fmt.Printf("%+v\n", response.Translation)
           }
+  /v1/warehouse_syncs/{warehouse_sync_key}/retry_delivery:
+    put:
+      callbacks: {}
+      description: Delivers the published warehouse sync again after its delivery failed, when its `status` is `delivery_failed`. The last version that delivered keeps running until this succeeds. Refused for any other status.
+      operationId: retryWarehouseSyncDelivery
+      parameters:
+        - description: The key of the warehouse sync.
+          in: path
+          name: warehouse_sync_key
+          required: true
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                description: Wraps the WarehouseSync response under the `warehouse_sync` key.
+                example:
+                  warehouse_sync:
+                    change_tracking:
+                      last_modified_column: updated_at
+                    created_at: "2026-10-01T12:00:00Z"
+                    description: Syncs users from the analytics warehouse
+                    enabled: true
+                    environment: development
+                    frequency_minutes: 60
+                    has_unpublished_changes: false
+                    key: users
+                    last_failure: null
+                    last_published_at: "2026-11-01T12:00:00Z"
+                    mappings:
+                      - on_null: set_null
+                        source_column: id
+                        target_field: id
+                      - on_null: set_null
+                        source_column: email
+                        target_field: email
+                      - on_null: preserve
+                        source_column: name
+                        target_field: name
+                    name: Users
+                    primary_key_column: id
+                    publish_error: null
+                    sha: abc123def456
+                    source:
+                      mode: sql
+                      query: SELECT id, email, name, updated_at FROM analytics.users
+                    status: live
+                    target: null
+                    target_type: user
+                    updated_at: "2026-11-01T12:00:00Z"
+                    version_id: 8f0a5c1e-4f5b-4c3e-9c62-2b0e3d1f7a10
+                    warehouse_key: analytics
+                properties:
+                  warehouse_sync:
+                    $ref: '#/components/schemas/WarehouseSync'
+                required:
+                  - warehouse_sync
+                title: WrappedWarehouseSyncResponse
+                type: object
+                x-struct: null
+                x-validate: null
+          description: OK
+      summary: Retry a warehouse sync's delivery
+      tags:
+        - Warehouse syncs
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const response = await client.warehouseSyncs.retryDelivery('warehouse_sync_key');
+
+          console.log(response.warehouse_sync);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          response = client.warehouse_syncs.retry_delivery(
+              warehouse_sync_key="warehouse_sync_key",
+          )
+          print(response.warehouse_sync)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	response, err := client.WarehouseSyncs.RetryDelivery(
+          		context.TODO(),
+          		"warehouse_sync_key",
+          		knockmapi.WarehouseSyncRetryDeliveryParams{},
+          	)
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", response.WarehouseSync)
+          }
   /v1/warehouse_syncs/{warehouse_sync_key}/runs:
     get:
       callbacks: {}
@@ -33769,6 +34875,24 @@ paths:
                           archived_at: null
                           created_at: "2021-01-01T00:00:00Z"
                           custom_icon_url: null
+                          environment_settings:
+                            development:
+                              channel_settings:
+                                from_address: hello@example.com
+                                from_name: Example Inc
+                              conditions:
+                                all:
+                                  - argument: "true"
+                                    operator: equal_to
+                                    variable: recipient.email_opt_in
+                              id: 550e8400-e29b-41d4-a716-446655440001
+                              is_sandbox: false
+                              is_valid: true
+                              provider_settings:
+                                api_key: '{{ vars.sendgrid_api_key }}'
+                                check_delivery_status: true
+                                link_tracking: true
+                                open_tracking: true
                           id: 01234567-89ab-cdef-0123-456789abcdef
                           key: my-sendgrid-channel
                           name: My Sendgrid Channel
@@ -34849,6 +35973,103 @@ paths:
           	fmt.Printf("%+v\n", webhook.Webhook)
           }
   /v1/warehouse_syncs/{warehouse_sync_key}:
+    delete:
+      callbacks: {}
+      description: |
+        Archives a warehouse sync in a given environment and stops it from running. A sync lives in one environment, so no other environment is changed. Records it already imported stay in Knock, and its key can be used for a new sync. Archiving can't be undone.
+
+        Returns a 404 when no live sync has the key, including when it's already archived.
+      operationId: archiveWarehouseSync
+      parameters:
+        - description: The key of the warehouse sync to archive.
+          in: path
+          name: warehouse_sync_key
+          required: true
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                description: The response from archiving a warehouse sync.
+                example:
+                  result: success
+                properties:
+                  result:
+                    description: The result of the archive operation.
+                    example: success
+                    type: string
+                    x-struct: null
+                    x-validate: null
+                required:
+                  - result
+                title: ArchiveWarehouseSyncResponse
+                type: object
+                x-struct: null
+                x-validate: null
+          description: OK
+      summary: Archive a warehouse sync
+      tags:
+        - Warehouse syncs
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const warehouseSync = await client.warehouseSyncs.delete('warehouse_sync_key');
+
+          console.log(warehouseSync.result);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          warehouse_sync = client.warehouse_syncs.delete(
+              warehouse_sync_key="warehouse_sync_key",
+          )
+          print(warehouse_sync.result)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	warehouseSync, err := client.WarehouseSyncs.Delete(
+          		context.TODO(),
+          		"warehouse_sync_key",
+          		knockmapi.WarehouseSyncDeleteParams{},
+          	)
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", warehouseSync.Result)
+          }
     get:
       callbacks: {}
       description: Retrieve a warehouse sync by its key in a given environment.
@@ -35992,6 +37213,251 @@ paths:
           	}
           	fmt.Printf("%+v\n", branch.CreatedAt)
           }
+  /v1/guide_groups/{guide_group_key}:
+    get:
+      callbacks: {}
+      description: |
+        Returns a guide group by its key. The display sequence lists every guide in the environment
+        that isn't archived. Returns a 404 for any key other than `default`.
+      operationId: getGuideGroup
+      parameters:
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `"development"`.
+          in: query
+          name: branch
+          required: false
+          schema:
+            example: feature-branch
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The key of the guide group. Only `default` exists.
+          in: path
+          name: guide_group_key
+          required: true
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuideGroup'
+          description: OK
+      summary: Get a guide group
+      tags:
+        - Guides
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const guideGroup = await client.guideGroups.retrieve('guide_group_key');
+
+          console.log(guideGroup.created_at);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          guide_group = client.guide_groups.retrieve(
+              guide_group_key="guide_group_key",
+          )
+          print(guide_group.created_at)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	guideGroup, err := client.GuideGroups.Get(
+          		context.TODO(),
+          		"guide_group_key",
+          		knockmapi.GuideGroupGetParams{},
+          	)
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", guideGroup.CreatedAt)
+          }
+    put:
+      callbacks: {}
+      description: |
+        Updates a guide group's display interval, preview URL, and display sequence. Every field is
+        optional, and a field left out stays as it is. Pass null to clear the display interval or the
+        preview URL.
+
+        The display sequence replaces the whole order and needs both lists. Each key must name a guide
+        in the environment that isn't archived, and may appear only once. Guides left out keep their
+        relative order and go to the back as throttled.
+
+        The change applies to the environment immediately, including production. It is not committed
+        or promoted. Nothing changes when any field is invalid. Returns a 404 for any key other than
+        `default`.
+      operationId: updateGuideGroup
+      parameters:
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `"development"`.
+          in: query
+          name: branch
+          required: false
+          schema:
+            example: feature-branch
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The key of the guide group. Only `default` exists.
+          in: path
+          name: guide_group_key
+          required: true
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+      requestBody:
+        content:
+          application/json:
+            schema:
+              description: Wraps the GuideGroupRequest request under the guide_group key.
+              example:
+                guide_group:
+                  display_interval:
+                    unit: minutes
+                    value: 30
+                  display_sequence:
+                    throttled:
+                      - changelog-banner
+                    unthrottled:
+                      - welcome-modal
+                  preview_url: https://app.example.com/preview
+              properties:
+                guide_group:
+                  $ref: '#/components/schemas/GuideGroupRequest'
+              required:
+                - guide_group
+              title: WrappedGuideGroupRequestRequest
+              type: object
+              x-struct: null
+              x-validate: null
+        description: Params
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                description: Wraps the GuideGroup response under the `guide_group` key.
+                example:
+                  guide_group:
+                    created_at: "2024-01-01T00:00:00Z"
+                    display_interval:
+                      unit: hours
+                      value: 1
+                    display_sequence:
+                      throttled:
+                        - onboarding-tour
+                        - changelog-banner
+                      unthrottled:
+                        - welcome-modal
+                    key: default
+                    name: Default
+                    preview_url: https://app.example.com/preview
+                    updated_at: "2024-01-01T00:00:00Z"
+                properties:
+                  guide_group:
+                    $ref: '#/components/schemas/GuideGroup'
+                required:
+                  - guide_group
+                title: WrappedGuideGroupResponse
+                type: object
+                x-struct: null
+                x-validate: null
+          description: OK
+      summary: Update a guide group
+      tags:
+        - Guides
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const guideGroup = await client.guideGroups.update('guide_group_key', { guide_group: {} });
+
+          console.log(guideGroup.guide_group);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          guide_group = client.guide_groups.update(
+              guide_group_key="guide_group_key",
+              guide_group={},
+          )
+          print(guide_group.guide_group)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	guideGroup, err := client.GuideGroups.Update(
+          		context.TODO(),
+          		"guide_group_key",
+          		knockmapi.GuideGroupUpdateParams{
+          			GuideGroup: knockmapi.GuideGroupUpdateParamsGuideGroup{},
+          		},
+          	)
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", guideGroup.GuideGroup)
+          }
   /v1/sources/{key}/logs:
     get:
       callbacks: {}
@@ -36257,7 +37723,11 @@ paths:
 security:
   - BearerAuth: []
 servers:
-  - url: https://control.knock.app
+  - description: US region
+    url: https://control.knock.app
+    variables: {}
+  - description: EU region
+    url: https://control.eu.knock.app
     variables: {}
 tags:
   - description: Resources for managing your Knock account.
