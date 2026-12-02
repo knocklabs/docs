@@ -130,7 +130,7 @@ const findInSidebarContent = (
 };
 
 // Sidebars whose sections use full slugs (for example, the Use cases sidebar's
-// "/use-cases/transactional" section, or the Platform sidebar's "/workflows"
+// "/use-cases/transactional" section, or the Product sidebar's "/workflows"
 // section with a nested "/triggering" group) can't be resolved one URL segment
 // at a time. This returns the breadcrumb trail for a page by matching its full
 // path: the section, any nested groups, and the page. It returns undefined when

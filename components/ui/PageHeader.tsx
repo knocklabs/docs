@@ -157,7 +157,7 @@ const PageHeader = ({ skipHighlight, mobileSidebar }: PageHeaderProps) => {
               as={Link}
               href="/getting-started/what-is-knock"
             >
-              Platform
+              Product
             </Tabs.Tab>
             <Tabs.Tab value="use-cases" as={Link} href="/use-cases/overview">
               Use cases

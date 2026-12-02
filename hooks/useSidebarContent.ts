@@ -31,7 +31,7 @@ export function useSidebarContent(): {
     content: PLATFORM_SIDEBAR,
     parentSection: {
       slug: "/platform",
-      title: "Platform",
+      title: "Product",
     },
   };
 }

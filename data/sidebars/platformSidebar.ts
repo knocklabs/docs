@@ -1,6 +1,6 @@
 import { SidebarSection } from "../types";
 
-// The Platform sidebar is grouped by product pillar, matching the product menu
+// The Product sidebar is grouped by product pillar, matching the product menu
 // on knock.app: the three ways to send (workflows, broadcasts, and guides),
 // then the data, content, preferences, and measurement they share. Each
 // section maps to one content directory, so the sidebar, the URL, and the

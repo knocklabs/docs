@@ -59,7 +59,7 @@ yarn dev
 
 Documentation content lives in `/content` and is organized into:
 
-The Platform tab is organized by product pillar. Each directory below maps to one section of `data/sidebars/platformSidebar.ts`:
+The Product tab is organized by product pillar. Each directory below maps to one section of `data/sidebars/platformSidebar.ts`:
 
 - `getting-started/` - What is Knock, key concepts, choosing how to send, quick starts, and implementation planning
 - `workflows/` - Workflow design, triggering, schedules, function and data steps, conditions, testing, and debugging

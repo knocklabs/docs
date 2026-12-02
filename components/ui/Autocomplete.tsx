@@ -55,7 +55,7 @@ const highlightingStyles = {
   background: "transparent",
 };
 
-// Overview pages for each Platform pillar, lifted to the top of search results.
+// Overview pages for each Product pillar, lifted to the top of search results.
 const PILLAR_OVERVIEW_PATHS = new Set([
   "getting-started/key-concepts",
   "workflows/overview",
@@ -465,7 +465,7 @@ const Autocomplete = () => {
                       return 0;
                     });
 
-                    // Lift the overview page of each Platform pillar (for
+                    // Lift the overview page of each Product pillar (for
                     // example "workflows/overview") to the top of results, so
                     // a search for a feature starts with how it works.
                     const isPillarOverview = (hit: { path?: unknown }) =>
