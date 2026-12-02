@@ -99,6 +99,25 @@ Map a cancellation key from the event payload that triggers your workflow, then 
 
 See [canceling workflows](/send-notifications/canceling-workflows) for more information.
 
+## Event size limits
+
+Knock limits each source event to 256 KiB, measured as the size of its JSON-encoded payload. Knock does not reject larger events. Instead, it truncates them on ingest, before parsing. Knock processes and logs only the truncated payload, so your event logs and [event-to-action mappings](#event-to-action-mapping) never see the original.
+
+Knock keeps every top-level key in the event and truncates the values beneath them. It first applies the caps in the first row below. If the event still exceeds 256 KiB, it applies the stricter caps in the second row instead.
+
+| Pass | Max string size | Max list items | Max map entries |
+| ---- | --------------- | -------------- | --------------- |
+| 1    | 1,024 bytes     | 25             | 50              |
+| 2    | 50 bytes        | 4              | 5               |
+
+Knock marks each value it truncates:
+
+- **Strings.** Knock shortens the string and appends `[TRUNCATED]`, keeping the result within the size cap. It never splits a UTF-8 character.
+- **Lists.** Knock keeps the first items and appends a string with the count it dropped, such as `"[3 items truncated]"`.
+- **Maps.** Knock keeps a subset of entries and adds `"__knock_truncated__": true`. Map entries have no guaranteed order, so you cannot control which entries Knock keeps.
+
+To avoid truncation, send only the data your mappings and workflows need. For large records, send an identifier instead and use a [fetch function](/designing-workflows/fetch-function) to load the full record during the workflow run.
+
 ## Debugging source events
 
 In some cases, you may need to debug source event connections to ensure your integration is sending the correct payloads to Knock.
