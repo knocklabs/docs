@@ -21,7 +21,6 @@ const TAB_ROUTES: Array<{ prefix: string; tab: string }> = [
   { prefix: "/mapi-reference", tab: "mapi-reference" },
   { prefix: "/cli", tab: "cli-reference" },
   { prefix: "/use-cases", tab: "use-cases" },
-  { prefix: "/tutorials", tab: "use-cases" },
   { prefix: "/integrations", tab: "integrations" },
 ];
 

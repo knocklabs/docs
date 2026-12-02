@@ -182,8 +182,8 @@ The following hierarchies are used when merging preferences.
   <Accordion title="Tenant-specific preference merge hierarchy" anchorSlug="tenant-specific-preference-merge-hierarchy">
     The following hierarchy is used to merge preferences when a `tenant` is applied to the workflow trigger. Each item in the list takes precedence over the ones that follow it:
     
-    1. A recipient's [tenant-specific preference](/multi-tenancy/per-tenant-preferences) set
-    2. The [tenant's default preference](/multi-tenancy/per-tenant-preferences#create-a-per-tenant-default-preferenceset) set
+    1. A recipient's [tenant-specific preference](/recipients/tenants/per-tenant-preferences) set
+    2. The [tenant's default preference](/recipients/tenants/per-tenant-preferences#create-a-per-tenant-default-preferenceset) set
     3. The [environment-level default preference](/preferences/custom-preference-center#create-environment-level-default-preferences) set
 
     This merge works in the same way as the standard merge above, but it evaluates different preference sets. Let's take a look at an example to visualize this merge. Suppose that you have the following preference sets:
@@ -262,7 +262,7 @@ When a workflow is triggered, Knock will evaluate the preferences for each `reci
   <Accordion title="Debugging preferences" anchorSlug="debugging-preferences">
     Our [Preferences API](/api-reference/recipients/preferences) provides endpoints for retrieving all of the preferences that have been set on a recipient.
 
-    You can also use the [workflow debugger](/send-notifications/debugging-workflows) in your dashboard to view the preferences that were evaluated for the recipient on a given workflow run.
+    You can also use the [workflow debugger](/workflows/debugging-workflows) in your dashboard to view the preferences that were evaluated for the recipient on a given workflow run.
 
     <Image
       src="/images/concepts/preferences/workflow-preferences-evaluation.png"
@@ -280,7 +280,7 @@ When a workflow is triggered, Knock will evaluate the preferences for each `reci
 Once you've configured your preference model, you need a way for users to manage their preferences. Knock offers two approaches:
 
 - **Hosted preference center.** Knock hosts and renders a preference page for each user, accessible via a signed URL. You configure rows, labels, and branding in the dashboard - no code required. Supports the user's `default` preference set only. See [hosted preference center](/preferences/hosted-preference-center) for more information.
-- **Custom preference center.** You build the UI and embed it in your product, using Knock's preferences API to read and write preference values. This gives you full control over layout, UX, and which preferences you surface—including [per-tenant](/multi-tenancy/per-tenant-preferences) and [object](/preferences/object-preferences) preferences. You can optionally use the dashboard-managed configuration to drive your row definitions without hardcoding them. See [custom preference center](/preferences/custom-preference-center) for more information.
+- **Custom preference center.** You build the UI and embed it in your product, using Knock's preferences API to read and write preference values. This gives you full control over layout, UX, and which preferences you surface—including [per-tenant](/recipients/tenants/per-tenant-preferences) and [object](/preferences/object-preferences) preferences. You can optionally use the dashboard-managed configuration to drive your row definitions without hardcoding them. See [custom preference center](/preferences/custom-preference-center) for more information.
 
 ## Bulk set user preferences
 
@@ -295,7 +295,7 @@ You can update the preferences of up to 1000 users in a single batch by using th
 
 ## Advanced concepts
 
-- [Per-tenant preferences](/multi-tenancy/per-tenant-preferences). In multi-tenant B2B applications, an advanced use case is customer admins who want to set the tenant-level default `PreferenceSet` for new users within their tenant.
+- [Per-tenant preferences](/recipients/tenants/per-tenant-preferences). In multi-tenant B2B applications, an advanced use case is customer admins who want to set the tenant-level default `PreferenceSet` for new users within their tenant.
 - [Object preferences](/preferences/object-preferences). You can set preferences for object recipients, just as you can for users.
 - [Preference conditions](/preferences/preference-conditions). You can build advanced conditions and store them on Knock’s preference model to power use cases such as per-resource muting (example: mute notifications about this task) or threshold alerts (example: only notify me if my account balance is below $5).
 - Merge strategy. It's possible to configure the merge strategy on specific preferences within a `PreferenceSet`. This allows you to override the default merge hierarchy when preferences are evaluated. See the [frequently asked questions](#frequently-asked-questions) section below for more details and use cases.
@@ -367,10 +367,10 @@ You can update the preferences of up to 1000 users in a single batch by using th
     **2. Inline identifying preferences**
     </>
     You can update a single preference inline by using any of our [recipient identification
-    methods](/managing-recipients/identifying-recipients), including while triggering a workflow (as seen in the example below).
+    methods](/recipients/identifying-recipients), including while triggering a workflow (as seen in the example below).
     This will perform a deep merge of the provided preferences into any
     existing preferences, just like any other [properties stored on the
-    recipient](/concepts/users#storing-user-properties).
+    recipient](/recipients/users#storing-user-properties).
 
     Note that the syntax for providing the `id` of the preference set on an [`InlinePreferenceSetRequest`](/api-reference/recipients/preferences/schemas/inline_preference_set_request)
     is slightly different than the way that our preferences endpoints handles them; you'll simply provide a key-value pair where the key is the `id` of the preference set and the value is the `PreferenceSet` you'd like to merge.
@@ -431,7 +431,7 @@ You can update the preferences of up to 1000 users in a single batch by using th
   <Accordion title="What is the merge strategy, and how can I use it to override the merge hierarchy?" anchorSlug="faq-preference-merge-strategy">
     By default, a recipient's individual preferences will always take the highest precedence in the merge when preferences are evaluated (according to the hierarchy outlined under [Merging preferences](#merging-preferences) above).
     
-    Some applications have use cases where it's necessary for a [preference that is set at the tenant level](/multi-tenancy/per-tenant-preferences#set-a-per-tenant-user-preferenceset) to override a user's individual preference. For example, you may want to allow a team admin to disable a certain type of notification for their entire team, regardless of whether an individual user has opted in to that notification. To achieve this, you can set the `__strategy__` key on the preference you'd like to override to a value of `"replace"`.
+    Some applications have use cases where it's necessary for a [preference that is set at the tenant level](/recipients/tenants/per-tenant-preferences#set-a-per-tenant-user-preferenceset) to override a user's individual preference. For example, you may want to allow a team admin to disable a certain type of notification for their entire team, regardless of whether an individual user has opted in to that notification. To achieve this, you can set the `__strategy__` key on the preference you'd like to override to a value of `"replace"`.
 
     In the following example, although the user has specifically opted into receiving email notifications for the `collaboration` category, email notifications with that category will not send because the `tenant`'s default preference set has set the `collaboration` category to `false`. Consider the following preference sets:
 
@@ -521,11 +521,11 @@ You can update the preferences of up to 1000 users in a single batch by using th
 
     #### Removing the `replace` strategy
 
-        Setting preferences on a tenant has [the default behavior](/multi-tenancy/per-tenant-preferences#updating-the-per-tenant-default-preferenceset) of merging the new preferences with any existing preferences. This means that once a preference has been set with the `replace` strategy, simply omitting the `__strategy__` from your next request will not remove it.
+        Setting preferences on a tenant has [the default behavior](/recipients/tenants/per-tenant-preferences#updating-the-per-tenant-default-preferenceset) of merging the new preferences with any existing preferences. This means that once a preference has been set with the `replace` strategy, simply omitting the `__strategy__` from your next request will not remove it.
 
         There are two ways to remove it from the preference set:
         - Explicitly set the `__strategy__` key to `"merge"` for the preference(s) that should no longer override the user's preferences. This is the default behavior (a user's tenant-specific preferences will take precedence over the tenant's own default).
-        - Use the `__persistence_strategy__` key on your request to replace the entire preference set rather than merging your new preferences with the existing ones. See the FAQ [here](/multi-tenancy/per-tenant-preferences#frequently-asked-questions) for more information.
+        - Use the `__persistence_strategy__` key on your request to replace the entire preference set rather than merging your new preferences with the existing ones. See the FAQ [here](/recipients/tenants/per-tenant-preferences#frequently-asked-questions) for more information.
 
   </Accordion>
   <Accordion title="Why do I see 'channel types' preferences in the workflow debugger even though I didn't set them?" anchorSlug="faq-channel-type-preferences-in-debugger">

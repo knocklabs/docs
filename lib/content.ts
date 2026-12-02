@@ -1,7 +1,7 @@
 import { SdkSpecificContent } from "@/data/sidebars/inAppSidebar";
 import { SidebarContent, SidebarPage, SidebarSection } from "../data/types";
 
-// Converts a Next.js asPath (e.g. "/concepts/workflows?x=1#hash") to path segments
+// Converts a Next.js asPath (e.g. "/workflows/overview?x=1#hash") to path segments
 export const asPathToPaths = (asPath: string): string[] =>
   asPath.split("#")[0].split("?")[0].split("/").filter(Boolean);
 
@@ -129,12 +129,14 @@ const findInSidebarContent = (
   return undefined;
 };
 
-// Top-level sections with an empty slug group pages from several content
-// directories by full path (for example, the Platform "Broadcasts" section
-// lists /concepts/broadcasts). Their pages can't be found by walking URL
-// segments, so this returns the breadcrumb trail for a page inside one:
-// the section, any nested groups, and the page.
-const findGroupedPageTrail = (
+// Sidebars whose sections use full slugs (for example, the Use cases sidebar's
+// "/use-cases/transactional" section, or the Platform sidebar's "/workflows"
+// section with a nested "/triggering" group) can't be resolved one URL segment
+// at a time. This returns the breadcrumb trail for a page by matching its full
+// path: the section, any nested groups, and the page. It returns undefined when
+// no section's slug plus page slugs add up to the path, and the caller falls
+// back to walking URL segments.
+const findPageTrail = (
   fullSidebarContent: SidebarSection[] | SidebarContent[],
   fullPath: string,
 ): SidebarPage[] | undefined => {
@@ -165,19 +167,18 @@ const findGroupedPageTrail = (
   };
 
   for (const section of fullSidebarContent) {
-    if (section.slug !== "" || !("pages" in section) || !section.pages) {
+    if (!("pages" in section) || !section.pages || !section.title) {
       continue;
     }
-    const trail = search(section.pages, "");
+    const trail = search(section.pages, section.slug);
     if (trail) {
-      return [
-        {
-          slug: section.slug,
-          title: section.title ?? "",
-          path: section.pages[0]?.slug ?? "",
-        },
-        ...trail,
-      ];
+      const firstPage = section.pages[0];
+      const sectionCrumb: SidebarPage = {
+        slug: section.slug,
+        title: section.title,
+        path: `${section.slug}${firstPage?.slug ?? ""}`,
+      };
+      return [sectionCrumb, ...trail];
     }
   }
   return undefined;
@@ -208,10 +209,7 @@ export const getSidebarInfo = (
     });
   }
 
-  const groupedTrail = findGroupedPageTrail(
-    fullSidebarContent,
-    `/${paths.join("/")}`,
-  );
+  const groupedTrail = findPageTrail(fullSidebarContent, `/${paths.join("/")}`);
   if (groupedTrail) {
     breadcrumbs.push(...groupedTrail);
   }

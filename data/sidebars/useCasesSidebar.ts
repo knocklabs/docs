@@ -6,75 +6,88 @@ export const parentSection: SidebarContent = {
 };
 
 // The Use cases tab routes readers by the kind of message they want to send.
-// Each hub explains which Knock building blocks to combine and links to the
-// Platform pages for the details. Tutorials live here as recipes, grouped by
-// what they help a reader do.
+// Each section is a hub: its overview explains which Knock building blocks to
+// combine, and the pages after it are step-by-step recipes for that pattern.
 export const USE_CASES_SIDEBAR: SidebarSection[] = [
   {
-    title: "By message type",
+    title: "Start here",
     slug: "/use-cases",
     desc: "Find the Knock building blocks for each kind of message you send.",
+    pages: [{ slug: "/overview", title: "Overview" }],
+    sidebarMenuDefaultOpen: true,
+  },
+  {
+    title: "Transactional",
+    slug: "/use-cases/transactional",
+    desc: "Password resets, receipts, security alerts, and other messages users expect.",
     pages: [
       { slug: "/overview", title: "Overview" },
-      { slug: "/transactional", title: "Transactional messaging" },
-      { slug: "/product-notifications", title: "Product notifications" },
-      { slug: "/lifecycle", title: "Lifecycle messaging" },
-      { slug: "/promotional", title: "Promotional messaging" },
-      { slug: "/in-product", title: "In-product messaging" },
-      { slug: "/agentic", title: "Agentic messaging" },
+      { slug: "/customer-webhooks", title: "Customer-facing webhooks" },
+      { slug: "/whatsapp-via-twilio", title: "WhatsApp via Twilio" },
     ],
     sidebarMenuDefaultOpen: true,
   },
   {
-    title: "Recipes",
-    slug: "/tutorials",
-    desc: "Step-by-step tutorials for common messaging patterns.",
+    title: "Product notifications",
+    slug: "/use-cases/product-notifications",
+    desc: "Activity, collaboration, and alerting messages across in-app and out-of-app channels.",
     pages: [
-      { slug: "/alerting", title: "Alerting" },
-      { slug: "/building-recurring-digests", title: "Recurring digests" },
-      { slug: "/customer-webhooks", title: "Customer-facing webhooks" },
+      { slug: "/overview", title: "Overview" },
+      { slug: "/alerting", title: "Cross-channel alerting" },
+      { slug: "/recurring-digests", title: "Recurring digests" },
+      { slug: "/web-push-with-fcm", title: "Web push with FCM" },
+    ],
+    sidebarMenuDefaultOpen: true,
+  },
+  {
+    title: "Lifecycle",
+    slug: "/use-cases/lifecycle",
+    desc: "Onboarding, activation, and retention journeys that react to what users do.",
+    pages: [
+      { slug: "/overview", title: "Overview" },
       {
-        slug: "/launchdarkly-knock",
-        title: "A/B test messaging with LaunchDarkly",
+        slug: "/ab-testing-with-launchdarkly",
+        title: "A/B testing with LaunchDarkly",
       },
-      {
-        slug: "/sending-web-push-notifications-with-fcm",
-        title: "Send web push with FCM",
-      },
-      {
-        slug: "/sending-whatsapp-messages-via-twilio",
-        title: "WhatsApp via Twilio",
-      },
+    ],
+    sidebarMenuDefaultOpen: true,
+  },
+  {
+    title: "Promotional",
+    slug: "/use-cases/promotional",
+    desc: "Launches, newsletters, and announcements sent to an audience.",
+    pages: [{ slug: "/overview", title: "Overview" }],
+    sidebarMenuDefaultOpen: true,
+  },
+  {
+    title: "In-product",
+    slug: "/use-cases/in-product",
+    desc: "Banners, modals, onboarding, and paywalls inside your product.",
+    pages: [
+      { slug: "/overview", title: "Overview" },
       { slug: "/guides-in-vue", title: "Guides in Vue.js" },
     ],
     sidebarMenuDefaultOpen: true,
   },
   {
-    title: "Implementing Knock",
-    slug: "/tutorials",
-    desc: "Plan your implementation, model your data, and ship from CI/CD.",
-    pages: [
-      { slug: "/overview", title: "Overview" },
-      { slug: "/implementation-guide", title: "Implementation guide" },
-      {
-        slug: "/modeling-users-objects-and-tenants",
-        title: "Modeling users, objects, and tenants",
-      },
-      { slug: "/integrating-into-cicd", title: "Integrating into CI/CD" },
-    ],
+    title: "Agentic",
+    slug: "/use-cases/agentic",
+    desc: "Messages written or sent by AI agents, with humans in the loop.",
+    pages: [{ slug: "/overview", title: "Overview" }],
+    sidebarMenuDefaultOpen: true,
   },
   {
-    title: "Migrations",
-    slug: "/tutorials",
+    title: "Migrate to Knock",
+    slug: "/use-cases/migrations",
     desc: "Move templates, data, and sending domains into Knock.",
     pages: [
       { slug: "/migrate-from-braze", title: "Migrate from Braze" },
       { slug: "/migrate-from-courier", title: "Migrate from Courier" },
       {
-        slug: "/migrate-email-with-ai-agent",
-        title: "Email template migration",
+        slug: "/email-templates-with-ai",
+        title: "Migrate email templates with AI",
       },
-      { slug: "/sender-domain-migration", title: "Sender domain migration" },
+      { slug: "/sender-domain", title: "Migrate your sender domain" },
     ],
   },
 ];

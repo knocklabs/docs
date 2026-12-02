@@ -134,37 +134,37 @@ export default function Home() {
             >
               <BuildingBlock
                 title="Transactional messaging"
-                href="/use-cases/transactional"
+                href="/use-cases/transactional/overview"
                 description="Password resets, receipts, and security alerts."
                 icon={Receipt}
               />
               <BuildingBlock
                 title="Product notifications"
-                href="/use-cases/product-notifications"
+                href="/use-cases/product-notifications/overview"
                 description="Comments, mentions, digests, and usage alerts."
                 icon={BellDot}
               />
               <BuildingBlock
                 title="Lifecycle messaging"
-                href="/use-cases/lifecycle"
+                href="/use-cases/lifecycle/overview"
                 description="Onboarding, trial conversion, and win-back journeys."
                 icon={Route}
               />
               <BuildingBlock
                 title="Promotional messaging"
-                href="/use-cases/promotional"
+                href="/use-cases/promotional/overview"
                 description="Launches, newsletters, and announcements."
                 icon={Megaphone}
               />
               <BuildingBlock
                 title="In-product messaging"
-                href="/use-cases/in-product"
+                href="/use-cases/in-product/overview"
                 description="Banners, modals, paywalls, and onboarding steps."
                 icon={PanelTop}
               />
               <BuildingBlock
                 title="Agentic messaging"
-                href="/use-cases/agentic"
+                href="/use-cases/agentic/overview"
                 description="Agent steps that personalize, and agents that build."
                 icon={Bot}
               />
@@ -187,13 +187,13 @@ export default function Home() {
               />
               <BuildingBlock
                 title="Growth and product"
-                href="/use-cases/lifecycle"
+                href="/use-cases/lifecycle/overview"
                 description="Journeys, experiments, and goals."
                 icon={TrendingUp}
               />
               <BuildingBlock
                 title="Marketing operations"
-                href="/use-cases/promotional"
+                href="/use-cases/promotional/overview"
                 description="Audiences, broadcasts, and templates."
                 icon={Mail}
               />
@@ -202,7 +202,7 @@ export default function Home() {
           <Section.Container>
             <Section.Header
               title="Learn core concepts"
-              href="/concepts/overview"
+              href="/getting-started/key-concepts"
             />
             <Section.Content
               className="md-one-column"
@@ -225,7 +225,7 @@ export default function Home() {
               <ConceptCard
                 title="Who can I send messages to?"
                 description="Learn how Knock models users, accounts, and other entities, and groups them into audiences."
-                href="/managing-recipients/overview"
+                href="/recipients/managing-recipients"
                 image="/images/overviews/home/receivers.png"
               />
               <ConceptCard
@@ -247,13 +247,13 @@ export default function Home() {
             >
               <BuildingBlock
                 title="Design a workflow"
-                href="/designing-workflows/overview"
+                href="/workflows/designing-workflows"
                 description="Orchestrate a cross-channel message."
                 icon={Layers}
               />
               <BuildingBlock
                 title="Add users to Knock"
-                href="/managing-recipients/identifying-recipients"
+                href="/recipients/identifying-recipients"
                 description="Identify the recipients of your messages."
                 icon={UsersRound}
               />
@@ -277,19 +277,19 @@ export default function Home() {
               />
               <BuildingBlock
                 title="Power cross-channel alerts"
-                href="/tutorials/alerting"
+                href="/use-cases/product-notifications/alerting"
                 description="Create alerting-style workflows in Knock."
                 icon={BellRing}
               />
               <BuildingBlock
                 title="Plan your Knock implementation"
-                href="/tutorials/implementation-guide"
+                href="/getting-started/implementation-guide"
                 description="Migrate your messaging system into Knock."
                 icon={Sprout}
               />
               <BuildingBlock
                 title="Model your data in Knock"
-                href="/tutorials/modeling-users-objects-and-tenants"
+                href="/getting-started/modeling-users-objects-and-tenants"
                 description="Map your application's data model into Knock."
                 icon={DatabaseZap}
               />
@@ -342,7 +342,7 @@ export default function Home() {
                 icon={Infinity}
                 title="CI/CD"
                 description="Add Knock to your deployment pipeline with our CLI."
-                href="/tutorials/integrating-into-cicd"
+                href="/version-control/integrating-into-cicd"
               />
             </Section.Content>
           </Section.Container>

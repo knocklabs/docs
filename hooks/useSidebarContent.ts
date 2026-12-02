@@ -16,8 +16,7 @@ export function useSidebarContent(): {
 } {
   const { asPath } = useRouter();
 
-  // Tutorials are recipes in the Use cases tab, so both paths share its sidebar.
-  if (asPath.startsWith("/use-cases") || asPath.startsWith("/tutorials")) {
+  if (asPath.startsWith("/use-cases")) {
     return { content: USE_CASES_SIDEBAR, parentSection: USE_CASES_SECTION };
   }
 

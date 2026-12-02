@@ -55,6 +55,18 @@ const highlightingStyles = {
   background: "transparent",
 };
 
+// Overview pages for each Platform pillar, lifted to the top of search results.
+const PILLAR_OVERVIEW_PATHS = new Set([
+  "getting-started/key-concepts",
+  "workflows/overview",
+  "broadcasts/overview",
+  "guides/overview",
+  "recipients/overview",
+  "messages/overview",
+  "preferences/overview",
+  "template-editor/overview",
+]);
+
 // These are the number of hits we want to show for each section
 const NUM_DOCS_HITS = 12;
 const NUM_ENDPOINT_HITS = 5;
@@ -453,15 +465,18 @@ const Autocomplete = () => {
                       return 0;
                     });
 
-                    // Quick hack to lift items in the "Concepts" section to the top of results
+                    // Lift the overview page of each Platform pillar (for
+                    // example "workflows/overview") to the top of results, so
+                    // a search for a feature starts with how it works.
+                    const isPillarOverview = (hit: { path?: unknown }) =>
+                      typeof hit.path === "string" &&
+                      PILLAR_OVERVIEW_PATHS.has(hit.path);
                     docsHits.sort((a, b) => {
-                      const aIsConcepts =
-                        a.section && a.section.toLowerCase() === "concepts";
-                      const bIsConcepts =
-                        b.section && b.section.toLowerCase() === "concepts";
+                      const aIsOverview = isPillarOverview(a);
+                      const bIsOverview = isPillarOverview(b);
 
-                      if (aIsConcepts && !bIsConcepts) return -1;
-                      if (!aIsConcepts && bIsConcepts) return 1;
+                      if (aIsOverview && !bIsOverview) return -1;
+                      if (!aIsOverview && bIsOverview) return 1;
 
                       return 0;
                     });

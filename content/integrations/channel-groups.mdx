@@ -9,8 +9,8 @@ layout: integrations
 A channel group combines channels of the same type into a single destination for a channel step. The group's channel rules decide which of its channels send the message on each run, so one step can send to several providers. Use a channel group to:
 
 - **Send through several providers at once.** A push group holding APNs and FCM sends to iOS and Android devices from one push step.
-- **Route by recipient.** Send through a different SMS provider based on a recipient's country, or a different email channel for a given [tenant](/multi-tenancy/overview).
-- **Split traffic by percentage.** Warm a sending domain or move a share of recipients to a new provider. See the [sender domain migration tutorial](/tutorials/sender-domain-migration) for an example.
+- **Route by recipient.** Send through a different SMS provider based on a recipient's country, or a different email channel for a given [tenant](/recipients/tenants/overview).
+- **Split traffic by percentage.** Warm a sending domain or move a share of recipients to a new provider. See the [sender domain migration tutorial](/use-cases/migrations/sender-domain) for an example.
 - **Easily switch providers.** A group is a useful channel abstraction; switching later only means updating the group without having to change each workflow.
 
 <Callout
@@ -79,7 +79,7 @@ Start by specifying a rule type. This controls how many of its rules can send:
 
 ### Channel conditions
 
-Each rule describes a condition when a channel sends. Rule order only matters with **First match only**, where Knock stops at the first rule that matches. With **Every match**, Knock checks every rule regardless of order. A condition compares a property of the run, such as a recipient, actor, or tenant property or an [environment variable](/concepts/variables), using the same operators as other [conditions](/concepts/conditions).
+Each rule describes a condition when a channel sends. Rule order only matters with **First match only**, where Knock stops at the first rule that matches. With **Every match**, Knock checks every rule regardless of order. A condition compares a property of the run, such as a recipient, actor, or tenant property or an [environment variable](/template-editor/shared-variables), using the same operators as other [conditions](/workflows/conditions).
 
 A random distribution condition routes a percentage of recipients to the channel instead. See [random cohorts](#random-cohorts) for how Knock assigns recipients.
 
@@ -90,7 +90,7 @@ Keep these limits in mind when you write rules:
 
 ## Use a channel group in a workflow or broadcast
 
-Select the group as the channel in a [channel step](/designing-workflows/channel-step) of a workflow or broadcast. The group's **Visibility** setting controls whether it appears in the workflow builder, the broadcast builder, or both.
+Select the group as the channel in a [channel step](/workflows/channel-step) of a workflow or broadcast. The group's **Visibility** setting controls whether it appears in the workflow builder, the broadcast builder, or both.
 
 <Image
   src="/images/integrations/channel-groups/channel-step-send-from-group.webp"
@@ -103,7 +103,7 @@ The group's page lists the workflows and unsent broadcasts that use it, across e
 
 ## Random cohorts
 
-Random cohorts route recipients by percentage rather than by evaluating a property of the workflow run. Instead of making decisions based on who the recipient is, Knock assigns each recipient to a cohort and routes a percentage of them to a given channel. Splitting traffic this way enables you to shift volume to a new provider gradually rather than all at once. See our [sender domain migration tutorial](/tutorials/sender-domain-migration) for guidance on how to use cohort routing to warm a new email sending domain.
+Random cohorts route recipients by percentage rather than by evaluating a property of the workflow run. Instead of making decisions based on who the recipient is, Knock assigns each recipient to a cohort and routes a percentage of them to a given channel. Splitting traffic this way enables you to shift volume to a new provider gradually rather than all at once. See our [sender domain migration tutorial](/use-cases/migrations/sender-domain) for guidance on how to use cohort routing to warm a new email sending domain.
 
 Knock hashes the recipient ID against the channel group to assign the cohort, so a given recipient consistently routes to the same channel across workflow runs.
 
@@ -127,10 +127,10 @@ Set each percentage to the running total of the shares ahead of it. Channel B re
 
 Delete a group from its page or from the options menu on its row in <a href="https://dashboard.knock.app/~/settings/integrations/channels" target="_blank">**Channels and sources**</a>. Knock blocks the delete while any workflow or unsent broadcast uses the group:
 
-- In a workflow that isn't archived, including one whose [status](/concepts/workflows#workflow-status) is `Inactive`.
-- In a [broadcast](/concepts/broadcasts) that hasn't been sent yet, such as a draft or a scheduled broadcast.
+- In a workflow that isn't archived, including one whose [status](/workflows/overview#workflow-status) is `Inactive`.
+- In a [broadcast](/broadcasts/overview) that hasn't been sent yet, such as a draft or a scheduled broadcast.
 
-While the group is in use, the delete fails. The [Management API](/mapi-reference/channel_groups/delete) returns an error: `"Channel group is referenced by active resources and cannot be archived."` Knock checks both a workflow's saved changes and its published version, so remove the group from each step that targets it and commit or publish that change before you delete the group. Sent broadcasts and [archived workflows](/concepts/workflows#archiving-workflows) don't block a delete.
+While the group is in use, the delete fails. The [Management API](/mapi-reference/channel_groups/delete) returns an error: `"Channel group is referenced by active resources and cannot be archived."` Knock checks both a workflow's saved changes and its published version, so remove the group from each step that targets it and commit or publish that change before you delete the group. Sent broadcasts and [archived workflows](/workflows/overview#archiving-workflows) don't block a delete.
 
 Channel groups are account-wide, so a delete removes the group from every environment at once. If you've enabled [environments](/version-control/environments), Knock checks workflows and broadcasts in every environment and branch.
 

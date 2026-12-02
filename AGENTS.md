@@ -59,15 +59,27 @@ yarn dev
 
 Documentation content lives in `/content` and is organized into:
 
-- `concepts/` - Core Knock concepts (workflows, channels, users, etc.)
-- `getting-started/` - Quick start and onboarding
-- `designing-workflows/` - Workflow design and template editing
+The Platform tab is organized by product pillar. Each directory below maps to one section of `data/sidebars/platformSidebar.ts`:
+
+- `getting-started/` - What is Knock, key concepts, choosing how to send, quick starts, and implementation planning
+- `workflows/` - Workflow design, triggering, schedules, function and data steps, conditions, testing, and debugging
+- `broadcasts/` - Targeting, building, sending, and measuring broadcasts
+- `guides/` - Guides and message types (rendering guides in an app lives in `in-app-ui/guides/`)
+- `recipients/` - Users, objects, tenants, audiences, subscriptions, and recipient management
+- `template-editor/` - Templates, partials, branding, translations, and variables
+- `preferences/` - User preference management and commercial unsubscribe
+- `messages/` - Message delivery, statuses, and tracking
+- `analytics/` - Analytics and goals
+- `ai/` - The Knock agent, MCP server, skills, and plugins
+- `version-control/` - Commits, branches, environments, and CI/CD
+- `manage-your-account/` - Account administration
+
+Other tabs have their own directories and sidebars:
+
+- `use-cases/` - The Use cases tab. Each use case is a directory with an `overview.mdx` hub and its step-by-step recipes (`data/sidebars/useCasesSidebar.ts`)
 - `in-app-ui/` - In-app notification UI components and SDKs
 - `integrations/` - Channel integrations (email, push, chat, SMS)
 - `developer-tools/` - CLI, API, SDKs, and developer resources
-- `tutorials/` - Step-by-step implementation tutorials
-- `preferences/` - User preference management
-- `send-notifications/` - Triggering and debugging workflows
 
 ## Frontmatter
 
@@ -264,7 +276,7 @@ Trigger the workflow from the [workflows API](/api-reference/workflows/trigger).
 ```
 
 - Never link to a page in this repo through `https://docs.knock.app/…`.
-- No file extensions. Link to `/concepts/workflows`, not `/concepts/workflows.mdx`.
+- No file extensions. Link to `/workflows/overview`, not `/workflows/overview.mdx`.
 - No trailing slash.
 - Anchors append the target heading's id: `/preferences/overview#channels-vs-channel-types`.
 
@@ -288,7 +300,7 @@ When a step sends the reader to a dashboard page, link the bolded path itself, s
 
 Do this in each procedure that names the page, not only the first. Take the URL from an existing link in `/content` (search for `dashboard.knock.app/~/`). If no page links that route yet and you can't confirm it, leave the path unlinked and list it in the PR description. Don't guess a route.
 
-Link a Knock concept the first time a page mentions it in prose. Point the link at the section that answers the reader's question when there is one, such as `[static audiences](/concepts/audiences#static-audiences)`. One link per concept per page is enough.
+Link a Knock concept the first time a page mentions it in prose. Point the link at the section that answers the reader's question when there is one, such as `[static audiences](/recipients/audiences#static-audiences)`. One link per concept per page is enough.
 
 Links inside tables get their color and underline from `styles/global.css`, like any other link. Don't add an inline `style` to a link, and remove one when you edit its line.
 
@@ -296,7 +308,7 @@ Don't put inline code in link text. The MDX `code` component sets its own color,
 
 Check the links in every file you edit, not just the ones you added or changed. Fix what's wrong.
 
-- Internal links: the path resolves against `/content`, and any anchor matches a heading id on the target page. A path that works only through a redirect in `next.config.js`, such as `/concepts/tenants` or `/concepts/environments`, is wrong. Point it at the redirect's destination.
+- Internal links: the path resolves against `/content`, and any anchor matches a heading id on the target page. A path that works only through a redirect in `next.config.js`, such as `/concepts/tenants` or `/designing-workflows/overview`, is wrong. Point it at the redirect's destination.
 - External links: `target="_blank"` and `rel="noopener"` are both present, except dashboard links, which skip `rel`. Replace `rel="noopener noreferrer"` with `rel="noopener"`.
 
 ## Images
@@ -327,7 +339,7 @@ Don't add screenshots of third-party UIs, such as a CDP's or a warehouse's conso
 - A JSX string prop can't contain a double quote. When a title quotes a UI label, pass a template literal: `` title={`Set "When null" per column`} ``.
 - `community_sourced` fills in its own title and text. Pass it alone: `<Callout type="community_sourced" />`.
 - Use the `emoji` prop only when no `type` fits the content. Without a `type`, the callout falls back to the gray `default` background unless you also pass `bgColor`.
-- Pass `text` as a fragment when it contains links or code: `text={<>… <a href="/concepts/workflows">workflows</a> …</>}`.
+- Pass `text` as a fragment when it contains links or code: `text={<>… <a href="/workflows/overview">workflows</a> …</>}`.
 - `style` replaces the component's own width style, so passing it cancels `maxWidth` and `isCentered`'s 90% cap.
 - Plan-gating callouts use `title="Enterprise plan feature."` and a `text` that names the feature and links "Enterprise plan" to `https://knock.app/pricing`.
 
@@ -489,9 +501,9 @@ Reviewers keep catching the same issues. Check these in every file you changed:
 - Each fact appears once per page. When you changed a fact, every other page that states it, FAQs included, matches.
 - No TODO comments are left in MDX.
 
-# Tutorial writing guidelines for /content/tutorials/\*
+# Recipe writing guidelines for /content/use-cases/\*
 
-The following guidelines apply specifically to content in the `/content/tutorials/` directory:
+The following guidelines apply specifically to the step-by-step recipes in the `/content/use-cases/` directory:
 
 ## Always link to Knock docs when possible
 
