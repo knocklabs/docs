@@ -1,9 +1,10 @@
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { Box, Stack } from "@telegraph/layout";
 import { Text } from "@telegraph/typography";
 import { Check, ChevronDown } from "lucide-react";
+import { useDismiss } from "@/hooks/useDismiss";
 import {
   NAV_TABS,
   NavTab,
@@ -21,6 +22,9 @@ export const SectionSwitcher = ({
   const { asPath } = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const listId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setIsOpen(false), []);
+  useDismiss(rootRef, isOpen, close);
 
   const activeValue = selectedTab(asPath);
   const activeTab = NAV_TABS.find((tab) => tab.value === activeValue);
@@ -89,7 +93,7 @@ export const SectionSwitcher = ({
   };
 
   return (
-    <Box mb="4" className="section-switcher">
+    <Box mb="4" tgphRef={rootRef} className="section-switcher">
       <button
         type="button"
         className="section-switcher-trigger"

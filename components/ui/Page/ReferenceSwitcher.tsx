@@ -1,8 +1,9 @@
-import { useId, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import { Box, Stack } from "@telegraph/layout";
 import { Text } from "@telegraph/typography";
 import { Check, ChevronDown } from "lucide-react";
+import { useDismiss } from "@/hooks/useDismiss";
 import {
   REFERENCE_LINKS,
   selectedReferenceLink,
@@ -15,10 +16,17 @@ export const ReferenceSwitcher = () => {
   const { asPath } = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const listId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setIsOpen(false), []);
+  useDismiss(rootRef, isOpen, close);
   const active = selectedReferenceLink(asPath) ?? REFERENCE_LINKS[0];
 
   return (
-    <Box mb="4" className="section-switcher reference-switcher md-hidden">
+    <Box
+      mb="4"
+      tgphRef={rootRef}
+      className="section-switcher reference-switcher md-hidden"
+    >
       <button
         type="button"
         className="section-switcher-trigger"
