@@ -7,6 +7,7 @@ import { Stack } from "@telegraph/layout";
 import Link from "next/link";
 import { Sidebar } from "./Sidebar";
 import { Menu, X } from "lucide-react";
+import { SectionSwitcher } from "./SectionSwitcher";
 
 interface MobileSidebarContextType {
   isOpen: boolean;
@@ -104,6 +105,7 @@ export const MobileSidebar = ({ children }: { children: React.ReactNode }) => {
             <MobileSidebarContext.Provider
               value={{ isOpen, closeSidebar: handleSidebarOpen }}
             >
+              <SectionSwitcher onNavigate={() => setIsOpen(false)} />
               {children}
             </MobileSidebarContext.Provider>
           </Sidebar.ScrollContainer>

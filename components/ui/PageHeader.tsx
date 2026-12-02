@@ -8,43 +8,16 @@ import Autocomplete from "@/components/ui/Autocomplete";
 import AskAiButton from "@/components/ui/AskAiButton";
 import { KnockWordmark } from "@/components/ui/KnockWordmark";
 import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
+import {
+  NAV_TABS,
+  REFERENCE_LINKS,
+  selectedTab,
+} from "@/components/ui/navTabs";
 
 type PageHeaderProps = {
   mobileSidebar?: React.ReactNode;
   skipHighlight?: boolean;
 };
-
-const TAB_ROUTES: Array<{ prefix: string; tab: string }> = [
-  { prefix: "/in-app-ui", tab: "in-app-ui" },
-  { prefix: "/developer-tools", tab: "developer-tools" },
-  { prefix: "/api-reference", tab: "reference" },
-  { prefix: "/mapi-reference", tab: "reference" },
-  { prefix: "/cli", tab: "reference" },
-  { prefix: "/use-cases", tab: "use-cases" },
-  { prefix: "/integrations", tab: "integrations" },
-];
-
-// The Reference tab groups the three generated references. When it's active, a
-// second row links between them.
-const REFERENCE_LINKS: Array<{ prefix: string; href: string; label: string }> =
-  [
-    {
-      prefix: "/api-reference",
-      href: "/api-reference/overview",
-      label: "API reference",
-    },
-    {
-      prefix: "/mapi-reference",
-      href: "/mapi-reference/overview",
-      label: "Management API",
-    },
-    { prefix: "/cli", href: "/cli/overview", label: "CLI" },
-  ];
-
-function selectedTab(pathname: string): string {
-  const match = TAB_ROUTES.find((route) => pathname.startsWith(route.prefix));
-  return match?.tab ?? "platform";
-}
 
 const PageHeader = ({ skipHighlight, mobileSidebar }: PageHeaderProps) => {
   const { asPath } = useRouter();
@@ -152,42 +125,34 @@ const PageHeader = ({ skipHighlight, mobileSidebar }: PageHeaderProps) => {
           style={{ overflowX: "auto" }}
         >
           <Tabs.List mb="0" px="4">
-            <Tabs.Tab
-              value="platform"
-              as={Link}
-              href="/getting-started/what-is-knock"
-            >
-              Product
-            </Tabs.Tab>
-            <Tabs.Tab value="use-cases" as={Link} href="/use-cases/overview">
-              Use cases
-            </Tabs.Tab>
-            <Tabs.Tab
-              value="integrations"
-              as={Link}
-              href="/integrations/overview"
-            >
-              Integrations
-            </Tabs.Tab>
-            <Tabs.Tab value="in-app-ui" as={Link} href="/in-app-ui/overview">
-              In-app UI
-            </Tabs.Tab>
-            <Tabs.Tab
-              value="developer-tools"
-              as={Link}
-              href="/developer-tools/overview"
-            >
-              Developers
-            </Tabs.Tab>
-            <Tabs.Tab value="reference" as="a" href="/api-reference/overview">
-              Reference
-            </Tabs.Tab>
+            {NAV_TABS.map((tab) =>
+              tab.fullPageLoad ? (
+                <Tabs.Tab
+                  key={tab.value}
+                  value={tab.value}
+                  as="a"
+                  href={tab.href}
+                >
+                  {tab.label}
+                </Tabs.Tab>
+              ) : (
+                <Tabs.Tab
+                  key={tab.value}
+                  value={tab.value}
+                  as={Link}
+                  href={tab.href}
+                >
+                  {tab.label}
+                </Tabs.Tab>
+              ),
+            )}
           </Tabs.List>
         </Tabs>
         {!skipHighlight && selectedTab(asPath) === "reference" && (
           <Stack
             as="nav"
             aria-label="Reference"
+            className="reference-subnav"
             direction="row"
             gap="4"
             px="6"
