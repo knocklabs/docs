@@ -5,14 +5,13 @@ tags: ["regional accounts", "sync", "data residency"]
 section: Tutorials
 ---
 
-{/* TODO: As of Tues 11/24, it sounds like data residency will be generally available for all plans, but grouping multiple accounts under a single plan/unified billing will be enterprise only. I'm leaving the callout below as is for now, but this will need to be confirmed prior to shipping the docs and, if needed, updated. */}
-
 <Callout
   type="enterprise"
   title="Enterprise plan feature."
   text={
     <>
-      Data residency is available on the{" "}
+      Grouping multiple Knock accounts under a single plan for unified billing
+      is available only on our{" "}
       <a href="https://knock.app/pricing" target="_blank" rel="noopener">
         Enterprise plan
       </a>
@@ -21,9 +20,7 @@ section: Tutorials
   }
 />
 
-{/* TODO: Once the data residency docs page ships, link "data residency" below to it as the place to learn more about how to set up a regional account. */}
-
-Knock supports data residency, so you can keep your customer and notification data in a specific region. Each Knock account is hosted in a single region, which you choose when you create the account.
+Knock supports [data residency](/manage-your-account/data-residency), so you can keep your customer and notification data in a specific region. Each Knock account is hosted in a single region, which you choose when you create the account.
 
 If you serve customers in more than one region and need each region's data to stay in that region, you run a separate Knock account in each one. We call these regional accounts. Regional accounts are independent, and Knock doesn't share data or configuration between them. These tutorials cover how to keep your notifications consistent across your regional accounts.
 
@@ -36,22 +33,9 @@ Start with this overview to plan your accounts and understand what the sync mana
 
 ## How regional accounts work
 
-<Callout
-  type="roadmap"
-  title="APAC data residency is coming soon."
-  text={
-    <>
-      Knock supports data residency in the US and EU. We expect to support APAC
-      data residency by the end of 2026. If you're interested,{" "}
-      <a href="mailto:support@knock.app">contact us</a> and we'll notify you
-      when it's available.
-    </>
-  }
-/>
-
 With data residency, Knock stores and processes your customer and notification data in the region where your account is hosted. An account's region is set when the account is created, and an account can't be moved to a different region later.
 
-Each regional account has its own environments, channels, API keys, members, and data. Each region also has its own dashboard and API hostnames, so your application and client-side SDKs connect to the hostnames for the region they send data to.
+Each regional account has its own environments, channels, API keys, members, and data. Each region also has its own [hosts](/manage-your-account/data-residency#hosts-by-region) for the dashboard, API, and other services, so your application, SDKs, and the Knock CLI connect to the hosts for each account's region.
 
 These tutorials use four terms to describe how the accounts work together:
 
@@ -60,7 +44,7 @@ These tutorials use four terms to describe how the accounts work together:
 - **Shared resources.** Resources, such as workflows and templates, that your team creates once in the main account and syncs to each regional account.
 - **Per-account resources.** Resources and settings that contain region-specific credentials or values, so you configure them separately in each account.
 
-The sync moves notification configuration between accounts. It never moves end-user data. Recipients, messages, preferences, and logs stay in the account—and therefore the region—where they were created.
+The sync moves notification configuration between accounts. It never moves end-user data. Recipients, messages, preferences, and logs stay in the account where they were created, so they remain in that account's region.
 
 {/* TODO: Should we consider adding a diagram here? */}
 
@@ -91,18 +75,16 @@ The sync relies on consistent environments and resource keys across accounts. Ma
 
 If you follow the pattern in these tutorials, these resources are created once in your main account and synced to every region:
 
-| Resource                                                                          | Sync trigger       | What you manage in each account                                                                                              |
-| --------------------------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| [Workflows](/concepts/workflows)                                                  | Promote to staging | No additional setup                                                                                                          |
-| [Email layouts](/integrations/email/layouts)                                      | Promote to staging | No additional setup                                                                                                          |
-| [Partials](/template-editor/partials/overview)                                    | Promote to staging | No additional setup                                                                                                          |
-| [Translations](/template-editor/translations)                                     | Promote to staging | Set the account's default locale                                                                                             |
-| [Guides](/concepts/guides)                                                        | Promote to staging | Set each guide's [active status and priority order](/tutorials/multiple-regions/syncing-accounts#guides)                     |
-| [Audiences](/concepts/audiences)                                                  | Promote to staging | Add static audience members. Dynamic audiences compute their members from the users in that account.                         |
-| [Reusable requests](/designing-workflows/fetch-function#reusable-fetch-functions) | Promote to staging | No additional setup                                                                                                          |
-| [Message types](/in-app-ui/message-types/overview)                                | Commit             | No additional setup. Message types can't be promoted, so a committed change reaches every environment, including production. |
-
-Archives don't follow either trigger. Archiving a shared resource in the main account takes effect in all of that account's environments right away, but the archive isn't synced. Archive the resource in each regional account after the sync alerts your team.
+| Resource                                                                          | Sync trigger       | What you manage in each account                                                                                                    |
+| --------------------------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [Workflows](/concepts/workflows)                                                  | Promote to staging | No additional setup                                                                                                                |
+| [Email layouts](/integrations/email/layouts)                                      | Promote to staging | No additional setup                                                                                                                |
+| [Partials](/template-editor/partials/overview)                                    | Promote to staging | No additional setup                                                                                                                |
+| [Translations](/template-editor/translations)                                     | Promote to staging | Set the account's default locale                                                                                                   |
+| [Guides](/concepts/guides)                                                        | Promote to staging | Set each guide's [active status](/tutorials/multiple-regions/syncing-accounts#guides). The sync copies guide order and throttling. |
+| [Audiences](/concepts/audiences)                                                  | Promote to staging | Add static audience members. Dynamic audiences compute their members from the users in that account.                               |
+| [Reusable requests](/designing-workflows/fetch-function#reusable-fetch-functions) | Promote to staging | No additional setup                                                                                                                |
+| [Message types](/in-app-ui/message-types/overview)                                | Commit             | No additional setup. Message types can't be promoted, so a committed change reaches every environment, including production.       |
 
 ### Resources set up in each account
 
@@ -130,8 +112,8 @@ Also configure these settings in each account:
 
 Each regional account has its own members, roles, and authentication settings. Plan who needs access to which accounts, and what they can do in each.
 
-- **Signing in.** Each region has its own dashboard and sign-in, and the account switcher only shows accounts in the region you're signed in to. Anyone who works in more than one region signs in to each one separately.
-- **SSO and SCIM.** [SAML SSO](/manage-your-account/saml-sso) and [directory sync](/manage-your-account/directory-sync) are configured per account. {/* TODO: Confirm how multiple accounts on one email domain work with SSO and SCIM. */}
+- **Signing in.** Each region has its own dashboard, so anyone who works in more than one region signs in to each region's dashboard separately. When you sign in to the Knock CLI or the Knock MCP server, use the region menu on the sign-in page to switch between accounts. See [accounts in more than one region](/manage-your-account/data-residency#accounts-in-more-than-one-region).
+- **SSO and SCIM.** [SAML SSO](/manage-your-account/saml-sso) and [directory sync](/manage-your-account/directory-sync) are configured per account, and each region has its own setup. Accounts in different regions can each use SSO and directory sync, including on the same email domain.
 - **Roles.** Use [custom permission groups](/manage-your-account/roles-and-permissions#custom-permission-groups) to limit who can edit content in each region. Shared resources in a regional account are overwritten by the next sync, so most of your team only needs to view them there.
 - **Customer data obfuscation.** [Customer data obfuscation](/manage-your-account/roles-and-permissions#customer-data-obfuscation) can differ per account. For example, your US team might have full access in the US account and see obfuscated data in the EU account.
 

@@ -5,9 +5,7 @@ tags: ["regional accounts", "sync", "data residency"]
 section: Tutorials
 ---
 
-{/* TODO: Once the data residency docs page ships, link "data residency" below to it as the place to learn more about how to set up a regional account. */}
-
-When you use data residency with a Knock account in each region, a sync keeps their notification content consistent. This tutorial walks through building that sync for the [recommended model](/tutorials/multiple-regions/overview#how-changes-reach-each-region), where approved changes in your main account flow to every regional account, and production follows the main account.
+When you use [data residency](/manage-your-account/data-residency) with a Knock account in each region, a sync keeps their notification content consistent. This tutorial walks through building that sync for the [recommended model](/tutorials/multiple-regions/overview#how-changes-reach-each-region), where approved changes in your main account flow to every regional account, and production follows the main account.
 
 This tutorial is for engineers who will build and operate the sync. By the end, you'll understand how to detect approved changes, apply them to each regional account, promote them to production, and recover when a run fails.
 
@@ -27,14 +25,15 @@ Using promotes as the trigger means regional accounts are updated only when some
 
 ## Before you begin
 
+{/* TODO (blocked on knock-cli#980 and #981): Guide group sync (`groups.json`, `knock guide push --groups-only`) isn't released yet. Once it is, raise the minimum CLI version to that release (bullet point #2) */}
+
 This tutorial assumes you have:
 
 - Completed [planning your account structure](/tutorials/multiple-regions/overview#plan-your-account-structure), including enabling environments in every account. The examples in this tutorial use development, staging, and production.
-- Installed [Knock CLI](/cli/overview/installation) v1.6.3 or later.
+- Installed [Knock CLI](/cli/overview/installation) v1.6.5 or later.
+- Noted each account's [region](/manage-your-account/data-residency). A service token doesn't carry its account's region, so for any account outside the US region, pass `--region` or set `KNOCK_REGION` with each CLI command. See [setting your region](/developer-tools/knock-cli#setting-your-region).
 - Generated a [service token](/developer-tools/service-tokens) for each account.
 - Checked your shared Knock resources in to a `.knock` directory in a repository. See [local development](/tutorials/integrating-into-cicd#local-development) in the CI/CD tutorial for more information.
-
-{/* TODO: Confirm with eng how the CLI targets an EU account. CLI v1.6.2 only has a hidden, dev-only `--api-origin` flag (default https://control.knock.app) and no env var. If EU needs a flag/config, add it to the prerequisites and to every region command. */}
 
 ## Prepare each account
 
@@ -48,27 +47,38 @@ If you don't use one of these features, skip its setup. See [resources with a se
 
 ## Seed each regional account
 
-Before the event-driven sync can keep your accounts aligned, establish a baseline by pushing every existing shared resource from the main account to each regional account's development environment, then promoting those resources to staging.
+The sync only sends changes, so each regional account needs a copy of your existing shared resources first. Pull everything from the main account's staging environment with [`knock pull`](/cli/resources/pull), push it to the regional account's development environment with [`knock push`](/cli/resources/push), and then promote it to staging with [`knock commit promote`](/cli/commit/promote).
 
-Push resources in dependency order: reusable requests, layouts, partials, translations, message types, audiences, guides, and then workflows. Confirm that the same resource keys now exist in the main and regional staging environments before you enable the webhooks.
+```bash title="Seed one regional account"
+knock pull --environment=staging --hide-uncommitted-changes --force \
+  --service-token="$KNOCK_SERVICE_TOKEN_MAIN"
+
+knock push --environment=development --commit -m "Seed from main account" \
+  --service-token="$REGION_TOKEN" --region="$REGION"
+
+knock commit promote --to=staging --force \
+  --service-token="$REGION_TOKEN" --region="$REGION"
+```
+
+You can promote all commits when seeding a new regional account because its development environment does not contain any other changes. However, if your team has already created region-only resources there, use `--only` to promote only the seed commits and keep the region-only changes in development.
+
+If you use guides, [copy guide order and throttling](#order-and-throttling) and [match each guide's status](#active-status) after you seed the account. Pushing a guide does not carry over its order, throttling, or status.
+
+{/* TODO (blocked on knock-cli#980 and #981): Copying guide order and throttling uses the unreleased guide group commands. Matching guide status uses commands available today. Once guide groups are released, confirm whether plain `knock pull` and `knock push` already carry `groups.json` (per Chris on Dec 3), which would make the separate copy step unnecessary during the seed. Also confirm in testing that `knock push` lands message types before the guides that use them. */}
+
+Before proceeding with setting up the webhooks, confirm that the main and regional staging environments contain the same shared resources.
 
 ## Set up webhooks
 
 [Create an outbound webhook](/developer-tools/outbound-webhooks/overview#getting-started) that subscribes to `commits.promoted` in the main account's staging environment, and another in its production environment. Point both at the service that starts your sync. Knock sends the event to the environment a promote went into, so these two webhooks receive every promote to staging and to production.
 
-Each event identifies a promote, but not what changed. The sync uses three of its fields:
+Each event identifies a promote, but not what changed. To process the event, the sync uses three of its fields:
 
 | Field                 | Type   | What it is                                                         | How the sync uses it                                                                                                                             |
 | --------------------- | ------ | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `data.id`             | string | The [promote group ID](/version-control/commits#promote-group-ids) | Looks up what the promote moved                                                                                                                  |
 | `data.to_environment` | string | The environment the promote went into                              | `staging` starts the [staging sync](#sync-approved-changes-to-staging), and `production` starts the [production promote](#promote-to-production) |
 | `data.actor`          | object | The person who promoted, with `name` and `email`                   | Credits them as the author in your repository                                                                                                    |
-
-Merging a branch also sends `commits.promoted`, but into development, so it doesn't reach either webhook. Merged changes sync once they're promoted to staging.
-
-When an event arrives, [verify its signature](/developer-tools/outbound-webhooks/overview#verifying-the-signature), check whether you've already accepted its `data.id`, and record the event in a durable queue before responding with a `200`. Then run the sync in the background. [Retries](/developer-tools/outbound-webhooks/overview#retries) keep the same `data.id`, so use it to skip events you've already handled.
-
-The receiver doesn't need to perform the sync itself. Its responsibilities are to verify the event, map the event fields to your CI system's input, start the appropriate job, and record enough information to deduplicate retries. The [GitHub Actions example](#github-actions-example) uses `repository_dispatch` as that handoff.
 
 ```json title="Example commits.promoted event"
 {
@@ -91,6 +101,14 @@ The receiver doesn't need to perform the sync itself. Its responsibilities are t
 }
 ```
 
+If your team uses [branches](/version-control/branches), merging a branch sends `commits.promoted` to development, so it does not trigger either webhook. The merged changes only sync when they are promoted to staging.
+
+When an event arrives, [verify its signature](/developer-tools/outbound-webhooks/overview#verifying-the-signature), check whether you've already accepted its `data.id`, and record the event in a durable queue before responding with a `200`. Then run the sync in the background. [Retries](/developer-tools/outbound-webhooks/overview#retries) keep the same `data.id`, so use it to skip events you've already handled.
+
+If your receiver sits behind a firewall, allow Knock's [webhook IP addresses](/developer-tools/outbound-webhooks/overview#ip-addresses-for-firewall-whitelisting) for the main account's region.
+
+{/* TODO: Confirm docs#1902 has replaced its EU webhook IP placeholder before merging. */}
+
 Depending on the features you use, you may want to subscribe to additional events:
 
 | If you use    | Subscribe to                    | In the main account's                               | See                             |
@@ -101,13 +119,13 @@ Depending on the features you use, you may want to subscribe to additional event
 
 ## Sync approved changes to staging
 
-Each promote to the main account's staging environment starts a run. The event doesn't say what changed, so a run starts by looking that up. The steps below walk through each part of a run. The [GitHub Actions examples](#github-actions-example) show how these parts fit together.
+Each promote to the main account's staging environment starts a run. The event doesn't say what changed, so a run starts by looking that up. The steps below walk through each part of a run, and the [GitHub Actions examples](#github-actions-example) show how these parts fit together.
 
 <Steps titleSize="h3">
   <Step title="List what was promoted">
     List the promote's commits with [`knock commit list`](/cli/commit/list), and follow pagination until you've read every page. Pass `--environment=staging`, since a promote's commits live in the environment they were promoted into. Before continuing, confirm that the number of commits you found matches the webhook event's `data.commit_count`.
 
-    {/* TODO: The commit_count check depends on KNO-16933 shipping so the event count matches the commits returned by the list endpoint. */}
+    {/* TODO (blocked on KNO-16933 / control#13283): The commit_count check depends on that PR shipping, so the event's count matches the commits the list endpoint returns. If this check stays, add `data.commit_count` to the webhook fields table in "Set up webhooks" (number, "The number of commits the promote created", "Confirms the sync found every commit before pushing") and change "three of its fields" to "four". If the PR doesn't ship before publish, remove this check and the matching troubleshooting row instead. */}
 
     Each commit's `resource` names what changed. For translations, build the CLI's ref from `resource.metadata.namespace` and `resource.metadata.locale_code`: `<namespace>.<locale>`, or `<locale>` when there's no namespace. The CLI doesn't support tenant-scoped translations, so skip any translation with `resource.metadata.tenant` and log a warning.
 
@@ -180,16 +198,16 @@ Run this check before each webhook-triggered sync, and consider running it on a 
 
 Design the sync runner to:
 
-- **Run one sync at a time, oldest promote first.** A pull gets a resource's latest committed version in staging, not its version at the time of a specific promote. If two runs overlap, an older run can finish last and leave a region with an older version.
+- **Run one sync at a time, oldest promote first.** Overlapping runs can finish out of order and leave a region with an older version.
 - **Retry a failed push once.** A race inside a single promote resolves itself on retry.
 - **Alert someone when a run fails.** A failed run that nobody looks at means a region falls behind.
 
-{/* TODO: Depends on KNO-16933 shipping and its promoted_at backfill running. Confirm the deployed API behavior before implementing catch-up in the GitHub Actions example. */}
+{/* TODO (blocked on KNO-16933 / control#13283): This section depends on that PR shipping. Today, `--since` filters on when a commit was first made, not when it was promoted, so this catch-up misses promotes of older commits. Once the PR merges and its promoted_at backfill runs, confirm the deployed behavior, then add the catch-up to the GitHub Actions example. If it hasn't shipped before this tutorial publishes, rewrite this section as manual recovery: webhook retries, delivery logs, and re-running the sync with a promote group ID. */}
 
 <Callout
   type="warning"
   title="A pull can include a newer version."
-  text="The CLI pulls the latest committed version of a resource in staging, not its version at a specific promote. If the same resource is promoted again before a run pulls it, the regional account can receive the newer version. The production sync also matches resources across accounts by type and key, not by version, so a newer regional staging commit for the same resource can reach production. Process promotes in order, avoid overlapping runs, and account for this limitation in production verification and recovery."
+  text="The CLI pulls the latest committed version of a resource in staging, not its version at a specific promote. If the same resource is promoted again before a run pulls it, the regional account can receive the newer version. The production sync also matches resources across accounts by type and key, not by version, so a newer regional staging commit for the same resource can reach production. Process promotes in order, and don't run syncs in parallel."
 />
 
 ## Handle resources with a separate lifecycle
@@ -209,34 +227,52 @@ knock message-type pull "$MESSAGE_TYPE_KEY" --environment=development \
   --hide-uncommitted-changes --force --service-token="$KNOCK_SERVICE_TOKEN_MAIN"
 
 knock message-type push "$MESSAGE_TYPE_KEY" --environment=development --commit \
-  -m "Sync message type $MESSAGE_TYPE_KEY" --service-token="$REGION_TOKEN"
+  -m "Sync message type $MESSAGE_TYPE_KEY" --service-token="$REGION_TOKEN" --region="$REGION"
 ```
 
 ### Guides
 
-Guides sync like any other shared resource, but a guide depends on a few things that don't travel with it. To make guides work the same way in every region:
+Guides sync like any other shared resource, but a guide depends on a few things that don't travel with it:
 
 - **Message types.** A region rejects a guide until the message types it uses exist there. The [message type sync](#message-types) keeps them in place, and the [push step](#sync-approved-changes-to-staging) checks for them before each guide.
-- **Active status.** Pushing a guide doesn't set whether it's active, so by default, a new guide arrives inactive in each region. Use the `guide.updated` event from the main account's production environment to keep each region's status in step.
-- **Priority order.** A guide's place in the priority order is managed only in the dashboard, and new guides are added to the bottom. After a new guide reaches production, set the order in each region to match the main account.
 - **Assets.** Upload images and other [assets](/manage-your-account/managing-assets) to the main account. Synced guides and templates keep their asset URLs, which load in every region, so you don't need to upload them again.
 
-`guide.updated` fires when a guide's content, status, or schedule changes, so compare the guide's `active` value with each region's before changing anything:
+Order, throttling, and active status need their own steps.
+
+#### Order and throttling
+
+Each environment's [guide order](/in-app-ui/guides/order-guides#guide-ordering) and [throttle settings](/in-app-ui/guides/order-guides#guide-throttling) belong to its guide group. Changes to a guide group apply right away and aren't committed or promoted, so copy them to each region yourself: after each staging sync for the staging environment, and after each production promote for the production environment. `knock guide pull --all` saves the settings to a `groups.json` file alongside your guides, and `knock guide push --all --groups-only` applies that file to another account.
+
+```bash title="Copy guide order and throttling to one region"
+knock guide pull --all --environment=staging --hide-uncommitted-changes --force \
+  --service-token="$KNOCK_SERVICE_TOKEN_MAIN"
+
+knock guide push --all --groups-only --environment=staging \
+  --service-token="$REGION_TOKEN" --region="$REGION"
+```
+
+If the file lists a guide the region doesn't have yet, the push skips it with a warning and applies the rest of the order.
+
+{/* TODO (blocked on knock-cli#980 and #981): These commands aren't released yet. Once they are, confirm the release, raise the CLI version in "Before you begin", and link the guide group commands in the CLI reference. Per Chris on standup on Dec 3, `knock pull` and `knock push` will also include guide groups automatically. */}
+
+#### Active status
+
+Pushing a guide doesn't set whether it's active, so a new guide arrives inactive in each region. Subscribe to `guide.updated` in the main account's production environment, and compare each guide's `active` value with the region's before changing anything, since the event also fires when a guide's content or schedule changes.
 
 ```bash title="Match a region's guide status to the main account"
 key=$(echo "$EVENT" | jq -r '.data.key')
 active=$(echo "$EVENT" | jq -r '.data.active')
 
 current=$(knock guide get "$key" --environment=production --json \
-  --service-token="$REGION_TOKEN" | jq -r '.active')
+  --service-token="$REGION_TOKEN" --region="$REGION" | jq -r '.active')
 
 if [ "$current" != "$active" ]; then
   knock guide activate "$key" --environment=production --status="$active" --force \
-    --service-token="$REGION_TOKEN"
+    --service-token="$REGION_TOKEN" --region="$REGION"
 fi
 ```
 
-A new guide doesn't reach a region's production environment until the next production promote, so you may also want to run this check for every guide after each [production promote](#promote-to-production).
+A new guide only reaches a region's production environment when it's promoted there, so also run this check for every guide after each [production promote](#promote-to-production).
 
 ### Archives
 
@@ -261,7 +297,7 @@ Before you use it:
 
 - **Add a receiver.** GitHub Actions can't receive Knock webhooks directly, so a small service verifies each event and sends a <a href="https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event" target="_blank" rel="noopener">`repository_dispatch`</a> event to your repository.
 - **Store service tokens.** Add one token per account as a repository secret, such as `KNOCK_SERVICE_TOKEN_MAIN` and `KNOCK_SERVICE_TOKEN_EU`.
-- **Configure the regional API host.** Ensure each regional job targets that account's API hostname.
+- **Set each account's region.** The script passes `--region` with every command. Set `MAIN_REGION` to the main account's region code, and give each matrix entry a `region`, such as `eu`.
 
 | Knock event                      | Dispatch type              | `client_payload` fields                         |
 | -------------------------------- | -------------------------- | ----------------------------------------------- |
@@ -273,7 +309,7 @@ Guide and archive events aren't covered by this example. Send them to your own h
 
 <AccordionGroup>
   <Accordion title="Sync script" anchorSlug="full-sync-script">
-    Pulls and pushes promotes, and promotes regions to production. The workflows below call it. Save it in your repository, for example as `.github/scripts/sync-promote.sh`.
+    Pulls and pushes promotes, promotes regions to production, and copies guide order and throttling. The workflows below call it. Save it in your repository, for example as `.github/scripts/sync-promote.sh`.
 
 ```bash title=".github/scripts/sync-promote.sh"
 #!/usr/bin/env bash
@@ -285,9 +321,16 @@ Guide and archive events aren't covered by this example. Send them to your own h
 #                                                  one region, then promotes them to staging.
 #   sync-promote.sh production <promote_group_id>  Promotes the same shared resources the
 #                                                  main account promoted to production.
+#   sync-promote.sh groups <environment>           Copies the main account's guide order and
+#                                                  throttling to the same environment in one region.
 #
-# Env: KNOCK_SERVICE_TOKEN_MAIN (pull, production), REGION_TOKEN (push, production)
+# Env: KNOCK_SERVICE_TOKEN_MAIN and MAIN_REGION for the main account (MAIN_REGION defaults
+#      to us), and REGION_TOKEN and REGION for the regional account (for example, eu).
 set -euo pipefail
+
+# A service token doesn't carry its account's region, so every command passes one
+main_knock() { knock "$@" --service-token="$KNOCK_SERVICE_TOKEN_MAIN" --region="${MAIN_REGION:-us}"; }
+region_knock() { knock "$@" --service-token="$REGION_TOKEN" --region="$REGION"; }
 
 ORDER="reusable-request layout partial translation message-type audience guide workflow"
 
@@ -314,11 +357,10 @@ cli_for() {
 
 # Prints every commit matching the filters, one JSON object per line, across all pages
 list_commits() {
-  local token="$1" after="" page
+  local account="$1" after="" page
   shift
   while :; do
-    page=$(knock commit list "$@" --limit=100 ${after:+--after="$after"} --json \
-      --service-token="$token")
+    page=$("$account" commit list "$@" --limit=100 ${after:+--after="$after"} --json)
     echo "$page" | jq -c '.entries[]'
     after=$(echo "$page" | jq -r '.page_info.after // empty')
     [ -n "$after" ] || break
@@ -327,7 +369,7 @@ list_commits() {
 
 # Prints the key of each resource in a promote, once
 promoted_keys() {
-  list_commits "$KNOCK_SERVICE_TOKEN_MAIN" --environment="$1" --promote-group-id="$2" \
+  list_commits main_knock --environment="$1" --promote-group-id="$2" \
     | jq -r "$KEY_DEF"' .resource | key' | sort -u
 }
 
@@ -344,8 +386,7 @@ pull() {
     cli=$(cli_for "$type")
     [ -n "$cli" ] || { echo "Unrecognized resource type $type ($ref)" >&2; continue; }
     echo "$cli $ref" >> resources.txt
-    knock "$cli" pull "$ref" --environment=staging --hide-uncommitted-changes --force \
-      --service-token="$KNOCK_SERVICE_TOKEN_MAIN"
+    main_knock "$cli" pull "$ref" --environment=staging --hide-uncommitted-changes --force
   done
 }
 
@@ -353,16 +394,16 @@ push() {
   local commit_message="$1"
   for cli in $ORDER; do
     { grep "^$cli " resources.txt || true; } | while read -r _ ref; do
-      retry knock "$cli" push "$ref" --environment=development --commit \
-        -m "$commit_message" --service-token="$REGION_TOKEN"
+      retry region_knock "$cli" push "$ref" --environment=development --commit \
+        -m "$commit_message"
     done
   done
 
   # Promote only the commits this run created
-  list_commits "$REGION_TOKEN" --environment=development --no-promoted \
+  list_commits region_knock --environment=development --no-promoted \
     | jq -r --arg msg "$commit_message" 'select(.commit_message == $msg) | .id' \
     | while read -r id; do
-        knock commit promote --only="$id" --force --service-token="$REGION_TOKEN"
+        region_knock commit promote --only="$id" --force
       done
 }
 
@@ -370,13 +411,20 @@ production() {
   promoted_keys production "$1" > promoted.txt
 
   # Promote only the region's staging commits for those shared resources
-  list_commits "$REGION_TOKEN" --environment=staging --no-promoted \
+  list_commits region_knock --environment=staging --no-promoted \
     | jq -r --rawfile keys promoted.txt "$KEY_DEF"'
         ($keys | split("\n")) as $k
         | select((.resource | key) as $r | $k | index($r)) | .id' \
     | while read -r id; do
-        knock commit promote --only="$id" --force --service-token="$REGION_TOKEN"
+        region_knock commit promote --only="$id" --force
       done
+}
+
+# Guide order and throttling aren't committed or promoted, so copy them per environment
+groups() {
+  local environment="$1"
+  main_knock guide pull --all --environment="$environment" --hide-uncommitted-changes --force
+  region_knock guide push --all --groups-only --environment="$environment"
 }
 
 "$@"
@@ -407,6 +455,7 @@ permissions:
 
 env:
   PROMOTE_GROUP_ID: ${{ github.event.client_payload.promote_group_id || inputs.promote_group_id }}
+  MAIN_REGION: us # The main account's region code
 
 jobs:
   sync-repo:
@@ -479,9 +528,17 @@ jobs:
       - name: Push to ${{ matrix.region }} and promote to staging
         env:
           REGION_TOKEN: ${{ secrets[matrix.token_secret] }}
+          REGION: ${{ matrix.region }}
         run: |
           .github/scripts/sync-promote.sh push \
             "Sync promote ${PROMOTE_GROUP_ID:0:8} (run $GITHUB_RUN_ID)"
+
+      - name: Copy guide order and throttling to ${{ matrix.region }} staging
+        env:
+          KNOCK_SERVICE_TOKEN_MAIN: ${{ secrets.KNOCK_SERVICE_TOKEN_MAIN }}
+          REGION_TOKEN: ${{ secrets[matrix.token_secret] }}
+          REGION: ${{ matrix.region }}
+        run: .github/scripts/sync-promote.sh groups staging
 ```
 
   </Accordion>
@@ -504,6 +561,7 @@ permissions:
 
 env:
   MESSAGE_TYPE_KEY: ${{ github.event.client_payload.key }}
+  KNOCK_REGION: us # The main account's region code
 
 jobs:
   sync:
@@ -537,7 +595,8 @@ jobs:
           EU_TOKEN: ${{ secrets.KNOCK_SERVICE_TOKEN_EU }}
         run: |
           knock message-type push "$MESSAGE_TYPE_KEY" --environment=development \
-            --commit -m "Sync message type $MESSAGE_TYPE_KEY" --service-token="$EU_TOKEN"
+            --commit -m "Sync message type $MESSAGE_TYPE_KEY" --service-token="$EU_TOKEN" \
+            --region=eu
 ```
 
   </Accordion>
@@ -557,6 +616,7 @@ concurrency:
 
 env:
   PROMOTE_GROUP_ID: ${{ github.event.client_payload.promote_group_id }}
+  MAIN_REGION: us # The main account's region code
 
 jobs:
   promote-to-production:
@@ -581,7 +641,10 @@ jobs:
         env:
           KNOCK_SERVICE_TOKEN_MAIN: ${{ secrets.KNOCK_SERVICE_TOKEN_MAIN }}
           REGION_TOKEN: ${{ secrets[matrix.token_secret] }}
-        run: .github/scripts/sync-promote.sh production "$PROMOTE_GROUP_ID"
+          REGION: ${{ matrix.region }}
+        run: |
+          .github/scripts/sync-promote.sh production "$PROMOTE_GROUP_ID"
+          .github/scripts/sync-promote.sh groups production
 ```
 
   </Accordion>
@@ -617,12 +680,10 @@ Start with the webhook's [delivery logs](/developer-tools/outbound-webhooks/over
 
 ## Known limitations
 
-- **Pulls get the latest committed version.** There's no way to pull a resource as it was at a specific promote. If another promote changes the same resource before a run pulls it, the run gets the newer version.
+- **Pulls get the latest committed version.** A region can receive a newer version of a resource than the promote that started the run.
 - **Archives aren't synced.** Your team archives each region by hand after an alert. See [archives](/tutorials/multiple-regions/syncing-accounts#archives) for a recommended workaround.
-- **Guide priority order can't be synced.** It's managed only in the dashboard.
 - **Pushing doesn't check variables.** A template can reference a variable that doesn't exist in a region.
 - **The CLI doesn't support tenant-scoped translations.**
-- **There's no rollback across accounts.** No single action rolls back production in every account. See [handling reverts](/tutorials/integrating-into-cicd#handling-reverts) in the CI/CD tutorial for single-account options.
 
 ## Frequently asked questions
 
@@ -670,5 +731,17 @@ Start with the webhook's [delivery logs](/developer-tools/outbound-webhooks/over
     Yes. Have your deploy pipeline promote the main account to production, then
     run the same production steps for each region. See [promote to
     production](#promote-to-production).
+  </Accordion>
+  <Accordion
+    title="How do I roll back a change across regions?"
+    anchorSlug="faq-roll-back-change"
+  >
+    [Revert the commit](/version-control/commits#reverting-a-commit) in the main
+    account's development environment, from the dashboard or with [`knock commit
+    revert`](/cli/commit/revert), then promote the revert like any other change.
+    The sync applies it to each region's staging environment, and the next
+    production promote carries it to production in every account. A revert made
+    directly in the main account's production environment isn't promoted, so it
+    doesn't reach the regions.
   </Accordion>
 </AccordionGroup>
