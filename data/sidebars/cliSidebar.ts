@@ -81,6 +81,7 @@ export const CLI_SIDEBAR: SidebarContent[] = [
       { slug: "/validate", title: "Validate broadcast" },
       { slug: "/run", title: "Run broadcast" },
       { slug: "/send", title: "Send broadcast" },
+      { slug: "/cancel", title: "Cancel broadcast" },
       { slug: "/open", title: "Open broadcast" },
       { slug: "/archive", title: "Archive broadcast" },
       { slug: "/unarchive", title: "Unarchive broadcast" },
@@ -105,6 +106,7 @@ export const CLI_SIDEBAR: SidebarContent[] = [
       { slug: "/get", title: "Get commits" },
       { slug: "/all", title: "Commit changes" },
       { slug: "/promote", title: "Promote changes" },
+      { slug: "/revert", title: "Revert commit" },
     ],
   },
 
@@ -185,6 +187,15 @@ export const CLI_SIDEBAR: SidebarContent[] = [
       { slug: "/init", title: "Initialize a new project" },
       { slug: "/pull", title: "Pull all resources" },
       { slug: "/push", title: "Push all resources" },
+    ],
+  },
+
+  {
+    title: "Management API",
+    slug: "/cli/mapi",
+    pages: [
+      { slug: "/", title: "Send a request" },
+      { slug: "/list", title: "List endpoints" },
     ],
   },
 
