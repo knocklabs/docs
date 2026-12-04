@@ -19,11 +19,40 @@ When guides are pulled from Knock, they are stored in directories named by their
 {/* prettier-ignore */}
 <PreTextDiagram description="Local guide files structure">
 {`guides/
+├── groups.json
 └── conference-banner/
     └── guide.json`}
 </PreTextDiagram>
 
-If you're migrating your local guide files into Knock, you can arrange them using the example file structure above and then push them into Knock with a single command using [`knock guide push --all`](/cli/guide/push).
+If you're migrating your local guide files into Knock, you can arrange them using the example file structure above and then [push them into Knock](/cli/guide/push) with a single command using `knock guide push --all`.
+
+### Guide groups file
+
+The `groups.json` file holds the environment's guide groups, which set [guide order](/in-app-ui/guides/order-guides#guide-ordering) and [throttling](/in-app-ui/guides/order-guides#guide-throttling). Each environment has one guide group, with the key `default`, that holds every guide in the environment. `knock guide pull --all` writes the file, and `knock guide push --all` pushes it.
+
+The file is an object keyed by guide group key. Each guide group takes the following fields:
+
+| Field              | Type           | Description                                                                                                                                                                                       |
+| ------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `display_interval` | object or null | How long to wait after one throttled guide is shown before showing the next. `unit` must be `minutes`, `hours`, or `days`, and `value` must be a whole number of 1 or more. `null` means no wait. |
+| `preview_url`      | string or null | The URL that guide previews open, unless a guide sets its own. `null` clears it.                                                                                                                  |
+| `display_sequence` | object         | The order guides are shown in, as two lists of guide keys. Guides in `unthrottled` skip the display interval and come first. Each guide can appear only once.                                     |
+
+A field you leave out keeps its current value in Knock. Each guide key in `display_sequence` must name a guide in the environment you push to.
+
+{/* prettier-ignore */}
+```json title="groups.json"
+{
+  "default": {
+    "display_interval": { "unit": "hours", "value": 4 },
+    "preview_url": "https://example.com",
+    "display_sequence": {
+      "unthrottled": ["conference-banner"],
+      "throttled": ["onboarding-tour", "feature-announcement"]
+    }
+  }
+}
+```
 
 </ContentColumn>
 </Section>
@@ -201,6 +230,86 @@ knock guide get my-guide --environment=production
 </ExampleColumn>
 </Section>
 
+<Section title="knock guide list-groups [flags]" path="/guide/list-groups">
+<ContentColumn>
+
+Display the guide groups in an environment, with each group's display interval and how many guides it holds. Each environment has one guide group, with the key `default`, which sets the order guides are shown in and how long to wait between throttled guides. Learn more about [ordering and throttling guides](/in-app-ui/guides/order-guides).
+
+An environment has no guide group until your account has an in-app guide channel, so the list is empty until then.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    description="The environment to use. When omitted, the account's default environment is used."
+  />
+  <Attribute
+    name="--branch"
+    type="string"
+    description="The branch to use. Defaults to the main branch."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock guide list-groups
+```
+
+```bash title="List guide groups in a different environment"
+knock guide list-groups --environment=production
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock guide get-group <guide_group_key> [flags]" path="/guide/get-group">
+<ContentColumn>
+
+Display a single guide group: its display interval, preview URL, and display sequence. The display sequence lists every guide in the environment that isn't archived, with unthrottled guides first. Each environment has one guide group, with the key `default`.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    description="The environment to use. When omitted, the account's default environment is used."
+  />
+  <Attribute
+    name="--branch"
+    type="string"
+    description="The branch to use. Defaults to the main branch."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock guide get-group default
+```
+
+```bash title="Get a guide group in a different environment"
+knock guide get-group default --environment=production
+```
+
+</ExampleColumn>
+</Section>
+
 <Section title="knock guide pull [flags]" path="/guide/pull">
 <ContentColumn>
 
@@ -230,7 +339,7 @@ See the [Guide file structure](/cli/guide/file-structure) section for details on
     type="boolean"
     description={`Whether to pull all guides from the specified environment into the target directory path set by \`--guides-dir\`. Defaults to false.
 
-When used, all contents in the target directory will be erased and replaced with all guides from the specified environment.`}
+When used, all contents in the target directory will be erased and replaced with all guides from the specified environment. The command also writes the environment's guide groups to \`groups.json\` in the target directory.`}
 />
 
   <Attribute
@@ -283,6 +392,16 @@ Note:
 
 See the [Guide file structure](/cli/guide/file-structure) section for details on how guide files are organized.
 
+With `--all`, the command pushes `groups.json` from the target directory after the guides, if the file exists. Then it writes back the guide groups as Knock stores them. See [guide file structure](/cli/guide/file-structure) for the fields it holds. To push only `groups.json`, pass `--groups-only` with `--all`.
+
+<Callout
+  type="warning"
+  title="Guide group changes take effect immediately."
+  text="Guide groups aren't committed, even when you pass --commit. A push changes guide order and throttling in the target environment right away, including production."
+/>
+
+If you've enabled [environments](/version-control/environments), guide groups aren't promoted with your guides. After you promote guides to production, push `groups.json` there with `--groups-only` to match guide order and throttling.
+
 ### Flags
 
 <Attributes>
@@ -314,7 +433,12 @@ See the [Guide file structure](/cli/guide/file-structure) section for details on
   <Attribute
     name="--all"
     type="boolean"
-    description="Whether to push all guides from the target directory path set by `--guides-dir`. Defaults to false."
+    description="Whether to push all guides from the target directory path set by `--guides-dir`, followed by groups.json if the directory has one. Defaults to false."
+  />
+  <Attribute
+    name="--groups-only"
+    type="boolean"
+    description="Push only groups.json from the target directory, not the guides. Requires --all, and can't be combined with --commit or --allow-empty. If the directory has no groups.json, the command exits with an error."
   />
   <Attribute
     name="--guides-dir"
@@ -343,6 +467,12 @@ knock guide push my-guide \
 
 ```bash title="Pushing all guides from ./guides directory"
 knock guide push --all --guides-dir=./guides
+```
+
+```bash title="Pushing only guide groups to production"
+knock guide push --all --groups-only \
+  --guides-dir=./guides \
+  --environment=production
 ```
 
 </ExampleColumn>
@@ -522,6 +652,158 @@ knock guide generate-types \
 knock guide generate-types \
   --environment=production \
   --output-file=./types/knock-guides.ts
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock guide archive <guide_key> [flags]" path="/guide/archive">
+<ContentColumn>
+
+Archive a guide in every environment. Archiving frees the guide's key, so a new guide can use it. To restore it, [unarchive the guide](/cli/guide/unarchive).
+
+<Callout
+  type="alert"
+  title="Archiving a guide affects every environment."
+  text="The guide is archived in every environment, not only the one you pass with --environment."
+/>
+
+If a local copy of the guide exists in `<knock dir>/guides/<guide_key>`, or in the directory you pass with `--guides-dir`, the command removes that directory so a later push doesn't create the guide again. Any changes in it that you haven't pushed are lost.
+
+If you've enabled [environments](/version-control/environments) and you're working on a [branch](/version-control/branches), [exit the branch](/cli/branch/exit) with `knock branch exit` first. Archiving can't run on a branch, and the command exits with an error.
+
+The command asks you to confirm before it archives. Pass `--force` to skip the prompt. You must pass it when you use `--json` or run the command outside an interactive terminal, such as in CI. Otherwise the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to run the command in. The guide is archived in every environment."
+  />
+  <Attribute
+    name="--guides-dir"
+    type="string"
+    description="The directory to look in for a local copy of the guide. Defaults to the guides directory in your knock dir."
+  />
+  <Attribute
+    name="--force"
+    type="boolean"
+    description="Skips the confirmation prompt. Required when using --json or running outside an interactive terminal. The command still removes a local copy of the guide if it finds one. Defaults to false."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json. The output includes local_dir_removed, the path of the local directory the command removed, when it removed one."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock guide archive my-guide --environment=production
+```
+
+```bash title="Archive without a prompt, such as in CI"
+knock guide archive my-guide \
+  --environment=production \
+  --force
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock guide unarchive <guide_key> [flags]" path="/guide/unarchive">
+<ContentColumn>
+
+Restore an archived guide by its original key. Unarchiving restores the guide in every environment it was archived from. If the key was archived more than once, the command restores the most recent archive.
+
+The guide comes back inactive in every environment. [Activate the guide](/cli/guide/activate) in each environment where it should run.
+
+If a live guide uses the same key, [archive it](/cli/guide/archive) before you unarchive the archived one.
+
+Unarchiving doesn't create a local copy. [Pull the guide](/cli/guide/pull) to get one.
+
+If you've enabled [environments](/version-control/environments) and you're working on a [branch](/version-control/branches), [exit the branch](/cli/branch/exit) with `knock branch exit` first. Unarchiving can't run on a branch, and the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to run the command in. The guide is restored in every environment it was archived from."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock guide unarchive my-guide --environment=production
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock guide discard <guide_key> [flags]" path="/guide/discard">
+<ContentColumn>
+
+Discard the uncommitted changes to a guide, returning it to its last committed version. The command changes only the environment or branch you pass.
+
+<Callout
+  type="alert"
+  title="Discarded changes can't be recovered."
+  text="Discarding changes doesn't touch your local files. Pull the guide afterward to update your local copy, or a later push will apply the discarded changes again."
+/>
+
+The command asks you to confirm before it discards. Pass `--force` to skip the prompt. You must pass it when you use `--json` or run the command outside an interactive terminal, such as in CI. Otherwise the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to discard changes in."
+  />
+  <Attribute
+    name="--branch"
+    type="string"
+    description="The branch to use. Defaults to the main branch."
+  />
+  <Attribute
+    name="--force"
+    type="boolean"
+    description="Skips the confirmation prompt. Required when using --json or running outside an interactive terminal. Defaults to false."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock guide discard my-guide --environment=production
+```
+
+```bash title="Discard changes and update your local copy"
+knock guide discard my-guide --environment=production --force
+knock guide pull my-guide --environment=production
 ```
 
 </ExampleColumn>

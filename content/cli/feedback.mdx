@@ -1,0 +1,67 @@
+---
+title: Feedback command
+description: Command for sending feedback about Knock from your terminal.
+---
+
+<Section title="knock feedback [note] [flags]" path="/feedback">
+<ContentColumn>
+
+Send bugs, friction, and feature requests to the Knock team. Agents can run this command to report issues they run into while completing a task.
+
+Don't include secrets or personally identifiable information (PII) in your feedback.
+
+Pass your feedback as the `note` argument. To read it from stdin instead, pass `-` as the note. If the note itself starts with a dash, put `--` before it so the CLI doesn't read it as a flag.
+
+Add context with the `--field` flag, which takes a `key=value` pair and can be repeated. Any key is accepted, every value is sent as a string, and when a key repeats, the last value wins. Knock recommends the following keys:
+
+| Key        | Description                                              |
+| ---------- | -------------------------------------------------------- |
+| `type`     | A category, such as `bug`, `friction`, or `feature`.     |
+| `product`  | The Knock product involved, such as workflows or guides. |
+| `model`    | The name of the model used for the task.                 |
+| `tool`     | The tool, command, or endpoint affected.                 |
+| `task`     | What you were trying to do.                              |
+| `expected` | What you expected to happen.                             |
+| `actual`   | What happened, including any error text.                 |
+| `impact`   | The time spent, retries, or workarounds used.            |
+
+A `--field note=...` pair is sent as the note. Pass the note either as the argument or as a field, not both, or the command exits with an error.
+
+The CLI sends its version along with your feedback. Running `knock feedback` with no note and no fields prints the command's help.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--field"
+    type="string"
+    description="Context about the feedback as a key=value pair, such as type=bug. Repeatable."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock feedback "The error didn't explain how to fix the issue"
+```
+
+```bash title="Read the note from stdin"
+cat notes.md | knock feedback - --field product=workflows
+```
+
+```bash title="Add context with fields"
+knock feedback "The validation error didn't name the missing variable" \
+  --field type=bug \
+  --field tool="knock workflow push" \
+  --field expected="An error naming the variable" \
+  --field actual="data is invalid"
+```
+
+</ExampleColumn>
+</Section>

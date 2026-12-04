@@ -60,7 +60,7 @@ Sources connect external services to Knock so that events from those services ca
 
 - **CDP integrations.** Forward `track` and `identify` events from platforms like [Segment](/integrations/sources/segment), [RudderStack](/integrations/sources/rudderstack), [Freshpaint](/integrations/sources/freshpaint), and [Jitsu](/integrations/sources/jitsu).
 
-- **Reverse ETL integrations.** Sync warehouse data from platforms like [Hightouch](/integrations/sources/hightouch), [Census](/integrations/sources/census), and [Polytomic](/integrations/sources/polytomic).
+- **Reverse ETL integrations.** Sync warehouse data from platforms like [Hightouch](/integrations/sources/hightouch), [Fivetran](/integrations/sources/fivetran), and [Polytomic](/integrations/sources/polytomic).
 
 - **Warehouse syncs.** Sync users, tenants, objects, audiences, and subscriptions from Snowflake, Amazon Redshift, PostgreSQL, Google BigQuery, or Databricks. See [syncs](/integrations/sources/syncs).
 
@@ -122,77 +122,7 @@ Knock will execute your channel conditions for every step using the given channe
 
 ## Channel groups
 
-A channel group enables you to combine multiple channels of the same type into a single workflow step, using one notification template across all providers in the group. These are commonly used to combine push channels: instead of maintaining a separate channel step and template for APNs and FCM in every workflow, create a push channel group holding both connections and add it to your workflows as one push step.
-
-<Callout
-  type="info"
-  title="Configuring channel groups."
-  text={
-    <>
-      You can create and manage channel groups with the{" "}
-      <a href="/mapi-reference/channel_groups">Management API</a>. Dashboard
-      support will soon be available. For help configuring a channel group,
-      reach out to us at{" "}
-      <a href="mailto:support@knock.app">support@knock.app</a>.
-    </>
-  }
-/>
-
-### Channel group settings
-
-Every channel group has a `key` that identifies it, along with these settings:
-
-| Field           | Description                                                                                                                                                                                                                                        |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`          | The human-readable name of the group.                                                                                                                                                                                                              |
-| `channel_type`  | The type of channels the group contains, such as `email`, `sms`, `push`, `chat`, or `http`. Every channel in a group shares this type.                                                                                                             |
-| `operator`      | Determines how many matching rules will result in message routing: `any` or `all`. When set to `any`, Knock routes to the first matching rule's channel only. When set to `all`, Knock routes to every matching rule's channel. Defaults to `any`. |
-| `channel_rules` | The ordered list of rules that determine which of the group's channels Knock routes to.                                                                                                                                                            |
-| `visible_in`    | Where the group appears as a step destination: `workflow`, `broadcast`, or both. Defaults to both.                                                                                                                                                 |
-
-### Channel rules
-
-Each rule in `channel_rules` points to one of the group's channels and sets the terms under which Knock routes to it:
-
-| Field         | Description                                                                                                                                                                                                                                                                                                                  |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index`       | The rule's position in the group's ordered list.                                                                                                                                                                                                                                                                             |
-| `channel_key` | The key of the channel the rule routes to.                                                                                                                                                                                                                                                                                   |
-| `rule_type`   | Determines when the channel should be used: `always`, `if`, or `unless`. When set to `always`, Knock routes to the channel on every workflow run. When set to `if` or `unless`, Knock routes to the channel conditionally based on the values of `variable`, `operator`, and `argument`.                                     |
-| `variable`    | The workflow property to evaluate. Not applicable for `always` rules.                                                                                                                                                                                                                                                        |
-| `operator`    | The comparison to apply between the variable and the argument. Accepts any of the <a href="/concepts/conditions#operators" style={{color: "var(--tgph-accent-11)",textDecoration: "underline",}}>condition operators</a>, plus `is_in_random_cohort` for percentage-based cohort routing. Not applicable for `always` rules. |
-| `argument`    | The value to compare the variable against. Not applicable for `always` rules.                                                                                                                                                                                                                                                |
-
-### Random cohorts
-
-Random cohorts route recipients by percentage rather than by evaluating a property of the workflow run. Instead of making decisions based on who the recipient is, Knock assigns each recipient to a cohort and routes a percentage of them to a given channel. Splitting traffic this way enables you to shift volume to a new provider gradually rather than all at once. See our [sender domain migration tutorial](/tutorials/sender-domain-migration) for guidance on how to use cohort routing to warm a new email sending domain.
-
-A cohort rule takes the following values:
-
-| Field       | Value                                                                                                                                                                                 |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rule_type` | `if`                                                                                                                                                                                  |
-| `variable`  | `recipient.id`                                                                                                                                                                        |
-| `operator`  | `is_in_random_cohort`                                                                                                                                                                 |
-| `argument`  | The cohort threshold, as a number from 0 to 100 with up to one decimal place, such as `12.5`. With a single cohort rule, this is the percentage of recipients routed to this channel. |
-
-Knock hashes the recipient ID against the channel group to assign the cohort, so a given recipient consistently routes to the same channel across workflow runs.
-
-A single cohort rule only determines routing for the recipients inside that cohort, so it should be paired with at least one additional rule to catch remaining recipients. Set the channel group's `operator` to `any` so that messages are routed to only the first matching rule. To route the remaining recipients, create an `always` rule pointing at the fallback channel. The fallback rule should be ordered after the cohort rule, so that only recipients not belonging to the cohort will reach it. With this configuration, Knock routes the cohort to the first channel and everyone else to the second.
-
-#### Using more than one cohort
-
-To route traffic across more than two channels, add a cohort rule for each one. Every cohort rule in a group hashes against the same channel group, so each recipient holds a single position that all of the group's cohort rules compare against. Percentages act as cumulative thresholds rather than independent shares: a rule routes the recipients below its percentage that the rules ahead of it didn't already take.
-
-Order your cohort rules from the smallest percentage to the largest, and end the group with an `always` rule:
-
-| Rule                                | `argument` | Recipients routed |
-| ----------------------------------- | ---------- | ----------------- |
-| Cohort rule pointing at channel A   | `12`       | The first 12%     |
-| Cohort rule pointing at channel B   | `42`       | The next 30%      |
-| `always` rule pointing at channel C | —          | The remaining 58% |
-
-Set each percentage to the running total of the shares ahead of it. Channel B receives 30% of recipients because its rule is set to `42`: the 12% already routed to channel A, plus its own 30%. Ordering a larger percentage ahead of a smaller one would prevent the smaller rule from ever matching, since every recipient below the smaller percentage is also below the larger one.
+A [channel group](/integrations/channel-groups) combines channels of the same type into a single destination for a channel step, so one step can send through several providers. See [channel groups](/integrations/channel-groups) page to learn more.
 
 ## Supported providers
 

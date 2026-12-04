@@ -110,7 +110,7 @@ Collection names can't contain spaces or start with `$`, which Knock reserves. T
 
 Choose what the sync reads:
 
-- **Table or view** reads one table or view. If a table you just created isn't listed, click the refresh icon next to the table picker.
+- **Table or view** reads one table or view. If a table you just created isn't listed, click the refresh icon next to the table picker. If it's still missing, or Knock can't list your tables, click **Type a table name** and enter it with its schema, such as `analytics.users`.
 - **SQL query** reads the result of a query. Write the query and click **Preview query**. Use a query to filter rows, join tables, rename columns, or convert types. See [data types](#data-types).
 
 If an admin has turned on **Knock agents** in your account's [AI settings](/ai/agent#configuration), click **Ask agent** to have it write the query, or **Ask agent to fix** when a preview fails.
@@ -255,7 +255,17 @@ On the sync's **Overview** tab, click the edit button on the section you want to
 
 Click **Save** to save a new version. The sync shows **Unpublished changes** until you click **Publish**.
 
-When you publish a change to the table or query, the primary key, or a change detection column, the next run reads every row in the source again. Rows removed from the source before that run aren't treated as deleted.
+A sync keeps its run history after you publish an edit unless the update changes one of these:
+
+- The table that is read.
+- A switch between a table and a SQL query.
+- The primary key.
+- A change detection column.
+- The query, when the sync has a last modified column.
+
+Those changes start a new run history, and the next run reads every row in the source again. Rows removed from the source before that run won't be treated as deleted.
+
+When you change the query on a sync with no last modified column, its next run compares the new query's rows with the rows from the previous run. Rows that the new query no longer returns are treated as deleted. See [deleted rows](#deleted-rows) for what that does for each target.
 
 #### Version history
 
@@ -275,13 +285,9 @@ On the sync's **Settings** tab, click **Archive sync**. Knock stops running the 
 
 ## Run history
 
-<Callout
-  type="info"
-  title="Note:"
-  text="If you edit a sync's table or query, primary key, or change detection columns, you won't see runs from before that edit was published. Edits to the mappings keep the run history."
-/>
+A sync's **Runs** tab lists its 25 most recent runs, along with when each run started, its status, how many rows it read, and how many failed. Note that some [sync edits](#edit-a-sync) start a new run history, which hides runs from before the edit.
 
-The sync's **Runs** tab lists its 25 most recent runs, with when each started, its status, how many rows it read, and how many failed. The warehouse's **Runs** tab lists the 25 most recent runs across all its syncs, and you can filter it by sync or status.
+A warehouse's **Runs** tab lists the 25 most recent runs across all of its syncs in the current environment, and you can filter them by sync or status.
 
 | Status                | Meaning                                    |
 | --------------------- | ------------------------------------------ |
@@ -289,8 +295,6 @@ The sync's **Runs** tab lists its 25 most recent runs, with when each started, i
 | Completed             | Every changed row was applied.             |
 | Completed with errors | Some rows were applied and some weren't.   |
 | Failed                | The run stopped. The run details show why. |
-
-Each run only applies rows that changed since the last run. A run that finds no changes applies nothing.
 
 #### Run details
 
@@ -378,26 +382,21 @@ Knock reads values as your warehouse returns them. Convert types in a SQL query 
 
 ### Timestamps
 
-A user's `created_at` must include a timezone, such as `2026-09-26T20:19:49Z`.
+A user's `created_at` property is always stored with a timezone. When you map a date with no timezone, Knock reads it as UTC. For example, a date like `2026-07-04` is read as `2026-07-04T00:00:00Z`, and a timestamp such as `2026-02-13T09:30:00` as `2026-02-13T09:30:00Z`. Any value that includes a timezone, such as `Z` or `+00:00`, is read as it is.
 
-- **Redshift and PostgreSQL.** `TIMESTAMP` columns have no timezone, so Knock rejects rows that map one to `created_at`. Convert it in your query. For timestamps stored in UTC:
+You can map the following columns to `created_at` directly:
 
-  ```sql
-  -- Redshift
-  SELECT user_id, email, created_at::TIMESTAMPTZ AS created_at
-  FROM analytics.dim_users
+- Timestamp columns with no timezone, such as a Redshift or PostgreSQL `TIMESTAMP`, a BigQuery `DATETIME`, or a Snowflake or Databricks `TIMESTAMP_NTZ`.
+- `DATE` columns.
+- Text columns that hold a date or timestamp in one of the shapes above.
 
-  -- PostgreSQL
-  SELECT user_id, email, created_at AT TIME ZONE 'UTC' AS created_at
-  FROM public.users
-  ```
+When preview rows for a mapped `created_at` have no timezone, the mapping UI indicates that Knock will read them as UTC. If the values are stored in another timezone, convert them to UTC in your query:
 
-  For timestamps stored in another time zone, name it: `CONVERT_TIMEZONE('America/New_York', 'UTC', created_at)::TIMESTAMPTZ` in Redshift, or `created_at AT TIME ZONE 'America/New_York'` in PostgreSQL. `TIMESTAMPTZ` columns can be mapped directly.
-
-- **BigQuery.** `DATETIME` columns have no timezone, so Knock rejects rows that map one to `created_at`. Convert it in your query with `TIMESTAMP(created_at)`, which reads the value as UTC. For values stored in another time zone, name it: `TIMESTAMP(created_at, 'America/New_York')`. `TIMESTAMP` columns can be mapped directly.
-- **Databricks.** `TIMESTAMP_NTZ` columns have no timezone, so Knock rejects rows that map one to `created_at`. Convert it in your query with `CAST(created_at AS TIMESTAMP)`, which reads the value in the SQL warehouse's session time zone, UTC by default. For values stored in another time zone, name it: `to_utc_timestamp(created_at, 'America/New_York')`. `TIMESTAMP` columns can be mapped directly.
-- **Snowflake.** Timestamp columns, including `TIMESTAMP_NTZ`, can be mapped directly.
-- **Text columns.** The value must include a timezone, such as `Z` or `+00:00`.
+- **Redshift.** `CONVERT_TIMEZONE('America/New_York', 'UTC', created_at)`
+- **PostgreSQL.** `created_at AT TIME ZONE 'America/New_York'`
+- **BigQuery.** `TIMESTAMP(created_at, 'America/New_York')`
+- **Databricks.** `to_utc_timestamp(created_at, 'America/New_York')`
+- **Snowflake.** `CONVERT_TIMEZONE('America/New_York', 'UTC', created_at)`
 
 ### IDs
 
@@ -405,14 +404,14 @@ Record IDs are strings. If your ID column is a number, cast it in your query, su
 
 ## Troubleshooting
 
-| Problem                                          | What to check                                                                                                                                                                   |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A table is missing from the table picker         | Click the refresh icon next to the table picker. If it's still missing, check the database user's grants.                                                                       |
-| The preview or a run fails reading the source    | That the database user can read every table the query uses.                                                                                                                     |
-| Every row is rejected                            | A type mismatch, most often a Redshift or PostgreSQL `TIMESTAMP`, a BigQuery `DATETIME`, or a Databricks `TIMESTAMP_NTZ` mapped to `created_at`. See [timestamps](#timestamps). |
-| Some rows are rejected or failed                 | The **Rejected rows** and **Failed rows** on the run. Fix or filter those rows in a SQL query.                                                                                  |
-| A record is still in Knock after its row is gone | See [deleted rows](#deleted-rows). If the sync has a last modified column, set the row's deleted flag instead of deleting the row.                                              |
-| No runs appear                                   | That the sync is published and not paused. Click **Run now** to run it without waiting.                                                                                         |
+| Problem                                          | What to check                                                                                                                                                                                                                |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A table is missing from the table picker         | Click the refresh icon next to the table picker. If it's still missing, check the database user's grants, or click **Type a table name** and enter it.                                                                       |
+| The BigQuery table picker shows an access error  | That the service account has the BigQuery Metadata Viewer role on the project. See [connect Google BigQuery](/integrations/sources/bigquery#connect-google-bigquery). You can also click **Type a table name** and enter it. |
+| The preview or a run fails reading the source    | That the database user can read every table the query uses.                                                                                                                                                                  |
+| Some rows are rejected or failed                 | The **Rejected rows** and **Failed rows** on the run. Fix or filter those rows in a SQL query.                                                                                                                               |
+| A record is still in Knock after its row is gone | See [deleted rows](#deleted-rows). If the sync has a last modified column, set the row's deleted flag instead of deleting the row.                                                                                           |
+| No runs appear                                   | That the sync is published and not paused. Click **Run now** to run it without waiting.                                                                                                                                      |
 
 ## Frequently asked questions
 
@@ -438,13 +437,16 @@ Record IDs are strings. If your ID column is a number, cast it in your query, su
     runs, click **Run now**.
   </Accordion>
   <Accordion
-    title="Why does editing the query re-read every row?"
+    title="Why do some sync edits trigger a full re-read of every row?"
     anchorSlug="faq-edit-query-rereads-rows"
   >
-    Knock finds changed rows by comparing each run with the last one. When you
-    publish a change to the table or query, the primary key, or a change
-    detection column, there's no earlier run of the new version to compare with,
-    so the next run reads every row in the source again. Edits to the mappings
-    don't do this.
+    Knock finds changed rows by comparing each run with the last one. An update
+    to a sync's table, primary key, or change detection column means there's no
+    earlier run to compare with, so the next run reads every row in the source
+    again. A change to a sync's query on any sync with a last modified column
+    also requires a full read, because each run only reads rows modified since
+    the previous run. Without a full read, rows that only the updated query
+    matches wouldn't sync until they next changed. See [edit a
+    sync](#edit-a-sync) for more detail.
   </Accordion>
 </AccordionGroup>

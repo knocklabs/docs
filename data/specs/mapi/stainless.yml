@@ -73,7 +73,6 @@ resources:
       message_type_number_field: "#/components/schemas/MessageTypeNumberField"
       message_type_list_field: "#/components/schemas/MessageTypeListField"
       recipient_reference: "#/components/schemas/RecipientReference"
-      goal_attachment: "#/components/schemas/GoalAttachment"
   templates:
     models:
       chat_template: "#/components/schemas/ChatTemplate"
@@ -110,6 +109,7 @@ resources:
       retrieve: get /v1/commits/{id}
       promote_all: put /v1/commits/promote
       promote_one: put /v1/commits/{id}/promote
+      revert: put /v1/commits/{id}/revert
   partials:
     models:
       # NOTE: Rename Partial for TS only to avoid a conflict.
@@ -130,6 +130,9 @@ resources:
       validate:
         endpoint: put /v1/partials/{partial_key}/validate
       preview: post /v1/partials/preview
+      delete: delete /v1/partials/{partial_key}
+      discard: put /v1/partials/{partial_key}/discard
+      unarchive: put /v1/partials/{partial_key}/unarchive
   translations:
     models:
       translation: "#/components/schemas/Translation"
@@ -175,6 +178,7 @@ resources:
       workflow_request: "#/components/schemas/WorkflowRequest"
       condition_group_all_match: "#/components/schemas/ConditionGroupAllMatch"
       workflow_trigger_events: "#/components/schemas/WorkflowTriggerEvents"
+      exit_criteria_items: "#/components/schemas/ExitCriteria/items"
     methods:
       list:
         endpoint: get /v1/workflows
@@ -188,6 +192,9 @@ resources:
         endpoint: put /v1/workflows/{workflow_key}/run
       validate:
         endpoint: put /v1/workflows/{workflow_key}/validate
+      delete: delete /v1/workflows/{workflow_key}
+      unarchive: put /v1/workflows/{workflow_key}/unarchive
+      discard: put /v1/workflows/{workflow_key}/discard
     subresources:
       steps:
         methods:
@@ -277,12 +284,16 @@ resources:
       list_logs: get /v1/sources/{key}/logs
       list_providers: get /v1/source_providers
       retrieve_provider: get /v1/source_providers/{key}
+      delete: delete /v1/sources/{key}
   environments:
     models:
       environment: "#/components/schemas/Environment"
     methods:
       list: get /v1/environments
       retrieve: get /v1/environments/{environment_slug}
+      create: post /v1/environments
+      delete: delete /v1/environments/{environment_slug}
+      update: put /v1/environments/{environment_slug}
     subresources:
       defaults:
         methods:
@@ -318,6 +329,8 @@ resources:
         endpoint: put /v1/guides/{guide_key}/validate
       activate:
         endpoint: put /v1/guides/{guide_key}/activate
+      unarchive: put /v1/guides/{guide_key}/unarchive
+      discard: put /v1/guides/{guide_key}/discard
   branches:
     models:
       branch: "#/components/schemas/Branch"
@@ -339,6 +352,8 @@ resources:
       upsert: put /v1/broadcasts/{broadcast_key}
       cancel: put /v1/broadcasts/{broadcast_key}/cancel
       run: put /v1/broadcasts/{broadcast_key}/run
+      delete: delete /v1/broadcasts/{broadcast_key}
+      unarchive: put /v1/broadcasts/{broadcast_key}/unarchive
   audiences:
     models:
       audience: "#/components/schemas/Audience"
@@ -352,6 +367,7 @@ resources:
       upsert: put /v1/audiences/{audience_key}
       validate: put /v1/audiences/{audience_key}/validate
       list: get /v1/audiences
+      discard: put /v1/audiences/{audience_key}/discard
   goals:
     methods:
       list: get /v1/goals
@@ -364,6 +380,7 @@ resources:
       goal_condition: "#/components/schemas/GoalCondition"
       goal_request: "#/components/schemas/GoalRequest"
       goal: "#/components/schemas/Goal"
+      workflow_wait_for_event_audience_event: "#/components/schemas/WorkflowWaitForEventAudienceEvent"
     subresources:
       attachments:
         methods:
@@ -421,7 +438,8 @@ resources:
       archive: delete /v1/reusable_requests/{reusable_request_key}
       retrieve: get /v1/reusable_requests/{reusable_request_key}
       upsert: put /v1/reusable_requests/{reusable_request_key}
-      update_unarchive: put /v1/reusable_requests/{reusable_request_key}/unarchive
+      unarchive: put /v1/reusable_requests/{reusable_request_key}/unarchive
+      discard: put /v1/reusable_requests/{reusable_request_key}/discard
     models:
       reusable_request: "#/components/schemas/ReusableRequest"
       reusable_request_request: "#/components/schemas/ReusableRequestRequest"
@@ -448,6 +466,8 @@ resources:
       validate: put /v1/warehouse_syncs/{warehouse_sync_key}/validate
       retrieve: get /v1/warehouse_syncs/{warehouse_sync_key}
       upsert: put /v1/warehouse_syncs/{warehouse_sync_key}
+      retry_delivery: put /v1/warehouse_syncs/{warehouse_sync_key}/retry_delivery
+      delete: delete /v1/warehouse_syncs/{warehouse_sync_key}
     models:
       warehouse_sync: "#/components/schemas/WarehouseSync"
       warehouse_sync_target: "#/components/schemas/WarehouseSyncTarget"
@@ -460,12 +480,34 @@ resources:
       create: post /v1/headless_accounts
       retrieve_status: get /v1/headless_accounts/status
       claim: post /v1/headless_accounts/claim
+      challenge: post /v1/headless_accounts/challenge
   warehouses:
     methods:
       retrieve: get /v1/warehouses/{warehouse_key}
       list: get /v1/warehouses
+      test: put /v1/warehouses/{warehouse_key}/test
+      delete: delete /v1/warehouses/{warehouse_key}
+      update: put /v1/warehouses/{warehouse_key}
     models:
       warehouse: "#/components/schemas/Warehouse"
+  feedback:
+    methods:
+      create: post /v1/feedback
+  channel_providers:
+    methods:
+      list: get /v1/channel_providers
+      retrieve: get /v1/channel_providers/{provider_id}
+    models:
+      channel_provider: "#/components/schemas/ChannelProvider"
+  guide_groups:
+    methods:
+      list: get /v1/guide_groups
+      retrieve: get /v1/guide_groups/{guide_group_key}
+      update: put /v1/guide_groups/{guide_group_key}
+    models:
+      guide_group_display_interval: "#/components/schemas/GuideGroupDisplayInterval"
+      guide_group: "#/components/schemas/GuideGroup"
+      guide_group_display_sequence: "#/components/schemas/GuideGroupDisplaySequence"
 settings:
   disable_mock_tests: true
   license: Apache-2.0

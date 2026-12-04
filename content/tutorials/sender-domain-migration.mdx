@@ -17,7 +17,7 @@ tags:
 section: Tutorials
 ---
 
-This page covers how to migrate to a new sending domain in Knock, warming it gradually to avoid putting your email deliverability at risk. You'll set up the new domain as a new email [channel](/integrations/overview) in your Knock account, create a [channel group](/integrations/overview#channel-groups) containing both your new and existing email channels, and set conditions on the channel group to route traffic between the two. You'll use the channel group to raise the new domain's share of traffic on a warming schedule, retiring the old domain once deliverability is confirmed.
+This page covers how to migrate to a new sending domain in Knock, warming it gradually to avoid putting your email deliverability at risk. You'll set up the new domain as a new email [channel](/integrations/overview) in your Knock account, create a [channel group](/integrations/channel-groups) containing both your new and existing email channels, and set conditions on the channel group to route traffic between the two. You'll use the channel group to raise the new domain's share of traffic on a warming schedule, retiring the old domain once deliverability is confirmed.
 
 ## Prerequisites
 
@@ -37,7 +37,7 @@ You can implement your channel group routing before your domain warming schedule
 
 When planning your migration, decide which controls you'll use to route each workflow recipient run between domains. We recommend combining percentage-based or recipient-based routing with a workflow allowlist, giving you fine-grained control over what moves and when.
 
-- **Route a percentage of traffic.** Use the `is_in_random_cohort` [operator](/integrations/overview#random-cohorts) in your channel group conditions to route a share of recipients to the new domain, raising the percentage as your warming schedule progresses. Knock hashes the recipient ID against the channel group to decide which cohort a recipient lands in, so recipients move to the new domain consistently rather than bouncing between domains run to run. Raising the percentage only adds recipients to the new domain's cohort, so anyone already routed there stays there.
+- **Route a percentage of traffic.** Use the `is_in_random_cohort` [operator](/integrations/channel-groups#random-cohorts) in your channel group conditions to route a share of recipients to the new domain, raising the percentage as your warming schedule progresses. Knock hashes the recipient ID against the channel group to decide which cohort a recipient lands in, so recipients move to the new domain consistently rather than bouncing between domains run to run. Raising the percentage only adds recipients to the new domain's cohort, so anyone already routed there stays there.
 
 - **Route traffic based on recipient attributes.** Target your most engaged recipients early in the warming process by segmenting them into an [audience](/concepts/audiences), either a static one you add to over time or a dynamic one based on user properties. Reference this audience in your channel group conditions to route their emails through the new domain.
 
@@ -62,12 +62,12 @@ We recommend considering a combination of engagement and criticality when decidi
 
   </Step>
   <Step title="Create a channel group">
-    Using the [Management API](/mapi-reference/channel_groups), create a [channel group](/integrations/overview#channel-groups) that contains both your existing domain's channel and your new domain's channel.
+    Using the [Management API](/mapi-reference/channel_groups), create a [channel group](/integrations/channel-groups) that contains both your existing domain's channel and your new domain's channel.
 
-    Set the group's `operator` to `any` so each recipient routes through a single channel, then add [channel rules](/integrations/overview#channel-rules) in this order:
+    Set the group's `operator` to `any` so each recipient routes through a single channel, then add [channel rules](/integrations/channel-groups#channel-rules) in this order:
 
     1. An `unless` rule pointing at your existing domain's channel, conditioned on the workflow key appearing in your allowlist variable. Add this rule only if you're gating on a workflow allowlist. An `unless` rule matches when its condition fails, so workflows outside the allowlist route to your existing domain before Knock evaluates the rules below.
-    2. An `if` rule pointing at the new domain's channel, conditioned on the rollout criteria you set up in the previous step. If you're routing by percentage, use a [cohort rule](/integrations/overview#random-cohorts) and start its percentage at `0` so nothing routes to the new domain until you're ready to raise it.
+    2. An `if` rule pointing at the new domain's channel, conditioned on the rollout criteria you set up in the previous step. If you're routing by percentage, use a [cohort rule](/integrations/channel-groups#random-cohorts) and start its percentage at `0` so nothing routes to the new domain until you're ready to raise it.
     3. An `always` rule pointing at your existing domain's channel, which catches every recipient the rules above didn't match.
 
     Throughout your warming schedule, these rules will control how much of your email traffic reaches the new domain.

@@ -18,7 +18,6 @@ When a source event is received, you can configure Knock to execute any of the f
 | Action                 | Description                                                            |
 | ---------------------- | ---------------------------------------------------------------------- |
 | Trigger workflow       | Start a [workflow](/concepts/workflows) run for one or more recipients |
-| Cancel workflow        | Cancel an in-progress workflow run                                     |
 | Identify user          | Create or update a [user](/concepts/users) in Knock                    |
 | Subscribe user         | Add a user to an [object's subscribers list](/concepts/subscriptions)  |
 | Unsubscribe user       | Remove a user from an object's subscribers list                        |
@@ -80,6 +79,44 @@ If a single event type has multiple action mappings, Knock executes them in a fi
 This ordering is consistent across incoming webhook sources, including custom sources.
 
 For full details on configuring custom event types and field mappings, see the [custom source page](/integrations/sources/custom).
+
+## Canceling event-triggered workflows
+
+Source events can't be mapped directly to a cancel action. Use one of the following options to stop an in-flight workflow run that was triggered by a source event.
+
+### Wait for event step
+
+A [wait for event step](/designing-workflows/wait-for-event-function) pauses a workflow run and terminates it if a second source event arrives while it waits. If the configured event doesn't arrive within the wait time, the run continues. This is the best option when the event that should stop the run also comes from a source.
+
+For example, a workflow triggered by a Stripe `invoice.created` event sends a payment reminder, and an `invoice.paid` event for the same customer should stop it. Add a wait for event step that listens for `invoice.paid` before the step that sends the reminder. See [wait for an external action](/designing-workflows/wait-for-event-function#wait-for-an-external-action-before-sending-a-follow-up) for how to configure the step.
+
+### Cancellation API
+
+Map a cancellation key from the event payload that triggers your workflow, then cancel the run by calling the [cancel workflow API](/api-reference/workflows/cancel) with that key. This option should be used when your application decides that the run should stop, or when the event that should stop it doesn't come from a source.
+
+1. In the trigger workflow mapping, set **Cancellation key** to the path of a value in the event payload that uniquely identifies the run. In the Stripe `invoice.paid` example above, `data.object.id` represents the invoice ID and can be mapped as the run's `cancellation_key`.
+2. When the run should stop, call the cancel workflow API with the workflow key and the same `cancellation_key` value.
+
+See [canceling workflows](/send-notifications/canceling-workflows) for more information.
+
+## Event size limits
+
+Knock limits each source event to 256 KiB, measured as the size of its JSON-encoded payload. Knock does not reject larger events. Instead, it truncates them on ingest, before parsing. Knock processes and logs only the truncated payload, so your event logs and [event-to-action mappings](#event-to-action-mapping) never see the original.
+
+Knock keeps every top-level key in the event and truncates the values beneath them. It first applies the caps in the first row below. If the event still exceeds 256 KiB, it applies the stricter caps in the second row instead.
+
+| Pass | Max string size | Max list items | Max map entries |
+| ---- | --------------- | -------------- | --------------- |
+| 1    | 1,024 bytes     | 25             | 50              |
+| 2    | 50 bytes        | 4              | 5               |
+
+Knock marks each value it truncates:
+
+- **Strings.** Knock shortens the string and appends `[TRUNCATED]`, keeping the result within the size cap. It never splits a UTF-8 character.
+- **Lists.** Knock keeps the first items and appends a string with the count it dropped, such as `"[3 items truncated]"`.
+- **Maps.** Knock keeps a subset of entries and adds `"__knock_truncated__": true`. Map entries have no guaranteed order, so you cannot control which entries Knock keeps.
+
+To avoid truncation, send only the data your mappings and workflows need. For large records, send an identifier instead and use a [fetch function](/designing-workflows/fetch-function) to load the full record during the workflow run.
 
 ## Debugging source events
 

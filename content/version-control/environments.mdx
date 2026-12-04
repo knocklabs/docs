@@ -136,7 +136,7 @@ You can clone supported resources from one environment to another in the Knock d
 
 Open a resource's action menu and select **Clone** (or **Duplicate** for email layouts) to start a clone. When your account has more than one writable destination environment, you can choose which environment to clone into.
 
-For most resources, cloning is a dashboard-only feature and is not available through the [Knock CLI](/cli/overview) or [Management API](/developer-tools/management-api). [Goals](/concepts/goals) are the exception: you can also clone them with the Management API or with [`knock goal clone`](/cli/goal/clone).
+For most resources, cloning is a dashboard-only feature and is not available through the [Knock CLI](/cli/overview) or [Management API](/developer-tools/management-api). [Goals](/concepts/goals) are the exception: you can also clone them with the Management API or [with the CLI](/cli/goal/clone) using `knock goal clone`.
 
 ### Supported resources
 
@@ -198,6 +198,8 @@ Once you've [enabled environments](#enable-environments), your account has devel
 
 To create a new environment, go to the <a href="https://dashboard.knock.app/~/settings/environments" target="_blank">**Environments**</a> page under the **Version control** section of your account settings. You'll see a button to "Create environment."
 
+You can also create an environment with the [Management API](/mapi-reference/environments/create).
+
 ### Choose where the new environment goes
 
 Environments are ordered, and that order determines your promotion path. When you create an environment, the **Insert after** select in the create modal determines where it lands. Choose the environment that the new environment should come directly after, and Knock inserts it one "level" above that environment.
@@ -215,15 +217,16 @@ Environments cannot be re-ordered after they're created, as this would break the
 
 A new environment is not empty. Knock seeds it from the environment directly below it when you create it, and different parts of your account are seeded in different ways:
 
-| Resource                                                                                                                    | What the new environment starts with                                                                                                                                                                               |
-| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Workflows, guides, layouts, partials, translations, and reusable requests                                                   | Promoted from the environment directly below it (the latest committed version of each item; archived items are skipped).                                                                                           |
-| <a href="/concepts/variables" className="text-brand underline">Environment variable</a> values                              | Empty. Values are per-environment and you need to set them.                                                                                                                                                        |
-| <a href="/concepts/channels" className="text-brand underline">Channel</a> settings                                          | Provider credentials are not copied and you need to configure them.                                                                                                                                                |
-| <a href="/integrations/sources/overview" className="text-brand underline">Source</a> settings                               | Every source in your project appears in the new environment with default settings and its own newly generated source URL. No settings are copied, so you need to point your provider at the new environment's URL. |
-| <a href="/preferences/hosted-preference-center" className="text-brand underline">Hosted preference center</a> configuration | The default configuration.                                                                                                                                                                                         |
-| API keys                                                                                                                    | A new public and secret key pair.                                                                                                                                                                                  |
-| Users, tenants, objects, messages, and logs                                                                                 | Nothing. Data is never copied between environments.                                                                                                                                                                |
+| Resource                                                                        | What the new environment starts with                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workflows, guides, layouts, partials, translations, and reusable requests       | Promoted from the environment directly below it (the latest committed version of each item; archived items are skipped).                                                                                                                                                                                                                                                                                                                              |
+| [Environment variable](/concepts/variables) values                              | Empty. Values are per-environment and you need to set them.                                                                                                                                                                                                                                                                                                                                                                                           |
+| [Channel](/concepts/channels) settings                                          | Provider credentials are not copied and you need to configure them.                                                                                                                                                                                                                                                                                                                                                                                   |
+| [Source](/integrations/sources/overview) settings                               | Every source in your account, with settings copied from the lowest configured environment (usually development) rather than the environment directly below: the event type, timestamp, and idempotency key paths, the **Enforce idempotency** and **Enforce verification** toggles, identify handling, and the source's script. Each source gets its own newly generated source URL, so you need to point your provider at the new environment's URL. |
+| [Hosted preference center](/preferences/hosted-preference-center) configuration | The default configuration.                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| [Service token](/developer-tools/service-tokens#environment-access) access      | Tokens set to **All** under environment access get the same access in the new environment. Tokens set to **Granular** have no access there until you grant it.                                                                                                                                                                                                                                                                                        |
+| API keys                                                                        | A new public and secret key pair.                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Users, tenants, objects, messages, and logs                                     | Nothing. Data is never copied between environments.                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 <Callout
   type="warning"
@@ -231,16 +234,17 @@ A new environment is not empty. Knock seeds it from the environment directly bel
   text={
     <>
       A new environment can look fully configured in the dashboard because its
-      variable keys and channels are all present, but it will not send anything
-      until you set your variable values and reconfigure your provider
-      credentials for each channel.
+      variable keys, channels, and source settings are all present, but it will
+      not send anything until you set your variable values, including source
+      signing secrets, and reconfigure your provider credentials for each
+      channel.
     </>
   }
 />
 
 ## Rename an environment
 
-You can rename any additional environment that you created. Your Development and Production environments cannot be renamed.
+You can rename any additional environment that you created from your Knock dashboard. You can also rename an environment with the [Management API](/mapi-reference/environments/update).
 
 <Steps titleSize="h4">
   {/* prettier-ignore */}
@@ -300,8 +304,10 @@ There are two tools you can use to control access to your data in the Knock dash
     title="Can I programmatically create, rename, or delete environments?"
     anchorSlug="faq-programmatically-manage-environments"
   >
-    Not at this time. You can only enable, create, rename, and delete
-    environments through the Knock dashboard.
+    Yes. The Management API can [create](/mapi-reference/environments/create),
+    [update](/mapi-reference/environments/update), and
+    [delete](/mapi-reference/environments/delete) environments. You can only
+    [enable environments](#enable-environments) in the dashboard.
   </Accordion>
   <Accordion
     title="Can I delete development or production environments?"

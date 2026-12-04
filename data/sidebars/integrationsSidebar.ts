@@ -19,11 +19,11 @@ export const INTEGRATIONS_SIDEBAR: SidebarContent[] = [
       { slug: "/syncs", title: "Syncs" },
       { slug: "/redshift", title: "Amazon Redshift" },
       { slug: "/amplitude", title: "Amplitude" },
-      { slug: "/census", title: "Census" },
       { slug: "/clay", title: "Clay" },
       { slug: "/clerk", title: "Clerk" },
       { slug: "/custom", title: "Custom source" },
       { slug: "/databricks", title: "Databricks" },
+      { slug: "/fivetran", title: "Fivetran" },
       { slug: "/freshpaint", title: "Freshpaint" },
       { slug: "/bigquery", title: "Google BigQuery" },
       { slug: "/hightouch", title: "Hightouch" },
@@ -170,6 +170,10 @@ export const INTEGRATIONS_SIDEBAR: SidebarContent[] = [
       { slug: "/twilio", title: "Twilio" },
       { slug: "/vonage", title: "Vonage" },
     ],
+  },
+  {
+    title: "Channel groups",
+    slug: "/integrations/channel-groups",
   },
   {
     title: "Webhook",
