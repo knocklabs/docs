@@ -4,20 +4,20 @@ description: Learn how Agent Toolkit exposes your workflows as tools that your A
 section: Developer tools
 ---
 
-By default Agent Toolkit will expose each of your workflows as a tool that your agents can invoke to power cross-channel messaging.
+Agent Toolkit can expose your workflows as tools that your agents can invoke to power cross-channel messaging.
 
-If you have a workflow (`comment-created`) within your Knock account, Agent Toolkit will expose a `trigger_comment_created_workflow` tool that your agents can invoke to send a notification.
+For a workflow with the key `comment-created`, Agent Toolkit exposes a `trigger_comment_created_workflow` tool that your agents can invoke to send a notification.
 
 You can think of this as exposing a well-scoped API endpoint that describes exactly how the workflow should be triggered to the LLM/AI agent. That makes it trivial to build agents that can trigger complex cross-channel messaging flows, with no integration logic.
 
 ## Configuring which workflows are exposed as tools
 
-When using Agent Toolkit, you can optionally configure exactly which workflows are exposed as tools. To do so, you can set the `permissions.workflows.run` property on the Agent Toolkit configuration.
+Agent Toolkit exposes only the workflows whose keys you list in the `permissions.workflows.trigger` property of the Agent Toolkit configuration. By default, no workflows are exposed as tools.
 
 In the below example, we're ensuring that **only** the `comment-created`, `task-completed`, and `welcome-user` workflows are exposed as tools to the LLM:
 
 ```typescript
-const toolkit = await createAgentToolkit({
+const toolkit = await createKnockToolkit({
   permissions: {
     workflows: {
       trigger: ["comment-created", "task-completed", "welcome-user"],
@@ -28,7 +28,7 @@ const toolkit = await createAgentToolkit({
 
 ## Describing the trigger data for each workflow
 
-The trigger data tool created for each workflow exposes the [workflow's trigger data JSON schema](/developer-tools/validating-trigger-data) to the LLM to describe the data payload required to trigger the workflow, and what the shape of that expected data should be.
+The trigger data tool created for each workflow exposes the [workflow's trigger data JSON schema](/designing-workflows/validating-trigger-data) to the LLM to describe the data payload required to trigger the workflow, and what the shape of that expected data should be.
 
 This allows you to define an explicit contract for your workflow and ensure that the LLM is passing in the correct data when invoking the workflow to send notifications, adding a safe guard so that workflows cannot be triggered with incorrect data supplied.
 

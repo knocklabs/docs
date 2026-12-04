@@ -31,7 +31,7 @@ Once you have a repository object created, you can add the channel data for Micr
 
 ## Objects as workflow recipients
 
-To add channel data, we’ll set up an incoming webhook in Microsoft Teams using the Workflows app (powered by Power Automate). Follow <a href="https://learn.microsoft.com/en-us/microsoftteams/platform/webhooks-and-connectors/how-to/add-incoming-webhook?tabs=dotnet#create-webhooks-using-workflows" target="_blank" rel="noopener noreferrer">Microsoft’s documentation on creating webhooks using Workflows</a> to generate a webhook URL for the Teams channel you want to post to.
+To add channel data, we’ll set up an incoming webhook in Microsoft Teams using the Workflows app (powered by Power Automate). Follow <a href="https://learn.microsoft.com/en-us/microsoftteams/platform/webhooks-and-connectors/how-to/add-incoming-webhook?tabs=dotnet#create-webhooks-using-workflows" target="_blank" rel="noopener">Microsoft’s documentation on creating webhooks using Workflows</a> to generate a webhook URL for the Teams channel you want to post to.
 
 ### Set the webhook as channel data
 
@@ -48,16 +48,18 @@ await knockClient.objects.setChannelData(
   repository.id,
   process.env.KNOCK_MS_TEAMS_CHANNEL_ID,
   {
-    connections: [
-      {
-        incoming_webhook: { url: "url-from-ms-teams" },
-      },
-    ],
+    data: {
+      connections: [
+        {
+          incoming_webhook: { url: "url-from-ms-teams" },
+        },
+      ],
+    },
   },
 );
 ```
 
-Here, you’ll also need your `KNOCK_MS_TEAMS_CHANNEL_ID` as the third parameter, which is the channel ID of your Microsoft Teams integration within Knock, so that Knock can reference that channel when it processes workflows that use it. The last parameter is an object of a specific format that varies based on [the type of message provider](/managing-recipients/setting-channel-data#provider-data-requirements). In this case, it is an `MsTeamsConnection` object with an `incoming_webhook` property that contains the URL of an incoming webhook in Microsoft Teams.
+Here, you’ll also need your `KNOCK_MS_TEAMS_CHANNEL_ID` as the third parameter, which is the channel ID of your Microsoft Teams integration within Knock, so that Knock can reference that channel when it processes workflows that use it. The last parameter is an object with a `data` property, whose format varies based on [the type of message provider](/managing-recipients/setting-channel-data#provider-data-requirements). In this case, `data.connections` holds a connection with an `incoming_webhook` property that contains the URL of an incoming webhook in Microsoft Teams.
 
 ### Trigger a workflow with an object recipient
 

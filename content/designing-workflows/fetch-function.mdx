@@ -40,16 +40,17 @@ See the [Knock template editor reference](/template-editor/overview) for detaile
 
 When executing the request for a fetch function, Knock expects the following from your service:
 
-- The response to the request is one of: `200 OK`, `201 Created`, or `204 No Content`.
+- The response to the request is one of: `200 OK`, `201 Created`, `202 Accepted`, or `204 No Content`.
 - If the request response contains data, it's encoded as JSON and can be decoded into a map/dictionary/hash.
 - The response to the request takes no longer than 15 seconds for Knock to receive.
 
 ### Merging data
 
-When the response sent to Knock for a fetch function request contains JSON data, Knock will merge the decoded result into the `data` you originally passed to [the workflow trigger call](/send-notifications/triggering-workflows/overview). Knock uses a shallow-merge strategy here where:
+When the response sent to Knock for a fetch function request contains JSON data, Knock will merge the decoded result into the `data` you originally passed to [the workflow trigger call](/send-notifications/triggering-workflows/overview). Knock uses a deep-merge strategy here where:
 
-- Data from the request overwrites the original workflow run data.
-- Top-level attributes are merged, and nested attributes are completely overwritten.
+- Keys from the response that aren't in the workflow run data are added.
+- When a key holds an object in both the run data and the response, Knock merges the two objects key by key, applying these same rules at each level.
+- When a key exists in both and either value isn't an object, the value from the response replaces the original. Arrays are replaced, not combined.
 
 _The merged data result from a fetch function step then becomes the global trigger data for all subsequent steps in the workflow run._
 
@@ -77,6 +78,7 @@ The example below illustrates how this could look in practice.
   "foo": "bar",
   "biz": "baz",
   "metadata": {
+    "count": 1,
     "query_count": 1
   }
 }
