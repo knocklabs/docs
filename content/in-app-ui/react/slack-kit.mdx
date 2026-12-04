@@ -194,16 +194,13 @@ const NotificationSettings = () => {
 <br />
 
 ```javascript title="Render a SlackChannelCombobox for each object"
+const VideoProjectsPage = ({ videos }) => {
+  return videos.map((video) => {
+    return <VideoPage video={video} />;
+  });
+};
 
-const VideoProjectsPage = ({videos}) => {
-    return (
-        videos.map(video => {
-            return <VideoPage {video} />
-        })
-    )
-}
-
-const VideoPage = ({video}) => {
+const VideoPage = ({ video }) => {
   return (
     <div>
       <div>{video.name}</div>
@@ -211,14 +208,13 @@ const VideoPage = ({video}) => {
       <div>{video.comments}</div>
       <SlackChannelCombobox
         slackChannelsRecipientObject={{
-          id: video.id,
+          objectId: video.id,
           collection: "videos",
         }}
       />
     </div>
-  )
-}
-
+  );
+};
 ```
 
 <br />
@@ -252,7 +248,7 @@ import {
 } from "@knocklabs/react-core";
 
 const ConnectedChannelsList = ({ slackChannelsRecipientObject }) => {
-  const { data: slackChannels } = useSlackChannels();
+  const { data: slackChannels } = useSlackChannels({});
   const { data: connectedChannels } = useConnectedSlackChannels({
     slackChannelsRecipientObject,
   });
@@ -261,13 +257,14 @@ const ConnectedChannelsList = ({ slackChannelsRecipientObject }) => {
     slackChannels.map((channel) => [channel.id, channel]),
   );
 
-  const hydratedConnectedChannels = connectedChannels.map(
+  const hydratedConnectedChannels = (connectedChannels ?? []).map(
     (connectedChannel) => {
       const channel_id = connectedChannel.channel_id;
+      const channel = slackChannelsMap.get(channel_id);
       return {
         id: channel_id,
-        name: slackChannelsMap[channel_id].name,
-        isPrivate: slackChannelsMap[channel_id].is_private,
+        name: channel?.name,
+        isPrivate: channel?.is_private,
       };
     },
   );
@@ -325,11 +322,7 @@ Example:
 Using the above example, you can quickly generate a token with the <a href="https://github.com/knocklabs/knock-node#jwt-token-signing" target="_blank" rel="noopener">Node SDK</a>.
 
 ```javascript
-import {
-  signUserToken,
-  buildUserTokenGrant,
-  Grants,
-} from "@knocklabs/node/lib/tokenSigner";
+import { signUserToken, buildUserTokenGrant, Grants } from "@knocklabs/node";
 
 await signUserToken("user-1", {
   grants: [
@@ -387,7 +380,7 @@ These resources need different permissions. Here are the permissions needed for 
 
 ### How the grants are structured
 
-Resource access grants in Knock are structured according to the <a href="https://github.com/ucan-wg/spec" target="_blank" rel="noopener noreferrer">UCAN spec</a>. They consist of an array of maps, with each map representing a resource.
+Resource access grants in Knock are structured according to the <a href="https://github.com/ucan-wg/spec" target="_blank" rel="noopener">UCAN spec</a>. They consist of an array of maps, with each map representing a resource.
 
 How to read a resource grant:
 
