@@ -167,6 +167,8 @@ export const CLI_SIDEBAR: SidebarContent[] = [
       { slug: "/file-structure", title: "File structure" },
       { slug: "/list", title: "List guides" },
       { slug: "/get", title: "Get guide" },
+      { slug: "/list-groups", title: "List guide groups" },
+      { slug: "/get-group", title: "Get guide group" },
       { slug: "/new", title: "Create a new guide" },
       { slug: "/pull", title: "Pull guides" },
       { slug: "/push", title: "Push guides" },
