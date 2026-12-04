@@ -13641,7 +13641,13 @@ paths:
           puts(result)
     get:
       callbacks: {}
-      description: Returns a paginated list of members for the specified audience.
+      description: |
+        Returns a paginated list of members for the specified audience.
+
+        Static audiences list members by the time they were added, newest first.
+
+        Dynamic audiences list their current members ordered by user ID. They support only
+        forward pagination with `after` and return a `null` `total_count`.
       operationId: listAudienceMembers
       parameters:
         - description: The key of the audience.
@@ -13650,6 +13656,30 @@ paths:
           required: true
           schema:
             type: string
+            x-struct: null
+            x-validate: null
+        - description: The cursor to fetch entries after.
+          in: query
+          name: after
+          required: false
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The cursor to fetch entries before. Static audiences only.
+          in: query
+          name: before
+          required: false
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The number of members per page (defaults to 25). Static audiences return at most 25 members per page, and dynamic audiences return at most 50.
+          in: query
+          name: page_size
+          required: false
+          schema:
+            type: integer
             x-struct: null
             x-validate: null
       responses:
@@ -13671,9 +13701,10 @@ paths:
             apiKey: process.env['KNOCK_API_KEY'], // This is the default and can be omitted
           });
 
-          const response = await client.audiences.listMembers('key');
-
-          console.log(response.entries);
+          // Automatically fetches more pages as needed.
+          for await (const audienceMember of client.audiences.listMembers('key')) {
+            console.log(audienceMember.user_id);
+          }
         python: |-
           import os
           from knockapi import Knock
@@ -13681,10 +13712,11 @@ paths:
           client = Knock(
               api_key=os.environ.get("KNOCK_API_KEY"),  # This is the default and can be omitted
           )
-          response = client.audiences.list_members(
-              "key",
+          page = client.audiences.list_members(
+              key="key",
           )
-          print(response.entries)
+          page = page.entries[0]
+          print(page.user_id)
         go: |
           package main
 
@@ -13700,20 +13732,24 @@ paths:
           	client := knock.NewClient(
           		option.WithAPIKey("My API Key"),
           	)
-          	response, err := client.Audiences.ListMembers(context.TODO(), "key")
+          	page, err := client.Audiences.ListMembers(
+          		context.TODO(),
+          		"key",
+          		knock.AudienceListMembersParams{},
+          	)
           	if err != nil {
           		panic(err.Error())
           	}
-          	fmt.Printf("%+v\n", response.Entries)
+          	fmt.Printf("%+v\n", page)
           }
         ruby: |-
           require "knockapi"
 
           knock = Knockapi::Client.new(api_key: "My API Key")
 
-          response = knock.audiences.list_members("key")
+          page = knock.audiences.list_members("key")
 
-          puts(response)
+          puts(page)
     post:
       callbacks: {}
       description: Adds one or more members to the specified audience.
@@ -20644,7 +20680,11 @@ paths:
 security:
   - BearerAuth: []
 servers:
-  - url: https://api.knock.app
+  - description: US region
+    url: https://api.knock.app
+    variables: {}
+  - description: EU region
+    url: https://api.eu.knock.app
     variables: {}
 tags:
   - description: An Audience is a segment of users.
