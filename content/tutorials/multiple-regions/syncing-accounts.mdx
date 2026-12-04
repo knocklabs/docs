@@ -25,13 +25,11 @@ Using promotes as the trigger means regional accounts are updated only when some
 
 ## Before you begin
 
-{/* TODO (blocked on knock-cli#980 and #981): Guide group sync (`groups.json`, `knock guide push --groups-only`) isn't released yet. Once it is, raise the minimum CLI version to that release (bullet point #2) */}
-
 This tutorial assumes you have:
 
 - Completed [planning your account structure](/tutorials/multiple-regions/overview#plan-your-account-structure), including enabling environments in every account. The examples in this tutorial use development, staging, and production.
-- Installed [Knock CLI](/cli/overview/installation) v1.6.5 or later.
-- Noted each account's [region](/manage-your-account/data-residency). A service token doesn't carry its account's region, so for any account outside the US region, pass `--region` or set `KNOCK_REGION` with each CLI command. See [setting your region](/developer-tools/knock-cli#setting-your-region).
+- Installed [Knock CLI](/cli/overview/installation) v1.7.0 or later.
+- Noted each account's [region](/manage-your-account/data-residency). A service token doesn't carry its account's region, so for any account outside the US region, pass `--region` or set `KNOCK_REGION` with each CLI command. See the [`--region` flag](/cli/overview/global-flags).
 - Generated a [service token](/developer-tools/service-tokens) for each account.
 - Checked your shared Knock resources in to a `.knock` directory in a repository. See [local development](/tutorials/integrating-into-cicd#local-development) in the CI/CD tutorial for more information.
 
@@ -62,9 +60,9 @@ knock commit promote --to=staging --force \
 
 You can promote all commits when seeding a new regional account because its development environment does not contain any other changes. However, if your team has already created region-only resources there, use `--only` to promote only the seed commits and keep the region-only changes in development.
 
-If you use guides, [copy guide order and throttling](#order-and-throttling) and [match each guide's status](#active-status) after you seed the account. Pushing a guide does not carry over its order, throttling, or status.
+If you use guides, `knock pull` and `knock push` also carry each environment's guide order and throttling in a `groups.json` file, so the seed sets them in the regional account's development environment. Guide order and throttling aren't promoted, so after you seed, [copy them to staging](#order-and-throttling) too, and [match each guide's status](#active-status), since pushing a guide doesn't set whether it's active.
 
-{/* TODO (blocked on knock-cli#980 and #981): Copying guide order and throttling uses the unreleased guide group commands. Matching guide status uses commands available today. Once guide groups are released, confirm whether plain `knock pull` and `knock push` already carry `groups.json` (per Chris on Dec 3), which would make the separate copy step unnecessary during the seed. Also confirm in testing that `knock push` lands message types before the guides that use them. */}
+{/* TODO: Confirm in testing that `knock push` lands message types before the guides that use them, and that the seed's groups.json reaches the regional account's development environment. */}
 
 Before proceeding with setting up the webhooks, confirm that the main and regional staging environments contain the same shared resources.
 
@@ -241,7 +239,7 @@ Order, throttling, and active status need their own steps.
 
 #### Order and throttling
 
-Each environment's [guide order](/in-app-ui/guides/order-guides#guide-ordering) and [throttle settings](/in-app-ui/guides/order-guides#guide-throttling) belong to its guide group. Changes to a guide group apply right away and aren't committed or promoted, so copy them to each region yourself: after each staging sync for the staging environment, and after each production promote for the production environment. `knock guide pull --all` saves the settings to a `groups.json` file alongside your guides, and `knock guide push --all --groups-only` applies that file to another account.
+Each environment's [guide order](/in-app-ui/guides/order-guides#guide-ordering) and [throttle settings](/in-app-ui/guides/order-guides#guide-throttling) belong to its guide group. Changes to a guide group apply right away and aren't committed or promoted, so copy them to each region yourself: after each staging sync for the staging environment, and after each production promote for the production environment. [`knock guide pull --all`](/cli/guide/pull) saves the settings to a [`groups.json` file](/cli/guide/file-structure) alongside your guides, and [`knock guide push --all --groups-only`](/cli/guide/push) applies that file to another account.
 
 ```bash title="Copy guide order and throttling to one region"
 knock guide pull --all --environment=staging --hide-uncommitted-changes --force \
@@ -252,8 +250,6 @@ knock guide push --all --groups-only --environment=staging \
 ```
 
 If the file lists a guide the region doesn't have yet, the push skips it with a warning and applies the rest of the order.
-
-{/* TODO (blocked on knock-cli#980 and #981): These commands aren't released yet. Once they are, confirm the release, raise the CLI version in "Before you begin", and link the guide group commands in the CLI reference. Per Chris on standup on Dec 3, `knock pull` and `knock push` will also include guide groups automatically. */}
 
 #### Active status
 
