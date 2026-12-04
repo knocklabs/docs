@@ -96,7 +96,7 @@ Generate a service token from the dashboard under **Settings > Service tokens**,
 
 Replace `${KNOCK_SERVICE_TOKEN}` with your token, or keep the environment variable if your client interpolates it.
 
-Service-token sessions skip the consent screen and enable all MCP capabilities. To limit what a session can do, [scope the token's access](/developer-tools/service-tokens#choose-a-tokens-access).
+Service-token sessions skip the consent screen, ignore the `groups` and `mapi` URL parameters, and enable every [tool group](#choose-tool-groups) with read and write access. To limit what a session can do, [scope the token's access](/developer-tools/service-tokens#choose-a-tokens-access). [Knock agent](/ai/agent) runs are the exception: they act with the token's [role](/manage-your-account/roles-and-permissions), not its access, as described in [account access](/developer-tools/service-tokens#account-access). For a session that can't change anything, connect with OAuth and [choose read-only access](#choose-read-only-access).
 
 <Callout
   type="info"
@@ -106,34 +106,64 @@ Service-token sessions skip the consent screen and enable all MCP capabilities. 
 
 ## Capabilities
 
-When connecting to the Knock MCP server with OAuth, you can choose exactly which capabilities to enable. The MCP server exposes a curated subset of Knock functionality — focused on reading and managing resources, running the Knock agent, inspecting environments, and searching documentation. Limiting the active capabilities to only what you need keeps the tool list manageable and reduces the risk of unintended changes.
+The Knock MCP server sorts its tools into tool groups. In an OAuth session, two settings decide what your MCP client can do: the MCP URL sets which groups it gets, and the access you choose when you sign in sets whether those tools can change anything. Limiting a session to the groups you need keeps the tool list short and reduces the risk of unintended changes.
 
-When you authenticate with a [service token](#authenticate-with-a-service-token), the consent screen is skipped and all capabilities are enabled.
+Service-token sessions ignore both settings. See [authenticate with a service token](#authenticate-with-a-service-token) for how to limit one.
 
-| Capability           | Description                                                                                 | Enabled by default |
-| -------------------- | ------------------------------------------------------------------------------------------- | ------------------ |
-| **Read resources**   | Inspect Knock configuration via the Management API (GET requests)                           | Yes                |
-| **Manage resources** | Create and update Knock configuration via the Management API (write requests)               | Yes                |
-| **Knock agent**      | Use the Knock agent to create and manage workflows, broadcasts, guides, and other resources | Yes                |
-| **Debug**            | Inspect environments and view sent message logs                                             | Yes                |
-| **Manage data**      | Manage users, tenants, and object data                                                      | No                 |
-| **Documentation**    | Search Knock documentation                                                                  | Yes                |
+### Choose tool groups
 
-The consent screen also lists legacy **Manage resources** and **Commits** capabilities under a collapsed **Deprecated** section. They're off by default, and the **Read resources** and **Manage resources** capabilities in the table above replace them.
+Add a `groups` query parameter to the MCP URL with a comma-separated list of group keys. Without `groups`, a session gets the default groups. For example, in Claude Code:
+
+```bash title="Adding the Knock MCP server with three tool groups"
+claude mcp add --transport http knock "https://mcp.knock.app/mcp?groups=code-mode-mapi,debug,documentation"
+```
+
+In a client that takes a config file, such as Cursor's `mcp.json`, set `url` to the same value.
+
+| Group key        | What it enables                                                                                                        | Default |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------- | ------- |
+| `code-mode-mapi` | Management API code mode: `search_mapi` searches the Management API's OpenAPI spec, and the execute tools call the API | Yes     |
+| `knock-agent`    | The Knock agent, to create and manage workflows, broadcasts, guides, and other resources                               | Yes     |
+| `debug`          | Inspect environments and view sent message logs                                                                        | Yes     |
+| `documentation`  | Search the Knock documentation                                                                                         | Yes     |
+| `manage-data`    | Manage users, tenants, and object data                                                                                 | No      |
+
+The server ignores keys it doesn't recognize. If none of the keys in `groups` are recognized, the session gets the default groups.
 
 ### Knock agent capability
 
-The **Knock agent** capability enables tools that invoke the same [Knock agent](/ai/agent) available in the dashboard. When enabled, your MCP client can start agent sessions to create and manage workflows, broadcasts, guides, and other resources through a conversational interface.
+The `knock-agent` group enables tools that invoke the same [Knock agent](/ai/agent) available in the dashboard. `start_knock_agent` starts an agent run with your prompt, `get_knock_agent` checks on a run that's still going, and `stop_knock_agent` stops one.
 
-This capability is useful when you want the agent to handle complex, multi-step tasks that benefit from its built-in knowledge of Knock best practices and resource relationships. For simpler, direct operations, the **Read resources** and **Manage resources** capabilities provide lower-level access through the Management API.
+The agent suits complex, multi-step tasks that benefit from its built-in knowledge of Knock best practices and resource relationships. For a specific Management API call, use code mode.
 
 If you need capabilities the MCP server doesn't expose — such as local file scaffolding for new resources, validating them before push, or working entirely offline against a checked-in repo — reach for the [Knock CLI](/ai/cli) instead.
 
+### Limit Management API access
+
+The `mapi` query parameter sets what code mode can do. It applies only when the session includes the `code-mode-mapi` group, which the default groups do.
+
+- **`read_write`, the default.** Code mode lists `search_mapi`, `execute_mapi_read`, and `execute_mapi_write`. `execute_mapi_write` sends POST, PUT, PATCH, and DELETE requests, so it can create, update, and delete any resource the Management API supports.
+- **`read`.** Code mode lists only `search_mapi` and `execute_mapi_read`. `search_mapi` returns only GET endpoints, and `execute_mapi_read` sends only GET requests.
+
+Any value other than `read` gives code mode read and write access. To combine `mapi` with `groups`, join them with `&`, such as `https://mcp.knock.app/mcp?groups=code-mode-mapi,documentation&mapi=read`.
+
+`mapi=read` limits code mode only. The Knock agent and the `manage-data` tools can still make changes. For a session that can't change anything, [choose read-only access](#choose-read-only-access).
+
+### Choose read-only access
+
+When you sign in, the consent screen asks you to choose **Access**: **Read and write** or **Read only**. **Read and write** gives the session what your role allows. **Read only** limits the session to reading, whatever `groups` and `mapi` say:
+
+- Code mode lists only `search_mapi` and `execute_mapi_read`, as it does with `mapi=read`.
+- The Knock agent runs in Ask mode, where its tools only read. It can look up your resources and answer questions, but it can't change, test, or send anything.
+- The `manage-data` group lists only its read tools, and they return a permission error, as do the message tools in the `debug` group. These tools read through the Knock API with an API key, and read-only access doesn't grant API keys. Connect with **Read and write** access to use them.
+
+Knock checks the access you chose on every Management API call and every Knock agent run, not only when it lists tools. The access is part of your sign-in, so to change it, sign out of the server in your MCP client and sign in again.
+
 ## What tools are available?
 
-The tools your MCP client gets depend on the capabilities you enable. The **Debug**, **Manage data**, and **Documentation** capabilities use tools from the Knock Agent Toolkit, listed in its [tools reference](/developer-tools/agent-toolkit/tools-reference).
+The tools your MCP client gets depend on the groups in the MCP URL and the access you chose when you signed in. The `debug`, `manage-data`, and `documentation` groups use tools from the Knock Agent Toolkit, listed in its [tools reference](/developer-tools/agent-toolkit/tools-reference).
 
-With **Manage resources** enabled, the MCP server can delete resources that the Management API supports deleting. Turn off **Manage resources** for a read-only session.
+For a session that can't create, update, or delete anything, [choose read-only access](#choose-read-only-access).
 
 ### Workflow-specific tools
 
@@ -187,11 +217,11 @@ See the [skills page](/ai/skills) for the full catalog of available skills and w
     title="Why do I see a warning about having too many tools?"
     anchorSlug="faq-too-many-tools-warning"
   >
-    Some MCP clients will warn you about having more than 50 tools. The default
-    capabilities stay well under that limit. If you see the warning, turn off
-    the deprecated capabilities. Service-token sessions enable all capabilities,
-    including the deprecated ones, so you may see this warning in headless
-    clients.
+    Some MCP clients will warn you about having more than 50 tools. An OAuth
+    session stays under that limit even with every group in the [tool
+    groups](#choose-tool-groups) table on. Service-token sessions also enable
+    legacy tool groups that the table doesn't list, which puts them over the
+    limit, so you may see this warning in headless clients.
   </Accordion>
   <Accordion
     title="Why do I receive an error in Cursor when I try to use one of the available MCP tools?"
