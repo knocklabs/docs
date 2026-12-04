@@ -7,7 +7,7 @@ const {
   fetchRelatedPages,
 } = require("../lib/relatedPages.ts");
 
-const valid = { title: "Workflow docs", url: "/concepts/workflows" };
+const valid = { title: "Workflow docs", url: "/workflows/overview" };
 const malformed = [
   null,
   {},
@@ -20,7 +20,7 @@ const malformed = [
       null,
       "No matching documents",
       { type: "text", text: "No results found" },
-      { title: { text: "Not a string" }, url: "/concepts/workflows" },
+      { title: { text: "Not a string" }, url: "/workflows/overview" },
       { title: "Missing URL" },
       { title: "Invalid URL", url: {} },
       { title: " ", url: "/" },

@@ -19,6 +19,14 @@ import {
   Terminal,
   Landmark,
   Infinity,
+  Receipt,
+  Route,
+  Megaphone,
+  PanelTop,
+  Bot,
+  Code,
+  TrendingUp,
+  Mail,
 } from "lucide-react";
 import { Text } from "@telegraph/typography";
 import {
@@ -55,11 +63,11 @@ export default function Home() {
     <Page.Container>
       <Meta
         title={`Documentation | Knock Docs`}
-        description="Explore our guides and examples to integrate Knock."
+        description="Learn how to build, send, and improve transactional, product, lifecycle, promotional, and in-product messaging with Knock."
       />
       <Page.Masthead
         title="Documentation"
-        description="Knock is infrastructure for sending product and customer messaging. Learn more."
+        description="Knock is the customer engagement platform for every kind of message. Learn more."
         mobileSidebar={<Page.MobileSidebar content={PLATFORM_SIDEBAR} />}
       />
       <Page.Wrapper>
@@ -67,7 +75,7 @@ export default function Home() {
         <Page.Content>
           <Page.ContentHeader
             title="Documentation"
-            description="Knock is infrastructure for sending product and customer messaging."
+            description="Knock is the customer engagement platform for every kind of message: transactional, product, lifecycle, promotional, and in-product."
           >
             <Text
               as={Link}
@@ -92,19 +100,19 @@ export default function Home() {
           >
             <ContentCard
               title="Quick start"
-              description="Integrate Knock with your backend web app and send your first notification."
+              description="Integrate Knock with your backend web app and send your first message."
               href="/getting-started/quick-start/general"
               icon={Rabbit}
             />
             <ContentCard
               title="In-app UI"
-              description="Ship your first notification feed, banners, modals, or cards using pre-built UI components."
+              description="Ship an in-app feed, banners, modals, or cards using pre-built UI components."
               href="/in-app-ui/overview"
               icon={SquareCode}
             />
             <ContentCard
               title="API & SDKs"
-              description="Integrate a complete notification engine to your product with a REST&#8209;ful API."
+              description="Trigger messaging from your backend with a REST&#8209;ful API and SDKs for every major language."
               href="/developer-tools/sdks"
               icon={Package}
             />
@@ -114,8 +122,87 @@ export default function Home() {
           </Box>
           <Section.Container>
             <Section.Header
+              title="What do you want to send?"
+              href="/use-cases/overview"
+            />
+            <Section.Content
+              gap="4"
+              flexDirection="column"
+              className="md-one-column"
+              style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)" }}
+              nudgePadding={2}
+            >
+              <BuildingBlock
+                title="Transactional messaging"
+                href="/use-cases/transactional/overview"
+                description="Password resets, receipts, and security alerts."
+                icon={Receipt}
+              />
+              <BuildingBlock
+                title="Product notifications"
+                href="/use-cases/product-notifications/overview"
+                description="Comments, mentions, digests, and usage alerts."
+                icon={BellDot}
+              />
+              <BuildingBlock
+                title="Lifecycle messaging"
+                href="/use-cases/lifecycle/overview"
+                description="Onboarding, trial conversion, and win-back journeys."
+                icon={Route}
+              />
+              <BuildingBlock
+                title="Promotional messaging"
+                href="/use-cases/promotional/overview"
+                description="Launches, newsletters, and announcements."
+                icon={Megaphone}
+              />
+              <BuildingBlock
+                title="In-product messaging"
+                href="/use-cases/in-product/overview"
+                description="Banners, modals, paywalls, and onboarding steps."
+                icon={PanelTop}
+              />
+              <BuildingBlock
+                title="Agentic messaging"
+                href="/use-cases/agentic/overview"
+                description="Agent steps that personalize, and agents that build."
+                icon={Bot}
+              />
+            </Section.Content>
+          </Section.Container>
+          <Section.Container>
+            <Section.Header title="Start here by role" />
+            <Section.Content
+              gap="4"
+              flexDirection="column"
+              className="md-one-column"
+              style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)" }}
+              nudgePadding={2}
+            >
+              <BuildingBlock
+                title="Engineering"
+                href="/getting-started/quick-start/general"
+                description="APIs, SDKs, in-app UI, and CI/CD."
+                icon={Code}
+              />
+              <BuildingBlock
+                title="Growth and product"
+                href="/use-cases/lifecycle/overview"
+                description="Journeys, experiments, and goals."
+                icon={TrendingUp}
+              />
+              <BuildingBlock
+                title="Marketing operations"
+                href="/use-cases/promotional/overview"
+                description="Audiences, broadcasts, and templates."
+                icon={Mail}
+              />
+            </Section.Content>
+          </Section.Container>
+          <Section.Container>
+            <Section.Header
               title="Learn core concepts"
-              href="/concepts/overview"
+              href="/getting-started/key-concepts"
             />
             <Section.Content
               className="md-one-column"
@@ -124,26 +211,26 @@ export default function Home() {
               gap="6"
             >
               <ConceptCard
-                title="How do I send notifications?"
-                description="Learn the basics of grouping together your cross-channel notifications into different workflows."
-                href="/send-notifications/triggering-workflows/overview"
+                title="How do I send messages?"
+                description="Compare workflows, broadcasts, and guides, and pick the one that fits each message."
+                href="/getting-started/choosing-how-to-send"
                 image="/images/overviews/home/small-workflow.png"
               />
               <ConceptCard
                 title="How do user preferences work?"
-                description="Learn how Knock's preference system enables your users to opt-out of the notifications you send."
+                description="Learn how Knock's preference system enables your users to opt out of the messages you send."
                 href="/preferences/overview"
                 image="/images/overviews/home/preferences.png"
               />
               <ConceptCard
-                title="Who can I send notifications to?"
-                description="Become familiar with how Knock models recipients as a person or a non-user entity that receives notifications."
-                href="/managing-recipients/overview"
+                title="Who can I send messages to?"
+                description="Learn how Knock models users, accounts, and other entities, and groups them into audiences."
+                href="/recipients/managing-recipients"
                 image="/images/overviews/home/receivers.png"
               />
               <ConceptCard
-                title="What channels can I send notifications on?"
-                description="Learn what a channel is in Knock and how you can use channels to power your cross-channel notifications."
+                title="What channels can I send on?"
+                description="Learn what a channel is in Knock and how to send across email, in-app, push, SMS, and chat."
                 href="/integrations/overview"
                 image="/images/overviews/home/channels.png"
               />
@@ -160,49 +247,49 @@ export default function Home() {
             >
               <BuildingBlock
                 title="Design a workflow"
-                href="/designing-workflows/overview"
-                description="Create a cross-channel notification."
+                href="/workflows/designing-workflows"
+                description="Orchestrate a cross-channel message."
                 icon={Layers}
               />
               <BuildingBlock
                 title="Add users to Knock"
-                href="/managing-recipients/identifying-recipients"
-                description="Identify recipients to power your notifications."
+                href="/recipients/identifying-recipients"
+                description="Identify the recipients of your messages."
                 icon={UsersRound}
               />
               <BuildingBlock
                 title="Add an in-app feed"
                 href="/in-app-ui/overview"
-                description="Build your in-app notifications experience."
+                description="Build an in-app feed or inbox."
                 icon={BellDot}
               />
               <BuildingBlock
                 title="Create a preference center"
                 href="/preferences/overview"
-                description="Enable your users to opt-out of notifications."
+                description="Enable your users to opt out of messages."
                 icon={ListTodo}
               />
               <BuildingBlock
                 title="Build a Slack integration"
                 href="/integrations/chat/slack/overview"
-                description="Use Knock to send notifications to Slack."
+                description="Use Knock to send messages to Slack."
                 icon={Slack}
               />
               <BuildingBlock
                 title="Power cross-channel alerts"
-                href="/integrations/overview"
+                href="/use-cases/product-notifications/alerting"
                 description="Create alerting-style workflows in Knock."
                 icon={BellRing}
               />
               <BuildingBlock
                 title="Plan your Knock implementation"
-                href="/tutorials/implementation-guide"
-                description="Migrate your notification system into Knock."
+                href="/getting-started/implementation-guide"
+                description="Migrate your messaging system into Knock."
                 icon={Sprout}
               />
               <BuildingBlock
                 title="Model your data in Knock"
-                href="/tutorials/modeling-users-objects-and-tenants"
+                href="/getting-started/modeling-users-objects-and-tenants"
                 description="Map your application's data model into Knock."
                 icon={DatabaseZap}
               />
@@ -236,7 +323,7 @@ export default function Home() {
               <Tool
                 icon={Terminal}
                 title="CLI"
-                description="Build, test, and manage your notifications from the terminal."
+                description="Build, test, and manage your messaging from the terminal."
                 href="/developer-tools/knock-cli"
               />
               <Tool
@@ -255,7 +342,7 @@ export default function Home() {
                 icon={Infinity}
                 title="CI/CD"
                 description="Add Knock to your deployment pipeline with our CLI."
-                href="/tutorials/integrating-into-cicd"
+                href="/version-control/integrating-into-cicd"
               />
             </Section.Content>
           </Section.Container>

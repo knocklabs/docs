@@ -1,0 +1,46 @@
+---
+title: NPS and surveys
+description: Ask for feedback at the right moment, by email or inside your product, and send the responses to the tools your team already uses.
+tags: ["use cases", "lifecycle", "nps", "surveys", "feedback", "recipe"]
+section: Use cases
+---
+
+Feedback requests get better answers when they arrive at a meaningful moment, such as after a user's tenth project or a month into a paid plan, and when they don't arrive too often. This recipe sends an NPS survey by email and inside your product, and records each response.
+
+## What you'll build
+
+- A workflow triggered when a user reaches a milestone.
+- An in-product survey built as a guide, with an email fallback for users who don't return.
+- A throttle that limits each user to one survey per quarter.
+
+## Steps
+
+### 1. Choose the moment
+
+Trigger the workflow from an event that signals the user has had time to form an opinion, such as `project_count` reaching 10 or 30 days after upgrading. Use an [event trigger](/workflows/triggering/events) from your source, or trigger from your backend.
+
+### 2. Limit how often users are asked
+
+Create a workflow with the key `nps-survey` and add a [throttle](/workflows/functions/throttle) as its first step, with a window of 90 days and a threshold of one. A user who hits several milestones in a quarter is only asked once.
+
+### 3. Ask in the product first
+
+Create a [message type](/guides/message-types/overview) for the survey, with fields for the question and the scale, and render it with your own component. Then add an [in-app guide step](/guides/in-app-guide-step) to the workflow to make the user eligible for the survey guide. When the user answers, record the score with `markAsInteracted` and pass the score as metadata. See [engagement tracking](/in-app-ui/guides/handling-engagement).
+
+### 4. Fall back to email
+
+Add a [wait for event](/workflows/functions/wait-for-event) step that waits up to five days for the guide message to be interacted with. If the wait times out, send an email with one link per score that opens your survey page with the score filled in.
+
+### 5. Send responses where your team works
+
+Guide interactions, including their metadata, appear in your messages data and in downstream events. Forward them to your warehouse with [warehouse export](/integrations/extensions/warehouse-export), to your CDP or analytics tool with an [extension](/integrations/extensions/overview), or to your own service with [outbound webhooks](/developer-tools/outbound-webhooks/overview).
+
+## Variations
+
+- **Follow up on low scores.** Post detractor responses to a Slack channel for your customer success team, using an [internal Slack message](/integrations/chat/slack/sending-an-internal-message).
+- **Longer surveys.** Link to a survey tool from the email or the guide, and keep Knock for the timing, targeting, and throttling.
+
+## Related
+
+- [Contextual tips](/use-cases/in-product/contextual-tips)
+- [Throttle function](/workflows/functions/throttle)

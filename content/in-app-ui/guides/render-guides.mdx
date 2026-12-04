@@ -5,14 +5,14 @@ tags: ["guides", "rendering", "lifecycle", "marketing", "tours"]
 section: Building in-app UI > Guides
 ---
 
-Once you've [created a guide](/in-app-ui/guides/create-guides), you'll need to render it in your product using the [guides API](/api-reference/users/guides). This involves fetching the guide data from Knock and displaying it to your users based on their eligibility. You can render guides using Knock's client-side SDKs, which provide built-in state management and helper methods, or by directly calling the [guides API](/api-reference/users/guides) to build a custom implementation. Below we cover both approaches and how to filter guides to show the right content to your users.
+Once you've [created a guide](/guides/creating-guides), you'll need to render it in your product using the [guides API](/api-reference/users/guides). This involves fetching the guide data from Knock and displaying it to your users based on their eligibility. You can render guides using Knock's client-side SDKs, which provide built-in state management and helper methods, or by directly calling the [guides API](/api-reference/users/guides) to build a custom implementation. Below we cover both approaches and how to filter guides to show the right content to your users.
 
 ## Guide identifiers
 
 There are three identifiers you'll work with when implementing guides:
 
 - **Guide channel ID.** Guides are delivered through a dedicated channel called "In-app guide". You can find your guide channel ID under <a href="https://dashboard.knock.app/~/settings/integrations/channels" target="_blank">Channels and sources</a> in your Knock dashboard. You'll use this UUID to initialize the guides provider in your client SDK or to call the [guides API](/api-reference/users/guides) directly.
-- **Guide key.** The `key` is a unique identifier for a specific guide instance, set when [creating the guide](/in-app-ui/guides/create-guides). E.g., `subscription-expiration-banner` or `spring-promo-modal`.
+- **Guide key.** The `key` is a unique identifier for a specific guide instance, set when [creating the guide](/guides/creating-guides). E.g., `subscription-expiration-banner` or `spring-promo-modal`.
 - **Guide type.** The `type` of a guide corresponds to the key of its [message type](/in-app-ui/message-types), selected when creating the guide. E.g., `banner` or `custom-modal`.
 
 ## Fetching guides
@@ -59,7 +59,7 @@ Knock exposes a set of client SDKs that provide helpers and logic to make it eas
   ]}
 />
 
-For a step-by-step example of how to implement guides with the JavaScript SDK in a Vue.js application, see the [Guides in Vue.js](/tutorials/guides-in-vue) tutorial.
+For a step-by-step example of how to implement guides with the JavaScript SDK in a Vue.js application, see the [Guides in Vue.js](/use-cases/in-product/guides-in-vue) tutorial.
 
 #### Key SDK resources
 
@@ -94,14 +94,14 @@ You can also directly call the [guides API](/api-reference/users/guides) to fetc
 
 You can fetch guides by either a `type` or a `key` to select a guide from the fetched set of guides. Here's how to think about choosing between these two selectors:
 
-| Selector | Filters by         | When to use                                                                 |
-| -------- | ------------------ | --------------------------------------------------------------------------- |
-| `key`    | Guide `key`        | Render a specific instance of a guide.                                      |
-| `type`   | Message type `key` | Render any guide of this [message type](/in-app-ui/message-types/overview). |
+| Selector | Filters by         | When to use                                                              |
+| -------- | ------------------ | ------------------------------------------------------------------------ |
+| `key`    | Guide `key`        | Render a specific instance of a guide.                                   |
+| `type`   | Message type `key` | Render any guide of this [message type](/guides/message-types/overview). |
 
 <br />
 
-When multiple guides exist for a single `type` (e.g, a generic "Banner" component that could be used multiple times across many guides), Knock will prioritize guides chronologically, starting with the oldest guide. You can control the order of prioritzation by [ordering your guides](/in-app-ui/guides/order-guides) in the Knock dashboard.
+When multiple guides exist for a single `type` (e.g, a generic "Banner" component that could be used multiple times across many guides), Knock will prioritize guides chronologically, starting with the oldest guide. You can control the order of prioritzation by [ordering your guides](/guides/ordering-guides) in the Knock dashboard.
 
 ## Frequently asked questions
 
@@ -111,7 +111,7 @@ When multiple guides exist for a single `type` (e.g, a generic "Banner" componen
 
 The [`useGuides`](/in-app-ui/react/sdk/hooks/use-guides) hook fetches one or more guides, subject to eligibility criteria, in the configured order. This is useful for components that can display multiple guides at once, like a list of changelog cards or announcements in a sidebar.
 
-Starting in version 0.10.0 of `@knocklabs/react`, `useGuides` respects [throttling rules](/in-app-ui/guides/order-guides#guide-throttling) by default, similar to `useGuide`. If you need to return all eligible guides regardless of throttling, you can pass `includeThrottled: true` as an option. See the [useGuides](/in-app-ui/react/sdk/hooks/use-guides) hook documentation for more details.
+Starting in version 0.10.0 of `@knocklabs/react`, `useGuides` respects [throttling rules](/guides/ordering-guides#guide-throttling) by default, similar to `useGuide`. If you need to return all eligible guides regardless of throttling, you can pass `includeThrottled: true` as an option. See the [useGuides](/in-app-ui/react/sdk/hooks/use-guides) hook documentation for more details.
 
   </Accordion>
   <Accordion title="How do I render multiple guides in a single component?" anchorSlug="faq-multiple-guides-in-one-component">
@@ -138,18 +138,18 @@ Starting in version 0.10.0 of `@knocklabs/react`, `useGuides` respects [throttli
 
     This approach is useful for displaying lists of announcements, changelog entries, or other content where multiple guides should be visible simultaneously. You can filter guides by `type` to get all guides using a specific message type, or omit the filter to get all eligible guides for the user.
 
-    **Note:** Starting in version 0.10.0 of `@knocklabs/react`, `useGuides` respects [throttling rules](/in-app-ui/guides/order-guides#guide-throttling) by default. If you want to return all eligible guides regardless of throttling, pass `includeThrottled: true` as an option.
+    **Note:** Starting in version 0.10.0 of `@knocklabs/react`, `useGuides` respects [throttling rules](/guides/ordering-guides#guide-throttling) by default. If you want to return all eligible guides regardless of throttling, pass `includeThrottled: true` as an option.
 
   </Accordion>
   <Accordion title="Why am I seeing guides this user isn't eligible for in the response?" anchorSlug="faq-ineligible-guides-in-response">
     The `display_sequence` array in the API response shows all active guides, not just the guides currently eligible for the user. This includes:
 
     - Guides the user has already seen or interacted with.
-    - Guides that don't match the current page's [activation rules](/in-app-ui/guides/create-guides#activation).
-    - Guides where [targeting conditions](/in-app-ui/guides/create-guides#targeting) aren't met.
+    - Guides that don't match the current page's [activation rules](/guides/creating-guides#activation).
+    - Guides where [targeting conditions](/guides/creating-guides#targeting) aren't met.
     - Guides that are active in the group but filtered out by your query parameters.
 
-    The `display_sequence` represents the priority order for all guides in the group. The actual rendered guides depend on eligibility criteria including targeting conditions, activation location rules, [ordering and throttling rules](/in-app-ui/guides/order-guides), engagement status, and any filters you've applied via the `type` query parameter.
+    The `display_sequence` represents the priority order for all guides in the group. The actual rendered guides depend on eligibility criteria including targeting conditions, activation location rules, [ordering and throttling rules](/guides/ordering-guides), engagement status, and any filters you've applied via the `type` query parameter.
 
     To see which guides are actually eligible to be rendered, check the `entries` array in the API response, which contains only the guides that match all criteria for the current user and context.
 

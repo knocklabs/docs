@@ -264,7 +264,12 @@ const Item = ({ section, preSlug = "", depth = 0, defaultOpen }: ItemProps) => {
 
 const Section = ({ section }: { section: SidebarSectionOrContent }) => {
   return (
-    <Stack direction="column" key={section.slug} mb="1" data-sidebar-section>
+    <Stack
+      direction="column"
+      key={`${section.slug}:${section.title}`}
+      mb="1"
+      data-sidebar-section
+    >
       <Box>
         <Item section={section} defaultOpen={section?.sidebarMenuDefaultOpen} />
       </Box>

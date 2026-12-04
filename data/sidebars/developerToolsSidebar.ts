@@ -4,7 +4,7 @@ const baseSlug = "/developer-tools";
 
 export const parentSection = {
   slug: baseSlug,
-  title: "Developer tools",
+  title: "Developers",
 };
 
 export const DEVELOPER_TOOLS_SIDEBAR_CONTENT: SidebarContent[] = [
@@ -47,10 +47,6 @@ export const DEVELOPER_TOOLS_SIDEBAR_CONTENT: SidebarContent[] = [
       {
         slug: "/workflows-as-tools",
         title: "Workflows-as-tools",
-      },
-      {
-        slug: "/human-in-the-loop-flows",
-        title: "Human-in-the-loop flows",
       },
       {
         slug: "/providing-context",
