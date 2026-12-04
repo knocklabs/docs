@@ -255,7 +255,17 @@ On the sync's **Overview** tab, click the edit button on the section you want to
 
 Click **Save** to save a new version. The sync shows **Unpublished changes** until you click **Publish**.
 
-When you publish a change to the table or query, the primary key, or a change detection column, the next run reads every row in the source again. Rows removed from the source before that run aren't treated as deleted.
+A sync keeps its run history after you publish an edit unless the update changes one of these:
+
+- The table that is read.
+- A switch between a table and a SQL query.
+- The primary key.
+- A change detection column.
+- The query, when the sync has a last modified column.
+
+Those changes start a new run history, and the next run reads every row in the source again. Rows removed from the source before that run won't be treated as deleted.
+
+When you change the query on a sync with no last modified column, its next run compares the new query's rows with the rows from the previous run. Rows that the new query no longer returns are treated as deleted. See [deleted rows](#deleted-rows) for what that does for each target.
 
 #### Version history
 
@@ -275,13 +285,9 @@ On the sync's **Settings** tab, click **Archive sync**. Knock stops running the 
 
 ## Run history
 
-<Callout
-  type="info"
-  title="Note:"
-  text="If you edit a sync's table or query, primary key, or change detection columns, you won't see runs from before that edit was published. Edits to the mappings keep the run history."
-/>
+A sync's **Runs** tab lists its 25 most recent runs, along with when each run started, its status, how many rows it read, and how many failed. Note that some [sync edits](#edit-a-sync) start a new run history, which hides runs from before the edit.
 
-The sync's **Runs** tab lists its 25 most recent runs, with when each started, its status, how many rows it read, and how many failed. The warehouse's **Runs** tab lists the 25 most recent runs across all its syncs, and you can filter it by sync or status.
+A warehouse's **Runs** tab lists the 25 most recent runs across all of its syncs in the current environment, and you can filter them by sync or status.
 
 | Status                | Meaning                                    |
 | --------------------- | ------------------------------------------ |
@@ -289,8 +295,6 @@ The sync's **Runs** tab lists its 25 most recent runs, with when each started, i
 | Completed             | Every changed row was applied.             |
 | Completed with errors | Some rows were applied and some weren't.   |
 | Failed                | The run stopped. The run details show why. |
-
-Each run only applies rows that changed since the last run. A run that finds no changes applies nothing.
 
 #### Run details
 
@@ -433,13 +437,16 @@ Record IDs are strings. If your ID column is a number, cast it in your query, su
     runs, click **Run now**.
   </Accordion>
   <Accordion
-    title="Why does editing the query re-read every row?"
+    title="Why do some sync edits trigger a full re-read of every row?"
     anchorSlug="faq-edit-query-rereads-rows"
   >
-    Knock finds changed rows by comparing each run with the last one. When you
-    publish a change to the table or query, the primary key, or a change
-    detection column, there's no earlier run of the new version to compare with,
-    so the next run reads every row in the source again. Edits to the mappings
-    don't do this.
+    Knock finds changed rows by comparing each run with the last one. An update
+    to a sync's table, primary key, or change detection column means there's no
+    earlier run to compare with, so the next run reads every row in the source
+    again. A change to a sync's query on any sync with a last modified column
+    also requires a full read, because each run only reads rows modified since
+    the previous run. Without a full read, rows that only the updated query
+    matches wouldn't sync until they next changed. See [edit a
+    sync](#edit-a-sync) for more detail.
   </Accordion>
 </AccordionGroup>

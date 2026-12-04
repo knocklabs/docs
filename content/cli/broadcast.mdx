@@ -374,7 +374,13 @@ Sends a broadcast immediately or schedules it for a future time. Use the `--send
 <Callout
   type="alert"
   title="Sending a broadcast cannot be undone."
-  text="Once a broadcast is sent, it cannot be canceled or recalled. Scheduled broadcasts can be canceled before they are sent."
+  text={
+    <>
+      Once a broadcast is sent, it can't be canceled or recalled. To stop a
+      scheduled broadcast before it sends,{" "}
+      <a href="/cli/broadcast/cancel">cancel the broadcast</a>.
+    </>
+  }
 />
 
 The `--environment` flag is **required** for this command. There is no default environment. The command asks for confirmation unless you pass `--force`. With `--json` you must also pass `--force`.
@@ -397,7 +403,11 @@ The `--environment` flag is **required** for this command. There is no default e
     type="boolean"
     description="Remove the confirmation prompt. Defaults to false."
   />
-  <Attribute name="--json" type="string" description="Format output as json." />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
 </Attributes>
 
 </ContentColumn>
@@ -408,7 +418,59 @@ knock broadcast send product-update --environment=production
 ```
 
 ```bash title="Schedule a broadcast"
-knock broadcast send product-update --environment=production --send-at=2026-12-01T15:00:00Z
+knock broadcast send product-update --environment=production --send-at=2030-12-01T15:00:00Z
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock broadcast cancel <broadcast_key> [flags]" path="/broadcast/cancel">
+<ContentColumn>
+
+Cancel a broadcast you [scheduled](/cli/broadcast/send) with `--send-at`. The broadcast returns to draft, so you can edit it and send or schedule it again. Canceling changes only the environment or branch you pass.
+
+If the broadcast has already been sent, the command exits with an error, because a sent broadcast can't be canceled.
+
+The command asks you to confirm before it cancels. Pass `--force` to skip the prompt. You must pass it when you use `--json` or run the command outside an interactive terminal, such as in CI. Otherwise the command exits with an error.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    isRequired
+    description="The environment to use."
+  />
+  <Attribute
+    name="--branch"
+    type="string"
+    description="The branch to use. Defaults to the main branch."
+  />
+  <Attribute
+    name="--force"
+    type="boolean"
+    description="Skips the confirmation prompt. Required when using --json or running outside an interactive terminal. Defaults to false."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock broadcast cancel product-update --environment=production
+```
+
+```bash title="Cancel and schedule again"
+knock broadcast cancel product-update --environment=production --force
+knock broadcast send product-update \
+  --environment=production \
+  --send-at=2030-12-08T15:00:00Z
 ```
 
 </ExampleColumn>

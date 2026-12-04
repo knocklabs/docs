@@ -370,9 +370,11 @@ knock workflow push --all --workflows-dir=./workflows
 
 You can run a workflow with the `workflow run` command. Knock will execute a run for the latest saved version of the workflow it finds with the given key and parameters you send it.
 
-Note:
+The run uses the version of the workflow stored in Knock, so local changes you haven't pushed aren't part of it.
 
-- Changes to the local version of the workflow in your file system will not be reflected in a workflow run; it will use the current version that is stored in Knock.
+To run a single channel step, pass its ID with `--step-id`. Only that step runs, as in a [single-step test](/workflows/testing-workflows#testing-a-single-step) from the dashboard. Pass the step's ID, a UUID, not its ref.
+
+To cancel the run later, pass a `--cancellation-key`, then [cancel the workflow](/workflows/canceling-workflows) with the same key.
 
 ### Flags
 
@@ -418,6 +420,17 @@ Note:
     type="boolean"
     description="Skips the workflow's delay steps. Defaults to false."
   />
+  <Attribute
+    name="--cancellation-key"
+    type="string"
+    description="A key for this workflow run. Pass the same key to the cancel workflow endpoint to cancel the run."
+  />
+  <Attribute
+    name="--step-id"
+    type="string"
+    description="The ID of a channel step that sends a message. When set, only that step runs. Must be a UUID, not the step's ref."
+  />
+  <Attribute name="--json" type="boolean" description="Format output as json." />
 </Attributes>
 
 </ContentColumn>
@@ -428,6 +441,20 @@ Note:
 knock workflow run my-workflow \
   --environment=production \
   --recipients=ellie
+```
+
+```bash title="Run with a cancellation key"
+knock workflow run my-workflow \
+  --environment=production \
+  --recipients=ellie \
+  --cancellation-key=order-1234
+```
+
+```bash title="Run a single step"
+knock workflow run my-workflow \
+  --environment=production \
+  --recipients=ellie \
+  --step-id=4f2c8a3e-9b1d-4c6e-8f7a-2d5b9e1c3a60
 ```
 
 </ExampleColumn>
