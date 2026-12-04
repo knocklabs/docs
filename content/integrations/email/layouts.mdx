@@ -35,18 +35,52 @@ Here's an example of a transactional email we send at Knock, with the template c
 
 Knock provides two system-level variables for use in your layouts:
 
-| Variable       | Description                                                                                                      |
-| -------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `content`      | The rendered email template is injected here. **Required — must appear somewhere in every layout.**              |
-| `footer_links` | The footer links configured in the layout editor are injected here. Optional and not required in custom layouts. |
+| Variable       | Description                                                                                                |
+| -------------- | ---------------------------------------------------------------------------------------------------------- |
+| `content`      | The rendered email template is injected here. **Required — must appear somewhere in every layout.**        |
+| `footer_links` | The layout's [footer links](#footer-links) are injected here. Optional and not required in custom layouts. |
 
 ## The Knock default layout
 
-Every Knock account starts with a default layout at **Content** > **Email layouts**. New email templates use this layout by default, so update it to change the shared look and feel of all your emails.
+Every Knock account starts with a default layout at <a href="https://dashboard.knock.app/~/layouts" target="_blank">**Content** > **Email layouts**</a>. New email templates use this layout by default, so update it to change the shared look and feel of all your emails.
 
-Click the "Default" layout to open the visual editor, where you can configure footer links for HTML emails. Logo, icon, and brand color come from the **Branding** page under your account settings. To edit the HTML and CSS directly, click "Edit in code editor" to open the [custom layout](/integrations/email/layouts#custom-layouts-and-styling) editor.
+Click the "Default" layout to open it. The **General** tab holds the layout's settings. Logo, icon, and brand color come from the <a href="https://dashboard.knock.app/~/settings/branding" target="_blank">**Branding**</a> page under your account settings. To edit the HTML and CSS directly, open the **Editor** tab.
 
-Each layout also includes a plaintext version under the "Text" tab. It works the same way, the plaintext body of your template is injected into `{{content}}`.
+Each layout also includes a plaintext version. To edit it, open the **Editor** tab and click **Plaintext**. It works the same way: the plaintext body of your template is injected into `{{content}}`.
+
+## Footer links
+
+Footer links are a list of links that Knock adds to every email that uses a given layout. Use them for a link to your app, a [commercial unsubscribe](/preferences/commercial-unsubscribe) link, or a link to Knock's [hosted preference center](/preferences/hosted-preference-center).
+
+Layouts created in the dashboard start with one footer link, labeled `{{ vars.app_name }}` and pointing to `{{ vars.app_url }}`. Both are [variables](/concepts/variables) that Knock creates when you sign up, set to your account name and domain. To change them, edit their values on the <a href="https://dashboard.knock.app/~/settings/variables" target="_blank">**Variables**</a> page in your account settings.
+
+### Configure footer links
+
+Complete the following steps:
+
+1. Go to <a href="https://dashboard.knock.app/~/layouts" target="_blank">**Content** > **Email layouts**</a> and open the layout. The **General** tab opens by default.
+1. In the **Footer links** section, enter a label and a URL for each link. Both fields accept Liquid variables.
+1. Optional: click **Add link** to add a preset link:
+   - **1-click unsubscribe.** Adds an "Unsubscribe" link to `{{ vars.commercial_unsubscribe_url }}`.
+   - **Manage preferences.** Adds a "Manage preferences" link to `{{ vars.manage_preferences_url }}`, which opens the [hosted preference center](/preferences/hosted-preference-center#linking-to-the-preference-center) if it's enabled in the environment.
+1. Click **Publish**. Changes on the **General** tab save automatically, but your emails don't use them until you publish. If you've enabled [environments](/version-control/environments), the button reads **Commit** outside production.
+
+Knock only adds the 1-click unsubscribe link to emails sent by a workflow or broadcast that is marked as [commercial](/preferences/commercial-unsubscribe#configuring-commercial-workflows), so one layout can serve both commercial and transactional emails. The layout preview will always show it.
+
+To manage footer links from code, set the `footer_links` array in the layout's [`layout.json` file](/cli/email-layout/file-structure) or in a [Management API](/mapi-reference/email_layouts/schemas/email_layout) request. Each item takes a `text` and a `url`.
+
+### How footer links render
+
+Knock replaces the `{{ footer_links }}` tag in both the HTML and plaintext versions of a layout, putting each configured link on its own line:
+
+| Version   | Each link renders as      |
+| --------- | ------------------------- |
+| HTML      | `<a href="URL">Label</a>` |
+| Plaintext | `Label (URL)`             |
+
+The default layout places `{{ footer_links }}` in its footer and styles the links there. In a [custom layout](#custom-layouts-and-styling), add `{{ footer_links }}` wherever you want the links to appear in the HTML version, the plaintext version, or both.
+
+Knock swaps in the links before it renders the rest of a layout's Liquid variables, so the tag must be written as `{{ footer_links }}` with no filters. To style the links, target the `a` elements inside the element that wraps the tag. To write your own footer markup instead, add the links to your layout's HTML directly, as demonstrated in the [unsubscribe link](/preferences/commercial-unsubscribe#using-the-code-editor) example.
 
 ## Select a layout for your email template
 
@@ -66,7 +100,7 @@ New email templates use your `default` layout. To use a different layout on a sp
 
 ## Custom layouts and styling
 
-To create a custom layout, open the layout editor and click "Edit in code editor" to edit HTML and CSS directly. Your layout must include `{{content}}` somewhere inside its `<body>` as that's where Knock injects the template at send time.
+To create a custom layout, open the layout's **Editor** tab to edit HTML and CSS directly. Your layout must include `{{content}}` somewhere inside its `<body>` as that's where Knock injects the template at send time.
 
 Layouts can also use [MJML](/integrations/email/mjml). An MJML layout must have a root `<mjml>` tag instead of an HTML document, and any plain HTML inside must be wrapped in `<mj-raw>` tags.
 
@@ -84,7 +118,7 @@ Layouts can also use [MJML](/integrations/email/mjml). An MJML layout must have 
 
 ### Creating new layouts
 
-To create a new layout, go to **Developers** > **Layouts** and click "Create layout." New layouts open in the visual editor by default; click "Edit in code editor" to switch to HTML and CSS.
+To create a new layout, go to <a href="https://dashboard.knock.app/~/layouts" target="_blank">**Content** > **Email layouts**</a> and click **Create layout**. Enter a name and key, and choose HTML or MJML as the template language. Open the **Editor** tab to edit HTML and CSS.
 
 ### Using custom fonts
 
@@ -281,7 +315,7 @@ If you need full control over button colors in dark mode, you can customize the 
 
 You can reference workflow-run-scoped variables in your layout with standard Liquid syntax, as long as they appear _after_ `{{content}}` is first rendered. (For variables needed _above_ `{{content}}`, see [pre-content variables](/integrations/email/layouts#defining-pre-content-variables) below.)
 
-For example, if your template uses a <a href="https://shopify.github.io/liquid/tags/variable/" target="_blank" rel="noopener noreferrer">Liquid capture tag</a> to define `formatted_price`, you can drop `{{formatted_price}}` into your layout's footer to render it.
+For example, if your template uses a <a href="https://shopify.github.io/liquid/tags/variable/" target="_blank" rel="noopener">Liquid capture tag</a> to define `formatted_price`, you can drop `{{formatted_price}}` into your layout's footer to render it.
 
 ### Defining pre-content variables
 
@@ -326,7 +360,7 @@ Example of a layout with a preview text slot:
 
 ### Defining a blank email layout
 
-To send a template without any layout wrapper, select "No layout" in the "Email layout" dropdown in your email channel step's template settings.
+To send a template without any layout wrapper, select "No layout" in the "Email layout" dropdown in the template editor.
 
 ## Layouts and the visual template editor
 
