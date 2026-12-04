@@ -69,7 +69,8 @@ const MyComponent = () => {
   const handleToggleWorkflow = (workflowKey: string, enabled: boolean) => {
     setPreferences({
       workflows: {
-        [workflowKey]: { enabled },
+        ...preferences.workflows,
+        [workflowKey]: enabled,
       },
     });
   };
@@ -77,20 +78,22 @@ const MyComponent = () => {
   return (
     <div>
       <h2>Notification preferences</h2>
-      {preferences.workflows.map((workflow) => (
-        <div key={workflow.key}>
-          <label>
-            <input
-              type="checkbox"
-              checked={workflow.enabled}
-              onChange={(e) =>
-                handleToggleWorkflow(workflow.key, e.target.checked)
-              }
-            />
-            {workflow.name}
-          </label>
-        </div>
-      ))}
+      {Object.entries(preferences.workflows ?? {}).map(
+        ([workflowKey, setting]) => (
+          <div key={workflowKey}>
+            <label>
+              <input
+                type="checkbox"
+                checked={setting !== false}
+                onChange={(e) =>
+                  handleToggleWorkflow(workflowKey, e.target.checked)
+                }
+              />
+              {workflowKey}
+            </label>
+          </div>
+        ),
+      )}
     </div>
   );
 };
