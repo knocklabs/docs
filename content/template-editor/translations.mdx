@@ -333,22 +333,125 @@ To unarchive a translation, you need permission to manage translations in each e
 
 Knock identifies a translation by its locale code, namespace, and tenant. If a live translation uses the same identifiers, the unarchive dialog says so and prevents you from unarchiving. To free them up, you can archive the live translation from the dialog before restoring the archived one.
 
-## Per-tenant translations
-
-If you use Knock's [multi-tenancy](/recipients/tenants/overview) support, you can create tenant-scoped translation files that override specific keys for individual tenants. Knock deep-merges the tenant's translations on top of your base translation files at render time, so you can power per-tenant copy. For implementation details, see [per-tenant translations](/recipients/tenants/per-tenant-translations).
-
 ## Locale prioritization
 
-When Knock renders a template for a given user and encounters our `t` helper, translations are resolved based on the recipient's locale and the tenant provided in the workflow trigger. The resulting merge maintains the following prioritization:
+When Knock renders a template that uses the `t` filter or `t` tag, the appropriate translation files are identified based on the recipient's `locale` or your account's default locale. For each recipient, Knock uses the first translation file that exists, in this order:
 
-1. Tenant-scoped, language + region (e.g. `fr-BE`, tenant: `acme-corp`)
-2. Tenant-scoped, language (e.g. `fr`, tenant: `acme-corp`)
-3. Tenant-scoped, default locale (e.g. `en`, tenant: `acme-corp`)
-4. Language + region (e.g. `fr-BE`)
-5. Language (e.g. `fr`)
-6. Default locale (e.g. `en`)
+1. Language and region, such as `fr-BE`.
+2. Language, such as `fr`.
+3. Your account's default locale, such as `en`.
 
-Tenant-scoped translations take precedence over base translations and regional locales take precedence over language locales. If a translation is not found in the user's locale, Knock will fall back to the default locale.
+If the recipient's `locale` has no region, such as `fr`, Knock starts with the language. If the recipient doesn't have a stored `locale`, Knock uses your account's default locale.
+
+## Per-tenant translations
+
+If you use Knock's [multi-tenancy](/recipients/tenants/overview) support, you can create tenant-scoped translation files that override specific keys for individual tenants.
+
+When a tenant is applied, Knock resolves translation files in this order:
+
+1. Find the base translation file, following the [locale prioritization](#locale-prioritization) order.
+2. Find the tenant-scoped translation file, if one exists, by applying the same locale prioritization to the tenant-scoped files.
+3. Deep-merge the tenant-scoped file on top of the base file. Keys in the tenant-scoped file override the same keys in the base file, and any remaining keys come from the base file. If no tenant-scoped file exists, Knock uses the base file alone.
+
+For example, with a default locale of `en` and the `acme-corp` tenant applied:
+
+<Table
+  headers={[
+    "Recipient locale",
+    "Base translation files",
+    "Tenant's translation files",
+    "Result",
+  ]}
+  codeColumns={[]}
+  columnWidths={["15%", "20%", "25%"]}
+  rows={[
+    [
+      <code>fr-BE</code>,
+      <>
+        <code>fr-BE</code>
+        <br />
+        <code>fr-CA</code>
+        <br />
+        <code>en</code>
+      </>,
+      <code>fr</code>,
+      <>
+        Knock merges the <code>acme-corp</code> <code>fr</code> file on top of
+        the base <code>fr-BE</code> file.
+      </>,
+    ],
+    [
+      <code>fr-BE</code>,
+      <>
+        <code>fr-CA</code>
+        <br />
+        <code>fr</code>
+        <br />
+        <code>en</code>
+      </>,
+      "None",
+      <>
+        Knock uses only the base <code>fr</code> file. No base{" "}
+        <code>fr-BE</code> file exists, and <code>acme-corp</code> has no files
+        to merge.
+      </>,
+    ],
+    [
+      <code>fr</code>,
+      <>
+        <code>fr-BE</code>
+        <br />
+        <code>fr</code>
+        <br />
+        <code>en</code>
+      </>,
+      <>
+        <code>fr-CA</code>
+        <br />
+        <code>fr</code>
+      </>,
+      <>
+        Knock merges the <code>acme-corp</code> <code>fr</code> file on top of
+        the base <code>fr</code> file.
+      </>,
+    ],
+    [
+      <code>fr-BE</code>,
+      <>
+        <code>fr-BE</code>
+        <br />
+        <code>en</code>
+      </>,
+      <>
+        <code>en-GB</code>
+        <br />
+        <code>en</code>
+      </>,
+      <>
+        Knock merges the <code>acme-corp</code> <code>en</code> file on top of
+        the base <code>fr-BE</code> file. Overridden keys render in English, and
+        the rest come from the French base file.
+      </>,
+    ],
+    [
+      "None",
+      <>
+        <code>fr</code>
+        <br />
+        <code>en-GB</code>
+        <br />
+        <code>en</code>
+      </>,
+      <code>fr</code>,
+      <>
+        Knock uses only the base <code>en</code> file. <code>acme-corp</code>{" "}
+        has no <code>en</code> file to merge.
+      </>,
+    ],
+  ]}
+/>
+
+For more details, see [per-tenant translations](/recipients/tenants/per-tenant-translations).
 
 ## Automate localization with our CLI
 
@@ -411,6 +514,11 @@ Below is a list of the available locales to choose from for your translations. I
     ```liquid title="Message template"
     **{% t %}Bold text{% endt %}**
     ```
+
+  </Accordion>
+  <Accordion title="Why does a translation key render as an empty string?" anchorSlug="faq-missing-translation-key">
+
+    Knock renders each key from the translation files it loaded for the recipient. With the `t` filter, a key that isn't in those files renders as an empty string, even when another locale's file has it. With the `t` tag, a missing key renders the text inside the tag. See [locale prioritization](#locale-prioritization) and [per-tenant translations](#per-tenant-translations) for which files Knock loads.
 
   </Accordion>
 </AccordionGroup>
