@@ -20,7 +20,7 @@ Your main account and a regional account may be in different [regions](/manage-y
 
 As part of [planning your account structure](/tutorials/multiple-regions/overview#plan-your-account-structure), we recommend tagging shared resources with a tag such as `shared` and region-only resources with a tag such as `eu-only`. Your team can then build views in each regional account that hide shared resources by default, making it easier to find the resources you can edit there.
 
-{/* TODO: If we are able to ship the docs update KNO-16662 to add views/tags, we should link to that above. */}
+{/* TODO (KNO-16662): If the docs update adding views and tags ships, link to it above. */}
 
 Region-only resources are the exception to the main-account rule. Create and edit a resource directly in a regional account when it should exist only in that region. Consider using a region prefix in its key, such as `eu-welcome-email`, and a tag such as `eu-only` to distinguish it from shared resources.
 
@@ -41,17 +41,25 @@ After a change syncs, you'll see a matching commit in each regional account, mad
 
 To verify a change, open the resource in the regional account's staging environment and confirm that it matches the main account. You may need to sign in to that region's dashboard separately. After the production promote, check the resource in each account's production environment the same way.
 
-There are two exceptions to this lifecycle.
+The lifecycle above uses staging as the approval point. If your organization uses only development and production, a commit in the main account's development environment syncs to every regional development environment, and a production promote moves the matching regional changes to production. Your engineering team manages that event flow; you still make shared changes only in the main account's development environment.
+
+There are three exceptions to this lifecycle.
 
 ### Message types go live right away
 
-[Message types](/in-app-ui/message-types/overview) are shared across every environment in an account and can't be promoted. When you commit a message type in the main account, it goes live right away in every environment of every account, including production. There's no staging step.
+[Message types](/in-app-ui/message-types/overview) are shared across every environment in an account and can't be promoted. When you commit a message type in the main account, it becomes live throughout that account immediately. The sync then pushes it to each regional account, where the push also makes it live in every environment, including production. There's no staging or production promote to hold it back.
 
 Check with your engineering team before changing a message type that live [guides](/concepts/guides) use. Adding a field is safe, but renaming or removing one can break guides that are already live.
 
+### Goals publish per environment
+
+[Goals](/concepts/goals) are scoped to an environment and publish as soon as you save them. They aren't committed or promoted. The sync copies a goal to the matching environment in every regional account, where the update also takes effect immediately.
+
+Create and update a shared goal in each environment of the main account that uses it. Use the same key in every environment and account.
+
 ### Archives take effect right away
 
-Archiving a shared resource in the main account removes it from every environment of that account right away, including production. There's no staging step, and the archive isn't synced. Instead, the sync [alerts your team](/tutorials/multiple-regions/syncing-accounts#archives), and someone archives the resource in each regional account.
+Archiving a shared resource in the main account removes it from every environment of that account right away, including production. There's no staging step, and the archive isn't synced. Instead, the sync [alerts your team](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#archives), and someone archives the resource in each regional account.
 
 Archive only what's no longer used anywhere, including by region-only resources. Never archive a shared resource from a regional account.
 
@@ -63,6 +71,7 @@ Then check the dependencies that apply to your change:
 
 - **A workflow uses a new or updated reusable request.** Promote the reusable request with the workflow so it exists in each regional account before the workflow syncs.
 - **A guide uses a new or updated message type.** Commit the message type before promoting the guide. Message types sync when they're committed rather than when they're promoted.
+- **A workflow or guide uses a goal.** Confirm that the goal exists in the matching environment before you promote the resource that attaches it.
 
 ## Handling content differences
 
@@ -78,11 +87,12 @@ Use shared content when every region can use the same resource. When content nee
 
 Use conditions when the shared template can choose content from recipient data that is already available in that region, such as a recipient's country or plan. The resource remains shared; only the rendered content changes.
 
-## Changes to make in each account
+## Changes outside the promote flow
 
-Some resources and actions aren't handled by the content sync. A team member with the required permissions must make these changes in each account:
+Some resources and actions don't move with a staging or production promote:
 
-- Create or update a variable, channel, channel group, or source.
+- Create or update a variable, channel, channel group, or source in each account.
+- Create or update a shared goal in each main-account environment where it is used. Its separate sync copies it to the matching regional environments.
 - Archive a shared resource in each regional account after it is archived in the main account.
 - Check whether any region-only resource still depends on a shared resource before archiving it.
 - Ask the team that operates the sync to investigate a change that didn't reach a region.
@@ -103,18 +113,22 @@ Some resources and actions aren't handled by the content sync. A team member wit
     title="Why hasn't my change shown up in a region yet?"
     anchorSlug="faq-change-not-in-region"
   >
-    Changes reach the regions when they're promoted to the main account's
-    staging environment, so check that your change has been committed and
-    promoted. If it was promoted and still hasn't arrived, the sync may have
-    failed. Ask the team that operates the sync to re-run it.
+    In the three-environment model, changes reach the regions when they're
+    promoted to the main account's staging environment, so check that your
+    change has been committed and promoted. In the two-environment model, a
+    development commit starts the sync. If the expected event happened and the
+    change still hasn't arrived, ask the team that operates the sync to
+    investigate the run.
   </Accordion>
   <Accordion
     title="Why did my message type change go live in production right away?"
     anchorSlug="faq-message-type-live-in-production"
   >
     Message types are shared across every environment and can't be promoted, so
-    committing one makes it live everywhere at once. See [message types go live
-    right away](#message-types-go-live-right-away).
+    committing one makes it live throughout the main account. The sync then
+    pushes it to each regional account, where it also becomes live throughout
+    the account. See [message types go live right
+    away](#message-types-go-live-right-away).
   </Accordion>
   <Accordion
     title="I archived something in the main account. Why is it still in a region?"
@@ -137,9 +151,11 @@ Some resources and actions aren't handled by the content sync. A team member wit
     title="Who promotes changes to production?"
     anchorSlug="faq-who-promotes-to-production"
   >
-    Anyone who can promote in the main account's staging environment. When they
-    promote to production, the sync promotes every region to production too. If
-    your team ships notification changes with your application deploys instead,
-    your deploy pipeline promotes every account.
+    Anyone who can promote from the main account's pre-production environment.
+    In the main tutorial, that environment is staging; in the two-environment
+    model, it is development. When they promote to production, the sync promotes
+    every region to production too. If your team ships notification changes with
+    your application deploys instead, your deploy pipeline promotes every
+    account.
   </Accordion>
 </AccordionGroup>

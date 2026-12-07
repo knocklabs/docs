@@ -24,11 +24,11 @@ Knock supports [data residency](/manage-your-account/data-residency), so you can
 
 If you serve customers in more than one region and need each region's data to stay in that region, you run a separate Knock account in each one. We call these regional accounts. Regional accounts are independent, and Knock doesn't share data or configuration between them. These tutorials cover how to keep your notifications consistent across your regional accounts.
 
-The model in these tutorials moves changes through environments, so each of your accounts needs [environments enabled](/version-control/environments#enable-environments).
+The model in these tutorials moves changes through environments, so each of your accounts needs [environments enabled](/version-control/environments#enable-environments). The main examples use development, staging, and production. Staging acts as the approval boundary: when someone promotes a change there, the sync applies it to every regional account.
 
 Start with this overview to plan your accounts and understand what the sync manages. Then continue with the tutorial for your role:
 
-- **Engineering teams.** Build and operate the sync with [Syncing accounts across regions](/tutorials/multiple-regions/syncing-accounts).
+- **Engineering teams.** Build and operate the sync with [Syncing accounts across regions](/tutorials/multiple-regions/syncing-accounts/overview).
 - **Content and product teams.** After engineering configures the sync, learn how to make day-to-day changes with [Managing content across regions](/tutorials/multiple-regions/managing-content).
 
 ## How regional accounts work
@@ -46,8 +46,6 @@ These tutorials use four terms to describe how the accounts work together:
 
 The sync moves notification configuration between accounts. It never moves end-user data. Recipients, messages, preferences, and logs stay in the account where they were created, so they remain in that account's region.
 
-{/* TODO: Should we consider adding a diagram here? */}
-
 ## How changes reach each region
 
 A change to a shared resource moves through four steps:
@@ -64,7 +62,7 @@ Because staging is the approval point, a change has to be committed and reviewed
 The sync relies on consistent environments and resource keys across accounts. Make these decisions before you create your first regional account:
 
 - **Main account.** Choose the account where your team will build shared resources.
-- **Environments.** We recommend at least a development and a production environment. These tutorials use three: development, staging, and production. Use the same environments, in the same order, in every account, since the sync pushes to each region's development environment and promotes from there.
+- **Environments.** Use the same environments, in the same order, in every account. The main tutorial uses development, staging, and production. If your accounts have only development and production, follow the [two-environment model](/tutorials/multiple-regions/syncing-accounts/two-environment-model).
 - **Keys.** Use identical keys for shared resources in every account. Consider giving region-only resources a prefix, such as `eu-welcome-email`, to keep their keys distinct from shared resources.
 - **Regional differences.** Put small differences, such as a support URL or footer link, in variables, and create entirely different content as a region-only resource. See [handling content differences](/tutorials/multiple-regions/managing-content#handling-content-differences).
 - **Tags and views.** We recommend tagging shared resources (for example, `shared`) and region-only resources (for example, `eu-only`). You can then build views in each regional account that hide shared resources by default. Tags and views are available on workflows, partials, guides, and broadcasts.
@@ -75,36 +73,37 @@ The sync relies on consistent environments and resource keys across accounts. Ma
 
 If you follow the pattern in these tutorials, these resources are created once in your main account and synced to every region:
 
-| Resource                                                                          | Sync trigger       | What you manage in each account                                                                                                    |
-| --------------------------------------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| [Workflows](/concepts/workflows)                                                  | Promote to staging | No additional setup                                                                                                                |
-| [Email layouts](/integrations/email/layouts)                                      | Promote to staging | No additional setup                                                                                                                |
-| [Partials](/template-editor/partials/overview)                                    | Promote to staging | No additional setup                                                                                                                |
-| [Translations](/template-editor/translations)                                     | Promote to staging | Set the account's default locale                                                                                                   |
-| [Guides](/concepts/guides)                                                        | Promote to staging | Set each guide's [active status](/tutorials/multiple-regions/syncing-accounts#guides). The sync copies guide order and throttling. |
-| [Audiences](/concepts/audiences)                                                  | Promote to staging | Add static audience members. Dynamic audiences compute their members from the users in that account.                               |
-| [Reusable requests](/designing-workflows/fetch-function#reusable-fetch-functions) | Promote to staging | No additional setup                                                                                                                |
-| [Message types](/in-app-ui/message-types/overview)                                | Commit             | No additional setup. Message types can't be promoted, so a committed change reaches every environment, including production.       |
+| Resource                                                                          | Sync trigger       | What you manage in each account                                                                                                                                                      |
+| --------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Workflows](/concepts/workflows)                                                  | Promote to staging | No additional setup                                                                                                                                                                  |
+| [Email layouts](/integrations/email/layouts)                                      | Promote to staging | No additional setup                                                                                                                                                                  |
+| [Partials](/template-editor/partials/overview)                                    | Promote to staging | No additional setup                                                                                                                                                                  |
+| [Translations](/template-editor/translations)                                     | Promote to staging | Set the account's default locale                                                                                                                                                     |
+| [Guides](/concepts/guides)                                                        | Promote to staging | The sync copies each guide's [active status](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-guide-settings-(optional)>), order, throttling, and schedule. |
+| [Audiences](/concepts/audiences)                                                  | Promote to staging | Add static audience members. Dynamic audiences compute their members from the users in that account.                                                                                 |
+| [Reusable requests](/designing-workflows/fetch-function#reusable-fetch-functions) | Promote to staging | No additional setup                                                                                                                                                                  |
+| [Message types](/in-app-ui/message-types/overview)                                | Commit             | A commit makes the message type live throughout the main account. The sync then pushes it to each region, where it also becomes live in every environment.                           |
+| [Goals](/concepts/goals)                                                          | Save               | Copy each goal to the matching environment in every account. Goals publish on save and aren't promoted.                                                                              |
 
 ### Resources set up in each account
 
 These hold region-specific values or credentials, so you create them in each account:
 
-| Resource                                                         | How to set it up in each region                                                                                                            |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| [Channels](/concepts/channels)                                   | Create each channel with the same key as in the main account, using the region's credentials. Synced workflows find their channels by key. |
-| [Channel groups](/integrations/overview#channel-groups)          | Create them with the same keys as in the main account.                                                                                     |
-| [Variables](/concepts/variables)                                 | Create each one with the same key and a region-specific value.                                                                             |
-| [Sources](/integrations/sources/overview)                        | Recreate each source and its event mappings, set its signing secret, and point the sending system at the region's source URL.              |
-| [Broadcasts](/concepts/broadcasts)                               | Create them in each account.                                                                                                               |
-| [Outbound webhooks](/developer-tools/outbound-webhooks/overview) | Create them in each account. Each webhook has its own signing secret.                                                                      |
-| [Extensions](/integrations/extensions/overview)                  | Set up each extension, including any data exports, in each account.                                                                        |
-| [API keys](/developer-tools/api-keys)                            | Each environment comes with its own API keys.                                                                                              |
-| [Service tokens](/developer-tools/service-tokens)                | Generate a service token in each account for the sync to use.                                                                              |
+| Resource                                                         | How to set it up in each region                                                                                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Channels](/concepts/channels)                                   | Create each channel with the same key as in the main account, using the region's credentials. Synced workflows find their channels by key.                                                                                                                                                                                                   |
+| [Channel groups](/integrations/channel-groups)                   | Create them with the same keys as in the main account. We recommend [using channel groups](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#channels-and-channel-groups) when regions use different providers, so the synced workflow can stay the same.                                                                  |
+| [Variables](/concepts/variables)                                 | Create each one with the same key and a region-specific value.                                                                                                                                                                                                                                                                               |
+| [Sources](/integrations/sources/overview)                        | Recreate each source and its event mappings, set its signing secret, and point the sending system at the region's source URL. For event-triggered workflows, the sync [maps source IDs](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#event-triggered-workflows) because each account gives the source a different ID. |
+| [Broadcasts](/concepts/broadcasts)                               | Create them in each account.                                                                                                                                                                                                                                                                                                                 |
+| [Outbound webhooks](/developer-tools/outbound-webhooks/overview) | Create them in each account. Each webhook has its own signing secret.                                                                                                                                                                                                                                                                        |
+| [Extensions](/integrations/extensions/overview)                  | Set up each extension, including any data exports, in each account.                                                                                                                                                                                                                                                                          |
+| [API keys](/developer-tools/api-keys)                            | Each environment comes with its own API keys.                                                                                                                                                                                                                                                                                                |
+| [Service tokens](/developer-tools/service-tokens)                | Generate a service token in each account for the sync to use.                                                                                                                                                                                                                                                                                |
 
 Also configure these settings in each account:
 
-- **[Preference settings](/preferences/overview).** Set up your default preferences and preference center.
+- **[Preference settings](/preferences/overview).** Your preference categories, default preferences, and preference center aren't committed, so the sync [copies them](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-the-preference-center-and-default-preferences-(optional)>) to each account.
 - **[Branding](/template-editor/branding).** Set your logo, icon, and brand colors.
 - **[Default locale](/template-editor/translations#get-started).** If using translations, be sure to set the default `locale` in each account.
 
@@ -129,5 +128,5 @@ Before you build anything:
 
 Then continue with the tutorial for your role:
 
-- **Engineering.** Set up the sync with [Syncing accounts across regions](/tutorials/multiple-regions/syncing-accounts).
+- **Engineering.** Set up the sync with [Syncing accounts across regions](/tutorials/multiple-regions/syncing-accounts/overview).
 - **Content and product teams.** Learn where and how to make changes with [Managing content across regions](/tutorials/multiple-regions/managing-content).

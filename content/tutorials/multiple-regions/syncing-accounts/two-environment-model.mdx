@@ -1,0 +1,122 @@
+---
+title: Sync accounts with two environments
+description: Seed and sync regional accounts that use development and production environments.
+tags: ["regional accounts", "sync", "data residency"]
+section: Tutorials
+---
+
+This path is for accounts that have two environments, development and production. Most of the regional-account setup stays the same, but the event flow changes because there is no staging environment to act as the approval boundary.
+
+Instead, the sync keeps each regional development environment aligned with the main account as changes are committed. When a change reaches production in the main account, the sync promotes the same version in each region.
+
+Before you begin, complete the [prerequisites](/tutorials/multiple-regions/syncing-accounts/overview#before-you-begin).
+
+## How changes move
+
+The sync keeps development and production aligned across accounts through two separate paths:
+
+- **Development.** When someone commits a shared resource in the main account's development environment, either directly or by merging a branch, the sync copies its current committed version to every regional development environment.
+- **Production.** When someone promotes a change to the main account's production environment, the sync moves the same resources to production in each regional account. Because versioned resources reach production through promotion, the sync first pushes them to regional development. After promoting them, it restores regional development to the current committed version from the main account's development environment.
+
+## Seed accounts
+
+Before you continue, complete [Prepare each account](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#prepare-each-account) and [Prepare resources for each region](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#prepare-resources-for-each-region). Then use the steps below to seed development and production.
+
+Complete the following steps for each regional account.
+
+<Steps titleSize="h3">
+  <Step title="Inventory development and production">
+    Pull the main account's development and production environments into separate directories. Keeping the snapshots separate prevents a resource that exists in only one environment from leaking into the other.
+
+    ```bash title="Create two-environment seed snapshots"
+    SEED_ROOT="${RUNNER_TEMP:-/tmp}/knock-region-seed"
+    mkdir -p "$SEED_ROOT/development" "$SEED_ROOT/production"
+
+    for environment in development production; do
+      knock pull --environment="$environment" \
+        --knock-dir="$SEED_ROOT/$environment" \
+        --hide-uncommitted-changes --force \
+        --service-token="$KNOCK_SERVICE_TOKEN_MAIN" --region="$MAIN_REGION"
+
+      # Goals publish directly in each environment, so keep them out of the bulk push
+      if [ -d "$SEED_ROOT/$environment/goals" ]; then
+        mv "$SEED_ROOT/$environment/goals" "$SEED_ROOT/$environment-goals"
+      fi
+    done
+    ```
+
+    Inventory the resources in both snapshots. If a shared resource exists only in production, recreate it in the main account's development environment before continuing so its future changes can follow the same sync path as your other resources.
+
+  </Step>
+  <Step title="Review the seed plan">
+    Review a dry-run before applying changes to a regional account. For each planned write, list the resource, its source and target environments, and any region-specific transformation. Stop on an unmapped source, a missing message type, or a production-only resource.
+
+  </Step>
+  <Step title="Seed production">
+    Before you push the snapshot, copy any dependencies it needs:
+
+    - If you use tags or preference categories, [copy them](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-tags-and-preference-categories-(optional)>).
+    - If you use goals, [copy the development and production goals](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-goals-(optional)>) to the matching regional environments. Skip the staging command in that example.
+    - If you use guides, push their message types to regional development first.
+
+    Then prepare the production snapshot for the region, including any [resource-specific changes](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#prepare-resources-for-each-region). Push it to regional development, commit it, then promote only the seed commits to regional production. Using `knock commit promote --only` keeps region-specific development work out of production.
+
+  </Step>
+  <Step title="Seed development">
+    Prepare and push the main account's development snapshot to regional development. This leaves both regional environments matching the main account without promoting work that exists only in development.
+
+    After the resources exist in both environments, copy any [guide settings](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-guide-settings-(optional)>) and [preference settings](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-the-preference-center-and-default-preferences-(optional)>) your accounts use. Skip any staging commands in those examples.
+
+  </Step>
+  <Step title="Verify the seed">
+    Pull both regional environments and compare them with the matching environments in the main account. Leave out values that should differ by account, such as source IDs and message type version numbers.
+  </Step>
+</Steps>
+
+## Sync changes
+
+Process changes one at a time, in the order you receive them. A development commit can arrive while a production promote is running, and overlapping runs can leave a region with the wrong version.
+
+<Steps titleSize="h3">
+  <Step title="Sync development changes">
+    In the main account's development environment, subscribe an [outbound webhook](/developer-tools/outbound-webhooks/overview#getting-started) to the committed event for each shared resource type you use. Also subscribe to `commits.promoted`, which reports the commits created when a branch merges into development.
+
+    For a committed-resource event, pull that resource from the main account's development environment. For a branch merge, use the promote group ID to list the resources in the merge, then pull each one. Use `--hide-uncommitted-changes`, apply any region-specific transformations, then push and commit the resources in each regional development environment.
+
+    For example, a `workflow.committed` event results in these commands for each region:
+
+    ```bash title="Mirror a workflow in regional development"
+    knock workflow pull "$WORKFLOW_KEY" --environment=development \
+      --hide-uncommitted-changes --force \
+      --service-token="$KNOCK_SERVICE_TOKEN_MAIN" --region="$MAIN_REGION"
+
+    # Map the workflow's source ID first if it uses an event trigger
+    knock workflow push "$WORKFLOW_KEY" --environment=development --commit \
+      -m "Sync workflow $WORKFLOW_KEY (run $RUN_ID)" \
+      --service-token="$REGION_TOKEN" --region="$REGION"
+    ```
+
+  </Step>
+  <Step title="Sync production changes">
+    In the main account's production environment, subscribe a second outbound webhook to `commits.promoted`. Use the event's promote group ID to [list the resources in the promote](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#list-what-was-promoted), then process them in dependency order.
+
+    For each resource, pull its version from the main account's production environment and push it to regional development with a commit message unique to the run. Promote only that new regional commit with [promote the commit](/cli/commit/promote) and `knock commit promote --only`. Promoting every unpromoted change could also ship region-specific work or a newer shared version.
+
+    After the production promote, pull the resource from the main account's development environment. If that version differs, push and commit it in regional development. This keeps the promoted version in regional production while restoring the current development version.
+
+  </Step>
+  <Step title="Verify the environments">
+    Pull each changed resource back from the regional account. Confirm that regional production matches the main account's production environment and regional development matches its development environment, excluding the values that differ by account.
+  </Step>
+</Steps>
+
+## Sync resources outside the promote flow
+
+Some resources and settings do not follow the versioned-resource flow:
+
+- **Message types.** A message type has one version across all environments in an account. When it is committed in the main account, push it to each region's development environment. It becomes live throughout that regional account as soon as the push succeeds.
+- **Goals.** Goals are scoped to an environment and publish on save. Subscribe to `goal.updated` in development and production, then pull and push the goal to the same environment in every region.
+- **Archives.** Follow the [archive process](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#archives). Goal archives apply only to the environment where they occur; most other archive events apply account-wide.
+- **Non-versioned settings.** Run the same [scheduled reconciliation](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#keep-settings-in-sync) as the three-environment model.
+
+Use the [feature-specific handling checklist](/tutorials/multiple-regions/syncing-accounts/overview#add-feature-specific-handling) to confirm that the sync covers every feature you use.

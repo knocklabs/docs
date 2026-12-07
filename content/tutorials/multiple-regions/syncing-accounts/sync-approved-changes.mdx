@@ -63,6 +63,8 @@ When an event arrives, [verify its signature](/developer-tools/outbound-webhooks
 
 If your receiver sits behind a firewall, allow Knock's [webhook IP addresses](/developer-tools/outbound-webhooks/overview#ip-addresses-for-firewall-whitelisting) for the main account's region.
 
+{/* TODO (PLA-4606): The EU webhook IPs on the outbound webhooks page still read "To come". Confirm they're filled in before merging. */}
+
 For the other events in [what the sync does](#what-the-sync-does), create webhooks the same way, in the environments the table lists.
 
 ## Sync approved changes to staging
@@ -155,6 +157,9 @@ Each promote to the main account's staging environment starts a run. The event d
   </Step>
   <Step title="Track the completed promote">
     Once a region has every resource from the promote, save the main account's promote group ID and when it was promoted (the `promoted_at` on its commits). Store this state where every run can read and update it. If a run fails partway through, leave the region's record as it was, so you can see which promote it missed and [process it again](#catch-up-on-missed-changes).
+
+    {/* TODO (KNO-16933 / control#13283): Commits don't have a `promoted_at` field until that PR ships. Once it does, confirm the field name and behavior. If it hasn't shipped before publish, track the promote's time another way, such as the webhook event's `created_at`. */}
+
   </Step>
 </Steps>
 
@@ -224,7 +229,7 @@ Subscribe to `goal.updated` in every main-account environment that uses goals. O
 3. Push it to the same environment in each regional account.
 4. Pull it back from the region and verify that its definition matches.
 
-The push takes effect immediately in the regional environment. Process goal updates before workflows or guides that attach the goal, and use the same goal key in every account.
+The push takes effect immediately in the regional environment. Use the same goal key in every account.
 
 ## Archives
 
@@ -260,6 +265,8 @@ We recommend also running every copy on a schedule, such as once a day. These se
 ## Catch up on missed changes
 
 A webhook delivery or sync run can fail, leaving a regional account behind the main account. To process a missed promote, start the staging sync manually with its promote group ID. You can find the ID in the webhook payload, the output from `knock commit promote`, or the main account's staging commit log.
+
+{/* TODO (KNO-16933 / control#13283): Once that PR ships and its promoted_at backfill runs, `--since` filters on when a commit was promoted. Then add back the automatic catch-up: compare each region's last tracked promote with the main account's staging commits, and sync missed promote groups oldest first. */}
 
 <Callout
   type="warning"

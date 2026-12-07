@@ -49,6 +49,8 @@ jq --argjson ids "$SOURCE_ID_MAP" '
 
 Make this change only to the copy you push to the region.
 
+{/* TODO (KNO-XXXXX): Workaround until the Management API accepts a source key in workflow trigger events. Once it does, replace this section's ID mapping with "use the source's key", and remove the source ID sentence in "Prepare each account", the known limitation in overview.mdx, and the event-triggered workflow troubleshooting row in sync-approved-changes.mdx. */}
+
 ### Guides
 
 If you use guides, they sync like any other shared resource, but each guide depends on a few things that don't travel with it:
@@ -77,6 +79,8 @@ done
 
 Make this change only to the copy you push to the region. The copy in your repository should keep the main account's versions.
 
+{/* TODO (KNO-XXXXX): Workaround until message type versions match across accounts, or guides can reference a message type without a per-account version. Once fixed, remove this section, the guide steps in "Seed production versions", "Seed staging versions", and sync-approved-changes.mdx, the known limitation in overview.mdx, and update the `template schema not found` troubleshooting row. */}
+
 ## Seed each regional account
 
 The sync only sends changes, so each regional account needs a copy of your existing shared resources first. Every versioned-resource push lands in the region's development environment and moves up by promotion. Seed in two passes: push the main account's production versions and promote them through to production, then push its staging versions and promote them to staging.
@@ -89,9 +93,7 @@ Complete the following steps for each regional account. Every account needs the 
 
 <Steps titleSize="h3">
   <Step title="Inventory the main account">
-    Pull staging and production into separate, empty directories. Keeping the
-    snapshots separate prevents files that exist in only one environment from
-    leaking into the other environment's push.
+    Pull staging and production into separate, empty directories. Keeping the snapshots separate prevents files that exist in only one environment from leaking into the other environment's push.
 
     ```bash title="Create the seed snapshots"
     SEED_ROOT="${RUNNER_TEMP:-/tmp}/knock-region-seed"
@@ -113,34 +115,26 @@ Complete the following steps for each regional account. Every account needs the 
     done
     ```
 
-    `knock pull` includes goals. The loop keeps them out of the bulk pushes
-    because goals publish immediately and must be copied to matching
-    environments. The [goal step](#copy-goals-optional) pushes them separately.
+    `knock pull` includes goals. The loop keeps them out of the bulk pushes because goals publish immediately and must be copied to matching environments. The [goal step](<#copy-goals-(optional)>) pushes them separately.
 
-    Compare the snapshots and inventory the resources that exist in only one
-    environment. A staging-only resource has not reached production yet and is
-    expected. A production-only shared resource was created outside the model;
-    recreate it in development before continuing.
+    Compare the snapshots and inventory the resources that exist in only one environment. A staging-only resource that reached staging by promote hasn't reached production yet, which is expected. A resource created directly in staging or production was created outside the model. Its commits in that environment have no promote group ID. Recreate it in development before continuing.
 
   </Step>
   <Step title="Review the seed plan">
-    Give your seed runner a dry-run mode that does not load regional write
-    credentials. The dry run should list:
+    Give your seed runner a dry-run mode that does not load regional write credentials. The dry run should list:
 
     - Every resource and setting it will copy
     - The source and target environment for each write
-    - Any region-specific transformation, such as a source ID or message type
-      version
+    - Any region-specific transformation, such as a source ID or message type version
     - Any resource it will skip and why
 
-    Stop if the plan includes a production-only shared resource, an unmapped
-    source, a guide whose message type is missing, or a write to an unexpected
-    environment. Save the plan with the run so your team can compare it with the
-    apply result.
+    Stop if the plan includes a shared resource created directly in staging or production, an unmapped source, a guide whose message type is missing, or a write to an unexpected environment. Save the plan with the run so your team can compare it with the apply result.
 
   </Step>
   <Step title="Copy tags and preference categories (optional)">
     If your workflows or guides use tags or [preference categories](/concepts/workflows#workflow-categories), copy them to the region before you push anything. Tags and preference categories are each a single list for the whole account, and workflows and guides refer to them by name. `knock pull` and `knock push` don't include them, so copy them with the Management API's [tags](/mapi-reference/tags) and [preference categories](/mapi-reference/preference_categories) endpoints. Each request creates the tag or category in the region if it doesn't exist yet.
+
+    {/* TODO (KNO-XXXXX): Workaround until the CLI pulls and pushes tags and preference categories. Once it does, replace this step and its snippet with the CLI commands, and update the known limitation in overview.mdx and the tags troubleshooting row in sync-approved-changes.mdx. */}
 
     ```bash title="Copy tags and preference categories to one region"
     # Each tag request needs a "tag" body, even when the tag has no color or description
@@ -163,9 +157,7 @@ Complete the following steps for each regional account. Every account needs the 
 
   </Step>
   <Step title="Copy goals (optional)">
-    [Goals](/concepts/goals) are scoped to an environment and publish on save.
-    They do not move through staging by promotion, so copy them directly from
-    each main-account snapshot to the matching regional environment.
+    [Goals](/concepts/goals) are scoped to an environment and publish on save. They do not move through staging by promotion, so copy them directly from each main-account snapshot to the matching regional environment.
 
     Run a command only when the source environment contains goals.
 
@@ -184,8 +176,7 @@ Complete the following steps for each regional account. Every account needs the 
       --environment=production --service-token="$REGION_TOKEN" --region="$REGION"
     ```
 
-    A goal update takes effect immediately in the target environment. Copy a
-    goal before you push a workflow or guide that attaches it.
+    A goal update takes effect immediately in the target environment.
 
   </Step>
   <Step title="Seed production versions">
@@ -215,7 +206,7 @@ Complete the following steps for each regional account. Every account needs the 
 
   </Step>
   <Step title="Seed staging versions">
-    Your main account's staging environment can hold approved changes that haven't reached production yet. Pull everything from the main account's staging environment, make any guide and workflow changes from the previous step again, push it to the regional account's development environment, and promote it to staging. A resource that already matches what you pushed for production doesn't change, so only the resources that differ get new commits.
+    Your main account's staging environment can hold approved changes that haven't reached production yet. Start with the staging snapshot, make any guide and workflow changes from the previous step again, push it to the regional account's development environment, and promote it to staging. A resource that already matches what you pushed for production doesn't change, so only the resources that differ get new commits.
 
     ```bash title="Seed one region's staging environment"
     # If needed, point each guide at the region's message type versions, and map source IDs in workflows
@@ -235,17 +226,18 @@ Complete the following steps for each regional account. Every account needs the 
     <AccordionGroup>
       <Accordion title="Order and throttling" anchorSlug="guide-order-and-throttling">
 
-        Each environment's [guide order](/in-app-ui/guides/order-guides#guide-ordering) and [throttle settings](/in-app-ui/guides/order-guides#guide-throttling) belong to its guide group. Changes to a guide group apply right away and aren't committed or promoted. `knock pull` and `knock push` carry them in the [guide groups file](/cli/guide/file-structure), `groups.json`, so the seed sets them in the regional account's development environment. The [guide pull](/cli/guide/pull) command saves the settings alongside your guides, and the [guide push](/cli/guide/push) command applies them to another account. Copy them to staging and production yourself with `--all` and `--groups-only`.
+        Each environment's [guide order](/in-app-ui/guides/order-guides#guide-ordering) and [throttle settings](/in-app-ui/guides/order-guides#guide-throttling) belong to its guide group. Changes to a guide group apply right away and aren't committed or promoted. `knock pull` and `knock push` carry them in the [guide groups file](/cli/guide/file-structure), `groups.json`, so the seed sets them in the regional account's development environment. The [guide pull](/cli/guide/pull) command saves the settings alongside your guides, and the [guide push](/cli/guide/push) command applies them to another account. Copy them to staging and production yourself with `--all`, `--groups-only`, and the matching snapshot's guides directory.
 
         ```bash title="Copy guide order and throttling to one region"
-        knock guide pull --all --environment=staging --hide-uncommitted-changes --force \
+        knock guide pull --all --guides-dir="$SEED_ROOT/staging/guides" \
+          --environment=staging --hide-uncommitted-changes --force \
           --service-token="$KNOCK_SERVICE_TOKEN_MAIN" --region="$MAIN_REGION"
 
-        knock guide push --all --groups-only --environment=staging \
-          --service-token="$REGION_TOKEN" --region="$REGION"
+        knock guide push --all --groups-only --guides-dir="$SEED_ROOT/staging/guides" \
+          --environment=staging --service-token="$REGION_TOKEN" --region="$REGION"
         ```
 
-        Each guide in the file's `display_sequence` must exist in the environment you push to, and the push fails if one doesn't. If a guide hasn't reached the region yet, remove it from `groups.json` before you push. Repeat for the production environment.
+        Each guide in the file's `display_sequence` must exist in the environment you push to, and the push fails if one doesn't. If a guide hasn't reached the region yet, remove it from `groups.json` before you push. Repeat with the production snapshot and `--environment=production`.
 
       </Accordion>
       <Accordion title="Active status" anchorSlug="guide-active-status">
@@ -303,18 +295,11 @@ Complete the following steps for each regional account. Every account needs the 
 
   </Step>
   <Step title="Confirm the accounts match">
-    Pull each regional environment into its own empty directory and compare it
-    with the matching main-account snapshot. Confirm that staging and production
-    contain the same shared resources and that goals match in every environment.
-    Ignore fields you expect to differ, such as message type versions and source
-    IDs, but report every other difference.
+    Pull each regional environment into its own empty directory and compare it with the matching main-account snapshot. Confirm that staging and production contain the same shared resources and that goals match in every environment. Ignore fields you expect to differ, such as message type versions and source IDs, but report every other difference.
 
     [Workflows](/concepts/workflows#workflow-status) have an active status in each environment, and changing it isn't committed. If your team has deactivated a workflow in the main account, match it in each region with `knock workflow get` and the [workflow activate](/cli/workflow/activate) command.
 
-    Also verify the non-versioned settings you copied: tags, preference
-    categories, guide settings, preference centers, and default preferences.
-    Do not enable the webhooks until the comparison passes. Save the comparison
-    with the seed plan and apply result.
+    Also verify the non-versioned settings you copied: tags, preference categories, guide settings, preference centers, and default preferences. Do not enable the webhooks until the comparison passes. Save the comparison with the seed plan and apply result.
 
   </Step>
 </Steps>
