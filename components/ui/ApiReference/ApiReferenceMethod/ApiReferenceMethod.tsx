@@ -60,6 +60,10 @@ function ApiReferenceMethod({
     method.requestBody?.content?.["application/json"]?.schema;
 
   const rateLimit = method?.["x-ratelimit-tier"] ?? null;
+  // Some endpoints have a different tier for each kind of resource, such as
+  // static and dynamic audiences. Those list each tier with a label.
+  const rateLimits: { tier: 1 | 2 | 3 | 4 | 5; label: string }[] | null =
+    method?.["x-ratelimit-tiers"] ?? null;
   const isIdempotent = method?.["x-idempotent"] ?? false;
   const isRetentionSubject = method?.["x-retention-policy"] ?? false;
   const isBeta = method?.["x-beta"] ?? false;
@@ -106,10 +110,18 @@ function ApiReferenceMethod({
                 name={methodName}
               />
 
-              {rateLimit && (
-                <Box ml="auto">
-                  <RateLimit tier={rateLimit} />
-                </Box>
+              {rateLimits ? (
+                <Stack ml="auto" direction="row" gap="1">
+                  {rateLimits.map(({ tier, label }) => (
+                    <RateLimit key={label} tier={tier} label={label} />
+                  ))}
+                </Stack>
+              ) : (
+                rateLimit && (
+                  <Box ml="auto">
+                    <RateLimit tier={rateLimit} />
+                  </Box>
+                )
               )}
             </Stack>
           </Stack>
