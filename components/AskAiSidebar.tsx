@@ -82,8 +82,13 @@ function processSourceReferences(content: string): string {
   );
 
   // Remove inline footnote references like [(1)](url) - sources shown in separate section.
-  // Take the space before each one too, so no gap is left before punctuation.
-  processed = processed.replace(/[ \t]*\[(\(?\d+\)?)\]\([^)]+\)/g, "");
+  // Take the space before each one too, so no gap is left before punctuation, and
+  // remove a comma-separated run such as [(1)](a), [(2)](b) whole, so no stray
+  // commas are left. A comma after the last one belongs to the sentence and stays.
+  processed = processed.replace(
+    /[ \t]*\[\(?\d+\)?\]\([^)]+\)(?:[ \t]*,[ \t]*\[\(?\d+\)?\]\([^)]+\))*/g,
+    "",
+  );
 
   // Remove citations written with <sup>, such as [<sup>1</sup>](url). The
   // markdown renderer strips raw HTML, so they would show as bare numbers.
