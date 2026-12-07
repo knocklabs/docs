@@ -1,0 +1,84 @@
+---
+title: Regions and data residency
+description: Learn how regional data hosting works in Knock and how to configure your integration for each region.
+tags:
+  [
+    "security",
+    "gdpr",
+    "data residency",
+    "eu",
+    "europe",
+    "region",
+    "regions",
+    "hosting",
+    "data location",
+  ]
+section: Manage your account
+---
+
+Knock runs in more than one region. Each Knock account belongs to one region, and Knock stores and processes that account's data there. Every region is available on every [Knock plan](/manage-your-account/knock-plans).
+
+| Region | Region code | Hosted in                         | Dashboard                                                                           |
+| ------ | ----------- | --------------------------------- | ----------------------------------------------------------------------------------- |
+| US     | `us`        | US East (Ohio)                    | <a href="https://dashboard.knock.app" target="_blank">dashboard.knock.app</a>       |
+| EU     | `eu`        | Frankfurt, Germany (eu-central-1) | <a href="https://dashboard.eu.knock.app" target="_blank">dashboard.eu.knock.app</a> |
+
+## Choose a region
+
+You choose your account's region when you sign up. An account can't move to another region later, so choose the region where your recipient and message data should live before you start sending.
+
+To use more than one region, create an account in each. See [accounts in more than one region](#accounts-in-more-than-one-region).
+
+## Hosts by region
+
+Each region has its own hosts. Use your region's hosts everywhere you connect to Knock: API requests, SDK configuration, the CLI, and firewall or link allowlists.
+
+| Service                           | US                                                                               | EU                       |
+| --------------------------------- | -------------------------------------------------------------------------------- | ------------------------ |
+| Dashboard                         | `dashboard.knock.app`                                                            | `dashboard.eu.knock.app` |
+| API and WebSockets                | `api.knock.app`                                                                  | `api.eu.knock.app`       |
+| Management API                    | `control.knock.app`                                                              | `control.eu.knock.app`   |
+| MCP server                        | `mcp.knock.app` (serves every region)                                            | `mcp.eu.knock.app`       |
+| MCP and CLI sign-in               | `signin.knock.app`                                                               | `signin.knock.app`       |
+| Hosted preference center          | `p.knock.app`                                                                    | `p.eu.knock.app`         |
+| Link and open tracking            | See [tracking domains](/send-notifications/tracking#link-click-tracking-domains) | `e1.eu.knock.app`        |
+| Unsubscribe and fallback tracking | `c.knock.app`                                                                    | `c.eu.knock.app`         |
+| Knock test email sender           | `outbound.knock.app`                                                             | `outbound.eu.knock.app`  |
+
+Outbound webhooks come from a fixed set of IP addresses in each region. See [IP addresses](/developer-tools/outbound-webhooks/overview#ip-addresses-for-firewall-whitelisting).
+
+## Connect to your region
+
+Knock's tools connect to the US region by default. If your account is in another region, point each tool at your region's hosts.
+
+- **API and SDKs.** Send API requests to your region's API host and Management API requests to its Management API host. Each Knock SDK takes a host or base URL option. See [set your region](/developer-tools/sdks#set-your-region).
+- **CLI.** `knock login` uses the region of the account you sign in to. With a service token, pass `--region` or set `KNOCK_REGION` to your region code. See [CLI global flags](/cli/overview/global-flags).
+- **MCP server.** `https://mcp.knock.app/mcp` serves every region. To keep requests out of the US, connect to your region's MCP host instead. See [regions](/ai/mcp-server#regions) in the MCP server docs.
+- **Dashboard links in these docs.** Links across the docs point to `dashboard.knock.app`. If your account is in another region, open the same path on your region's dashboard.
+
+## Data held outside your region
+
+Knock stores and processes your account's data in its region. That covers your recipients and their preferences, workflows and templates, messages and their delivery logs, and the rest of your account's configuration.
+
+Knock holds a small amount of data in the US for every account, whatever its region:
+
+- **MCP and CLI sign-in.** One sign-in service, hosted by WorkOS in the US, serves every region. It holds the name and email address of anyone who signs in to the [Knock MCP server](/ai/mcp-server) or the [Knock CLI](/developer-tools/knock-cli).
+- **Account directory.** A directory maps each Knock account to its region, so that sign-in can send you to the right one.
+- **Billing.** Knock bills through Orb and Stripe. Usage reported for billing identifies recipients by a hashed ID.
+- **AI features.** Model inference for the [Knock agent](/ai/agent) and other AI features runs in your account's region. Request logs and usage records for billing are kept in the US.
+- **Notifications to dashboard users.** Notifications that Knock sends to your account's members, such as invitations and alerts, are sent from Knock's US account.
+
+## Feature availability
+
+These features aren't available in the EU region yet:
+
+- **[Custom domains](/manage-your-account/custom-domains).** EU accounts use Knock's own tracking and [hosted preference center](/preferences/hosted-preference-center) domains.
+- **[Vercel integration](/integrations/extensions/vercel).**
+- **Stripe Projects.** Accounts created through Stripe Projects are in the US region.
+- **The Knock agent in Slack.** You can't start a [Knock agent](/ai/agent#start-from-slack) session from Slack.
+
+## Accounts in more than one region
+
+Knock accounts in different regions operate independently. Each has its own members, API keys, service tokens, and billing. Knock doesn't automatically share or synchronize anything between them. If you belong to accounts in more than one region, sign in to each region's dashboard separately. To keep resources in step across accounts, use the [Management API](/developer-tools/management-api). See [managing multiple accounts](/manage-your-account/knock-plans#managing-multiple-accounts).
+
+When you sign in to the MCP server or the CLI, the sign-in page asks which account to continue as. Use its region menu to switch between your accounts in each region.
