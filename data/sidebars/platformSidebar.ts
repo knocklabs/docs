@@ -255,6 +255,7 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
       { slug: "/data-obfuscation", title: "Data obfuscation" },
       { slug: "/account-timezone", title: "Account timezone" },
       { slug: "/data-retention", title: "Data retention" },
+      { slug: "/data-residency", title: "Data residency" },
       { slug: "/custom-domains", title: "Custom domains" },
       { slug: "/managing-assets", title: "Managing assets" },
       { slug: "/resource-search", title: "Resource search" },
