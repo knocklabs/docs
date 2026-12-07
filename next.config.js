@@ -255,6 +255,11 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: "/designing-workflows/exit-criteria",
+        destination: "/workflows/exit-criteria",
+        permanent: true,
+      },
+      {
         source: "/designing-workflows/step-conditions",
         destination: "/workflows/step-conditions",
         permanent: true,

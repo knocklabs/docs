@@ -81,6 +81,7 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
       },
       { slug: "/conditions", title: "Conditions" },
       { slug: "/step-conditions", title: "Step conditions" },
+      { slug: "/exit-criteria", title: "Exit criteria" },
       { slug: "/send-windows", title: "Send windows" },
       { slug: "/validating-trigger-data", title: "Validating trigger data" },
       { slug: "/testing-workflows", title: "Testing workflows" },

@@ -86,9 +86,13 @@ Source events can't be mapped directly to a cancel action. Use one of the follow
 
 ### Wait for event step
 
-A [wait for event step](/workflows/functions/wait-for-event) pauses a workflow run and terminates it if a second source event arrives while it waits. If the configured event doesn't arrive within the wait time, the run continues. This is the best option when the event that should stop the run also comes from a source.
+A [wait for event step](/workflows/functions/wait-for-event) pauses a workflow run at a specific point and stops it if a matching source event arrives during the wait. If the event doesn't arrive, the run continues once the wait ends. It's most useful when the event comes from a source and only matters at one point in the workflow, such as right before a reminder goes out.
 
 For example, a workflow triggered by a Stripe `invoice.created` event sends a payment reminder, and an `invoice.paid` event for the same customer should stop it. Add a wait for event step that listens for `invoice.paid` before the step that sends the reminder. See [wait for an external action](/workflows/functions/wait-for-event#wait-for-an-external-action-before-sending-a-follow-up) for how to configure the step.
+
+### Exit criteria
+
+Add [exit criteria](/workflows/exit-criteria#source-event) to a workflow to stop a run if a matching source event arrives at any point while it's paused. Exit criteria are most useful when the event that should cancel the run comes from a source and should exit the workflow no matter which step it is paused on. In the Stripe example above, exit criteria on `invoice.paid` stop the reminder whether the run is paused at a delay, a batch, or a wait for event step.
 
 ### Cancellation API
 
