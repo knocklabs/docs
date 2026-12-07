@@ -14,7 +14,7 @@ Here are some examples of how you can use the MCP server in your workflow:
 
 ## Get started
 
-The Knock MCP server is a remote server—no local installation or Node.js setup is required. You connect to `https://mcp.knock.app/mcp` directly from your MCP client. Interactive clients authenticate with your Knock account via OAuth. For CI and other headless environments, you can authenticate with a [service token](#authenticate-with-a-service-token).
+The Knock MCP server is a remote server—no local installation or Node.js setup is required. You connect to `https://mcp.knock.app/mcp` directly from your MCP client. The same URL serves accounts in every [region](#regions): you choose your account, and with it the region, when you [sign in](#sign-in) with your Knock account via OAuth. For CI and other headless environments, you can authenticate with a [service token](#authenticate-with-a-service-token).
 
 We've added setup instructions below for Claude, Claude Code, Cursor, and fx, but the same instructions apply to any other MCP client-compatible application.
 
@@ -73,6 +73,53 @@ claude mcp add --transport http knock https://mcp.knock.app/mcp
 
 See the <a href="https://fx.sh/docs/capabilities/mcp" target="_blank" rel="noopener">fx MCP docs</a> for more configuration options.
 
+## Sign in
+
+Your MCP client opens a browser window at `signin.knock.app`, the sign-in page for every region.
+
+1. Sign in with your Knock account.
+2. Choose the account to continue as. If you have accounts in more than one region, use the region menu to switch between them.
+3. Choose the access to grant the client: **Read and write** or **Read only**. With **Read only**, the client gets only tools that read from your account, and the [Knock agent](/ai/agent) runs in Ask mode.
+
+To change the access you granted, or to switch accounts, remove the server from your client and add it again.
+
+### Reconnect after the sign-in change
+
+<Callout
+  type="warning"
+  title="Connections made before the new sign-in must be added again."
+  text={
+    <>
+      On December 2, 2026, Knock moved MCP sign-in to{" "}
+      <code>signin.knock.app</code>. Connections that were authorized before the
+      change stop working. Remove the Knock MCP server from your client and add
+      it again to sign in.
+    </>
+  }
+/>
+
+Remove the old connection, then follow the [get started](#get-started) steps for your client again:
+
+- **Claude.** Go to **Settings** > **Connectors**, disconnect Knock, and connect it again.
+- **Claude Code.** Run `claude mcp remove knock`, then add the server again.
+- **Cursor.** Delete the `knock` entry from your `mcp.json` file under **Settings** > **Cursor Settings** > **Tools & Integrations**, then add it again.
+- **fx.** Remove the `knock` server from your fx MCP config, then add it again.
+
+Connections that authenticate with a [service token](#authenticate-with-a-service-token) aren't affected.
+
+## Regions
+
+Knock runs the MCP server in each [region](/manage-your-account/data-residency). `https://mcp.knock.app/mcp` serves accounts in every region, and each region outside the US also has its own URL that serves only that region's accounts.
+
+| Region | MCP URL                        |
+| ------ | ------------------------------ |
+| Any    | `https://mcp.knock.app/mcp`    |
+| EU     | `https://mcp.eu.knock.app/mcp` |
+
+`mcp.knock.app` reads the region from the account you signed in as and hands the request to that region's MCP server, which checks the credential again and handles the request in the region. Knock doesn't cache your account's data in the US, but the request does pass through the US on its way. If your requests must stay in your region, connect to your region's URL instead.
+
+Both URLs sign you in at `signin.knock.app`. See [data held outside your region](/manage-your-account/data-residency#data-held-outside-your-region).
+
 ## Authenticate with a service token
 
 For environments that cannot complete a browser OAuth flow, such as CI pipelines or unattended agents, pass a Knock [service token](/developer-tools/service-tokens) (`knock_st_…`) as a bearer credential. MCP clients that set an `Authorization` header skip OAuth.
@@ -96,7 +143,9 @@ Generate a service token from the dashboard under **Settings > Service tokens**,
 
 Replace `${KNOCK_SERVICE_TOKEN}` with your token, or keep the environment variable if your client interpolates it.
 
-Service-token sessions skip the consent screen and enable all MCP capabilities. To limit what a session can do, [scope the token's access](/developer-tools/service-tokens#choose-a-tokens-access).
+Service tokens work with `mcp.knock.app` and with your region's MCP URL. When using a service token with `mcp.knock.app`, Knock tries the US region first and then tries other regions if necessary. To keep requests in your region, use your region's MCP URL in the config above.
+
+Sessions authenticated with a service token skip sign-in and enable every tool group, including the deprecated ones, with read and write access. To limit what a session can do, [scope the token's access](/developer-tools/service-tokens#choose-a-tokens-access).
 
 <Callout
   type="info"
@@ -106,38 +155,58 @@ Service-token sessions skip the consent screen and enable all MCP capabilities. 
 
 ## Capabilities
 
-When connecting to the Knock MCP server with OAuth, you can choose exactly which capabilities to enable. The MCP server exposes a curated subset of Knock functionality — focused on reading and managing resources, running the Knock agent, inspecting environments, and searching documentation. Limiting the active capabilities to only what you need keeps the tool list manageable and reduces the risk of unintended changes.
+The MCP server groups its tools into tool groups. A session without a `groups` query parameter gets the groups that are on by default. To choose groups yourself, add each group's key to the MCP URL as a comma-separated `groups` query parameter:
 
-When you authenticate with a [service token](#authenticate-with-a-service-token), the consent screen is skipped and all capabilities are enabled.
+```bash
+https://mcp.knock.app/mcp?groups=code-mode-mapi,debug,documentation
+```
 
-| Capability           | Description                                                                                 | Enabled by default |
-| -------------------- | ------------------------------------------------------------------------------------------- | ------------------ |
-| **Read resources**   | Inspect Knock configuration via the Management API (GET requests)                           | Yes                |
-| **Manage resources** | Create and update Knock configuration via the Management API (write requests)               | Yes                |
-| **Knock agent**      | Use the Knock agent to create and manage workflows, broadcasts, guides, and other resources | Yes                |
-| **Debug**            | Inspect environments and view sent message logs                                             | Yes                |
-| **Manage data**      | Manage users, tenants, and object data                                                      | No                 |
-| **Documentation**    | Search Knock documentation                                                                  | Yes                |
+Limiting the active groups to only what you need keeps the tool list manageable and reduces the risk of unintended changes.
 
-The consent screen also lists legacy **Manage resources** and **Commits** capabilities under a collapsed **Deprecated** section. They're off by default, and the **Read resources** and **Manage resources** capabilities in the table above replace them.
+| Group                          | Key                | Description                                                                                                       | On by default |
+| ------------------------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------- | ------------- |
+| **Management API (code mode)** | `code-mode-mapi`   | Search the Management API spec and call the [Management API](/developer-tools/management-api) from sandboxed code | Yes           |
+| **Knock agent**                | `knock-agent`      | Use the Knock agent to create and manage workflows, broadcasts, guides, and other resources                       | Yes           |
+| **Debug**                      | `debug`            | Inspect environments and view sent message logs                                                                   | Yes           |
+| **Documentation**              | `documentation`    | Search Knock documentation                                                                                        | Yes           |
+| **Manage data**                | `manage-data`      | Manage users, tenants, and object data                                                                            | No            |
+| **Manage resources**           | `manage-resources` | Deprecated. Per-resource tools for workflows, channels, templates, and layouts                                    | No            |
+| **Commits**                    | `commits`          | Deprecated. Commit and promote changes                                                                            | No            |
+
+The **Manage resources** and **Commits** groups are deprecated. **Management API (code mode)** covers the same operations.
+
+### Read-only Management API access
+
+The **Management API (code mode)** group has read and write tools by default. Add `mapi=read` to the URL to keep only its read tools:
+
+```bash
+https://mcp.knock.app/mcp?groups=code-mode-mapi,debug,documentation&mapi=read
+```
+
+Choosing **Read only** when you [sign in](#sign-in) goes further. It limits every group to its read tools, and Knock enforces it on every Management API call the session makes.
 
 ### Knock agent capability
 
-The **Knock agent** capability enables tools that invoke the same [Knock agent](/ai/agent) available in the dashboard. When enabled, your MCP client can start agent sessions to create and manage workflows, broadcasts, guides, and other resources through a conversational interface.
+The **Knock agent** group enables tools that invoke the same [Knock agent](/ai/agent) available in the dashboard. When enabled, your MCP client can start agent sessions to create and manage workflows, broadcasts, guides, and other resources through a conversational interface.
 
-This capability is useful when you want the agent to handle complex, multi-step tasks that benefit from its built-in knowledge of Knock best practices and resource relationships. For simpler, direct operations, the **Read resources** and **Manage resources** capabilities provide lower-level access through the Management API.
+This group is useful when you want the agent to handle complex, multi-step tasks that benefit from its built-in knowledge of Knock best practices and resource relationships. For direct operations, the **Management API (code mode)** group provides lower-level access through the Management API.
 
 If you need capabilities the MCP server doesn't expose — such as local file scaffolding for new resources, validating them before push, or working entirely offline against a checked-in repo — reach for the [Knock CLI](/ai/cli) instead.
 
 ## What tools are available?
 
-The tools your MCP client gets depend on the capabilities you enable. The **Debug**, **Manage data**, and **Documentation** capabilities use tools from the Knock Agent Toolkit, listed in its [tools reference](/developer-tools/agent-toolkit/tools-reference).
+The groups you enable determine which tools your MCP client can access. The **Debug**, **Manage data**, and **Documentation** groups use tools from the Knock Agent Toolkit, listed in its [tools reference](/developer-tools/agent-toolkit/tools-reference).
 
-With **Manage resources** enabled, the MCP server can delete resources that the Management API supports deleting. Turn off **Manage resources** for a read-only session.
+| Group                          | Tools                                                      |
+| ------------------------------ | ---------------------------------------------------------- |
+| **Management API (code mode)** | `search_mapi`, `execute_mapi_read`, `execute_mapi_write`   |
+| **Knock agent**                | `start_knock_agent`, `get_knock_agent`, `stop_knock_agent` |
+
+`execute_mapi_write` can create, update, and delete any resource that the Management API supports. It's left out when the session has read-only access.
 
 ### Workflow-specific tools
 
-The Knock MCP server exposes a full suite of tools for creating and managing workflows. Using the MCP server you can:
+Using the MCP server you can:
 
 - Create a workflow with natural language: "create a workflow that sends a welcome email to new users"
 - Create a delay or batch step within your workflow: "delay for 3 days" or "batch for 10 minutes"
@@ -177,6 +246,7 @@ See the [skills page](/ai/skills) for the full catalog of available skills and w
 - [Cursor plugin](/ai/plugins/cursor)
 - [Grok Bot plugin](/ai/plugins/grok-bot)
 - [Service tokens](/developer-tools/service-tokens)
+- [Regions and data residency](/manage-your-account/data-residency)
 - [Building with LLMs](/developer-tools/building-with-llms)
 - [Knock Agent Toolkit](/developer-tools/agent-toolkit/overview)
 
@@ -188,10 +258,10 @@ See the [skills page](/ai/skills) for the full catalog of available skills and w
     anchorSlug="faq-too-many-tools-warning"
   >
     Some MCP clients will warn you about having more than 50 tools. The default
-    capabilities stay well under that limit. If you see the warning, turn off
-    the deprecated capabilities. Service-token sessions enable all capabilities,
-    including the deprecated ones, so you may see this warning in headless
-    clients.
+    tool groups stay well under that limit. If you see the warning, check that
+    your MCP URL doesn't add the deprecated groups in its `groups` query
+    parameter. Service-token sessions enable every group, including the
+    deprecated ones, so you may see this warning in headless clients.
   </Accordion>
   <Accordion
     title="Why do I receive an error in Cursor when I try to use one of the available MCP tools?"
@@ -201,6 +271,22 @@ See the [skills page](/ai/skills) for the full catalog of available skills and w
     servers, or switch models,"_ check which model is selected for the Cursor
     agent. Make sure it's explicitly set to a supported model like
     `claude-sonnet-4` rather than relying on automatic model selection.
+  </Accordion>
+  <Accordion
+    title="Which MCP URL should I use for my region?"
+    anchorSlug="faq-eu-account-url"
+  >
+    Either works. `https://mcp.knock.app/mcp` serves every region. Use
+    `https://mcp.eu.knock.app/mcp` if your requests must not pass through the
+    US. See [regions](#regions).
+  </Accordion>
+  <Accordion
+    title="Why did my MCP connection stop working?"
+    anchorSlug="faq-connection-stopped-working"
+  >
+    Connections authorized before Knock moved MCP sign-in to `signin.knock.app`
+    must be removed and added again. See [reconnect after the sign-in
+    change](#reconnect-after-the-sign-in-change).
   </Accordion>
   <Accordion
     title="Can I use a service token instead of signing in with my account?"
