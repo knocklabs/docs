@@ -19,9 +19,9 @@ tags:
 
 Knock emails are built from two pieces: layouts and templates.
 
-The **layout** is the shared "frame" of your email. The header, footer, and any HTML or CSS you want applied across templates. You define it once so every email renders consistently.
+The **layout** is the shared "frame" of your email: the header, footer, and any HTML or CSS you want applied across templates. You define it once so every email renders consistently.
 
-The **template** is the body of a specific email, authored in an email workflow step. At send time, Knock injects the template into the `{{content}}` variable of its layout to produce the final email.
+The **template** is the body of a specific email, authored in an email workflow step. At send time, Knock injects the template into the `{{ content }}` variable of its layout to produce the final email.
 
 Here's an example of a transactional email we send at Knock, with the template content merged into the layout. Green is the template, blue is the layout.
 
@@ -39,11 +39,11 @@ Every Knock account starts with a default layout at <a href="https://dashboard.k
 
 Click the "Default" layout to open it. The **General** tab holds the layout's settings. To edit the HTML and CSS directly, open the **Editor** tab.
 
-Each layout also includes a plaintext version. To edit it, open the **Editor** tab and click **Plaintext**. It works the same way: the plaintext body of your template is injected into `{{content}}`.
+Each layout also includes a plaintext version. To edit it, open the **Editor** tab and click **Plaintext**. It works the same way: the plaintext body of your template is injected into `{{ content }}`.
 
 ### Preview text
 
-Preview text is the line most email clients show after the subject in the inbox. You can set it on each individual template in the **Preview text** field of the email template editor, below **Subject**. The default layout supports it automatically.
+Preview text is the line most email clients show after the subject in the inbox. You can set it on each individual template in the **Preview text** field of the [email template editor](/template-editor/email-templates#template-settings), below **Subject**. The default layout supports it automatically.
 
 If a template sets preview text and its [selected layout](#select-a-layout) has no slot, the template editor shows "No preview text slot found in your layout." To add the slot to a custom layout, see [including preview text](#including-preview-text).
 
@@ -225,7 +225,7 @@ To opt a custom layout in to dark mode, add color scheme meta tags, set `color-s
 
 #### Swapping logos and icons in dark mode
 
-If your logo or icon doesn't render well on a dark background, upload dark-mode versions in account branding and expose them via `vars.branding.dark_logo_url` and `vars.branding.dark_icon_url`. Render both images in your layout and toggle them with CSS:
+If your logo or icon doesn't render well on a dark background, set dark mode versions in your account branding or in the layout's [branding overrides](#branding) so that they're available as `vars.branding.dark_logo_url` and `vars.branding.dark_icon_url`. Render both images in your layout and toggle them with CSS:
 
 ```html title="Rendering light and dark logos"
 {% assign dark_logo_url = vars.branding.dark_logo_url | default:
@@ -297,14 +297,12 @@ To use [preview text](#preview-text) in a custom layout, add a `{{ preview_text 
 
 ### Styling buttons
 
-The Knock default email layout automatically styles buttons using your branding colors, with full support for dark mode.
+The default layout colors visual editor buttons with your [branding](#branding), in both light and dark mode. Visual editor buttons use the `.block-button` class with `--solid` and `--outline` variants:
 
-Buttons inserted via the visual editor use the `.block-button` class with `--solid` and `--outline` variants. The default layout styles these using your branding colors:
+- **Solid buttons** (`.block-button--solid`) use `primary_color` as the background and `primary_color_contrast` as the text color. In dark mode, they use `dark_primary_color` and `dark_primary_color_contrast`.
+- **Outline buttons** (`.block-button--outline`) have a transparent background, with `primary_color` as the text and border color. In dark mode, they use `dark_primary_color`.
 
-- **Solid buttons** (`.block-button--solid`) use `primary_color` as the background and `primary_color_contrast` as the text color.
-- **Outline buttons** (`.block-button--outline`) use a transparent background with `primary_color` as the text and border color.
-
-Each button's individual style attributes from the visual editor (font size, padding, border radius, etc.) are preserved.
+In dark mode, these colors replace any colors you set on a button in the visual editor. To change how buttons look in every email that uses the layout, update your branding colors, or edit these rules in the layout's **Editor** tab:
 
 ```css title="Visual editor button styling"
 /* Light mode */
@@ -341,11 +339,9 @@ The visual editor renders button colors as static inline `style` attributes, whi
 - **Light mode.** The button respects per-button colors set in the visual editor.
 - **Dark mode.** The layout forces branding-aware colors to ensure readability.
 
-If you need full control over button colors in dark mode, you can customize the dark mode styles in your layout or create a custom layout with your own button styling.
-
 ### Injecting workflow run scope into a layout at runtime
 
-You can reference workflow-run-scoped variables in your layout with standard Liquid syntax, as long as they appear _after_ `{{content}}` is first rendered. (For variables needed _above_ `{{content}}`, see [pre-content variables](/integrations/email/layouts#defining-pre-content-variables) below.)
+You can reference workflow-run-scoped variables in your layout with standard Liquid syntax, as long as they appear _after_ `{{ content }}` is first rendered. (For variables needed _above_ `{{ content }}`, see [pre-content variables](#defining-pre-content-variables).)
 
 For example, if your template uses a <a href="https://shopify.github.io/liquid/tags/variable/" target="_blank" rel="noopener">Liquid capture tag</a> to define `formatted_price`, you can drop `{{formatted_price}}` into your layout's footer to render it.
 
@@ -353,7 +349,7 @@ For example, if your template uses a <a href="https://shopify.github.io/liquid/t
 
 At send time, Knock compiles your template into its layout's `{{ content }}` tag to produce the final email. If you need a template-level variable to be available _above_ `{{ content }}` in your layout, use **pre-content variables**.
 
-To set them, open the email template editor and click the gear icon (⚙️) at the top of the template editor to open the template settings modal. Add your variables to the pre-content field using Liquid syntax.
+To set them, click the gear icon (⚙️) in the email template editor to open its settings and add your variables to the **Pre-content** field using Liquid syntax.
 
 Pre-content variables are useful for:
 
@@ -374,13 +370,13 @@ Pre-content variables are useful for:
 
 ## Layouts and the visual template editor
 
-You can use the [visual template editor](/template-editor/email-templates#visual-editing-with-drag-and-drop-components) to compose your template's `content` regardless of which layout the email step uses.
+You can use the [visual template editor](/template-editor/email-templates#visual-template-editor) to compose your template's `content` regardless of which layout the email step uses.
 
 When you insert components like buttons and dividers from the visual editor, Knock auto-generates CSS from a set of base component styles (see below), which you can override to match your design system.
 
 #### Updating base component styles
 
-Visual editor components use the base styles below, which Knock auto-injects into the top of your layout's `<head>` at runtime. To match your design system, override them in your layout's `<head>`. The visual template editor only renders component styles in preview mode, so check your overrides in the preview.
+Visual editor components use the base styles below, which Knock auto-injects into the top of your layout's `<head>` at runtime. To match your design system, override them in your layout's `<head>`. The visual editor's canvas doesn't apply your layout's CSS, so check your overrides in the preview pane.
 
 Because these styles are injected at runtime, overrides must use `!important` to win — for example, `font-size: 20px !important;` to change the `block-button-sm` font size.
 
