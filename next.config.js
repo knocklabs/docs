@@ -15,6 +15,18 @@ const nextConfig = {
 
   transpilePackages: ["next-mdx-remote", "streamdown"],
 
+  // @inkeep/cxkit-primitives imports solveChallenge from the altcha-lib
+  // package root and calls it as solveChallenge(challenge, salt, algorithm,
+  // maxnumber). altcha-lib 2.x keeps that function on altcha-lib/v1 and
+  // changes the package root to the v2 solver. The package.json resolution
+  // installs 2.10.0, which fixes GHSA-w59c-pxq6-rgch in the v1 verifier.
+  // This alias keeps the Inkeep captcha solver on that patched v1 entry.
+  turbopack: {
+    resolveAlias: {
+      "altcha-lib": "./node_modules/altcha-lib/dist/esm/v1/index.js",
+    },
+  },
+
   serverExternalPackages: [
     "remark-gfm",
     "micromark-extension-gfm",
