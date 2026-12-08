@@ -103,7 +103,7 @@ function ApiReferenceMethod({
             <Heading as="h3" size="2" weight="medium">
               Endpoint
             </Heading>
-            <Stack direction="row" gap="1">
+            <Stack direction="row" gap="1" wrap="wrap">
               <Endpoint
                 method={methodType.toUpperCase()}
                 path={endpoint}
