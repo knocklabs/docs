@@ -535,7 +535,12 @@ function getMethodMarkdownContent(
   content += `\`${methodType.toUpperCase()} ${endpoint}\`\n\n`;
 
   // Add rate limit info if available
-  if (openApiOperation["x-ratelimit-tier"]) {
+  if (openApiOperation["x-ratelimit-tiers"]) {
+    const tiers = openApiOperation["x-ratelimit-tiers"]
+      .map((t: { tier: number; label: string }) => `${t.tier} (${t.label})`)
+      .join(", ");
+    content += `**Rate limit tier:** ${tiers}\n\n`;
+  } else if (openApiOperation["x-ratelimit-tier"]) {
     content += `**Rate limit tier:** ${openApiOperation["x-ratelimit-tier"]}\n\n`;
   }
 
