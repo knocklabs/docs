@@ -6,9 +6,10 @@ import Link from "next/link";
 type Props = {
   tier: 1 | 2 | 3 | 4 | 5;
   isBatch?: boolean;
+  label?: string;
 };
 
-const RateLimit: React.FC<Props> = ({ tier, isBatch = false }) => {
+const RateLimit: React.FC<Props> = ({ tier, isBatch = false, label }) => {
   const router = useRouter();
   const paths = router.asPath.split("/");
   const pathname = paths[1];
@@ -50,8 +51,9 @@ const RateLimit: React.FC<Props> = ({ tier, isBatch = false }) => {
 
   const color = isBatch ? batchConfig[tier].color : tierConfig[tier].color;
   const tagStyle = { cursor: "pointer", textDecoration: "none" };
-  const label = (
+  const tagLabel = (
     <>
+      {label && `${label}: `}
       {isBatch ? "Batch Tier " : "Tier "}
       {tier}
     </>
@@ -68,11 +70,11 @@ const RateLimit: React.FC<Props> = ({ tier, isBatch = false }) => {
           color={color}
           style={tagStyle}
         >
-          {label}
+          {tagLabel}
         </Tag>
       ) : (
         <Tag as="div" color={color} style={tagStyle}>
-          {label}
+          {tagLabel}
         </Tag>
       )}
     </Tooltip>
