@@ -237,6 +237,19 @@ export const CLI_SIDEBAR: SidebarContent[] = [
   },
 
   {
+    title: "Preference categories",
+    slug: "/cli/preference-category",
+    pages: [
+      { slug: "/", title: "Overview" },
+      { slug: "/file-structure", title: "File structure" },
+      { slug: "/list", title: "List preference categories" },
+      { slug: "/get", title: "Get preference category" },
+      { slug: "/pull", title: "Pull preference categories" },
+      { slug: "/push", title: "Push preference categories" },
+    ],
+  },
+
+  {
     title: "Reusable requests",
     slug: "/cli/reusable-request",
     pages: [
@@ -272,6 +285,19 @@ export const CLI_SIDEBAR: SidebarContent[] = [
       { slug: "/", title: "Overview" },
       { slug: "/list", title: "List sources" },
       { slug: "/get", title: "Get source" },
+    ],
+  },
+
+  {
+    title: "Tags",
+    slug: "/cli/tag",
+    pages: [
+      { slug: "/", title: "Overview" },
+      { slug: "/file-structure", title: "File structure" },
+      { slug: "/list", title: "List tags" },
+      { slug: "/get", title: "Get tag" },
+      { slug: "/pull", title: "Pull tags" },
+      { slug: "/push", title: "Push tags" },
     ],
   },
 

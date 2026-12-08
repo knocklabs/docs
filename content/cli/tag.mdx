@@ -1,0 +1,176 @@
+---
+title: Tags
+description: Commands for managing tags in the Knock CLI.
+---
+
+<Section path="/tag">
+<ContentColumn>
+
+Tag commands enable you to manage your account's tags from the CLI. Tags label workflows, partials, guides, and broadcasts.
+
+Tags are account-wide and are not tied to an environment, so tag commands take no `--environment`, `--branch`, or `--commit` flag. A push takes effect immediately in every environment, and Knock does not create a commit for it.
+
+`knock pull` and `knock push` include tags, and `knock push` pushes them before the resources that use them. If the service token can't read or manage tags, those commands skip `tags.json` and continue with the other resources.
+
+</ContentColumn>
+</Section>
+
+<Section title="Tag file structure" path="/tag/file-structure">
+<ContentColumn>
+
+Tags are stored in one `tags.json` file in the `config` directory of your knock directory, as an object keyed by tag name. A tag name can contain spaces and slashes, so tags don't get a directory each.
+
+{/* prettier-ignore */}
+<PreTextDiagram description="Local tag files structure">
+{`config/
+├── preference_categories.json
+└── tags.json`}
+</PreTextDiagram>
+
+Each tag has two fields you can edit:
+
+- **description.** Optional context about what the tag is for, or `null`.
+- **color.** An optional hex color, such as `#3B82F6`, or `null`.
+
+```json title="Example tags.json"
+{
+  "billing": {
+    "description": "Billing workflows",
+    "color": "#3B82F6"
+  },
+  "onboarding": {
+    "description": null,
+    "color": null
+  }
+}
+```
+
+</ContentColumn>
+</Section>
+
+<Section title="knock tag list [flags]" path="/tag/list">
+<ContentColumn>
+
+Display all tags in the account.
+
+### Flags
+
+<Attributes>
+  <Attribute name="--json" type="string" description="Format output as json." />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock tag list
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock tag get <tag_name> [flags]" path="/tag/get">
+<ContentColumn>
+
+Display a single tag.
+
+### Flags
+
+<Attributes>
+  <Attribute name="--json" type="string" description="Format output as json." />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock tag get billing
+```
+
+```bash title="Tag name with spaces"
+knock tag get "team / ops"
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock tag pull <tag_name> [flags]" path="/tag/pull">
+<ContentColumn>
+
+Pull one or all tags into `tags.json` in the local file system. Pulling one tag adds or updates its entry and keeps the others. With `--all`, the file is replaced with every tag in the account.
+
+By default this command resolves the `config` directory via your `knock.json` file. When not set, it uses the current working directory.
+
+Knock CLI asks to confirm before writing to the local file system.
+
+See the [tag file structure](/cli/tag/file-structure) section for what the file holds.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--all"
+    type="boolean"
+    description="Whether to pull all tags, replacing the contents of tags.json. Defaults to false."
+  />
+  <Attribute
+    name="--config-dir"
+    type="directory"
+    description="The config directory to write tags.json into. Defaults to the config directory from knock.json, or the current working directory."
+  />
+  <Attribute
+    name="--force"
+    type="boolean"
+    description="Removes the confirmation prompt. Defaults to false."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Pull one tag"
+knock tag pull billing
+```
+
+```bash title="Pull all tags"
+knock tag pull --all --force
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock tag push <tag_name> [flags]" path="/tag/push">
+<ContentColumn>
+
+Push one or all tags from `tags.json` to Knock. A tag that doesn't exist yet is created, and an existing tag's description and color are replaced with the values in the file. Tags missing from the file are left as they are.
+
+The change takes effect immediately in every environment, including production.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--all"
+    type="boolean"
+    description="Whether to push every tag in tags.json. Defaults to false."
+  />
+  <Attribute
+    name="--config-dir"
+    type="directory"
+    description="The config directory to find tags.json in. Defaults to the config directory from knock.json, or the current working directory."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Push one tag"
+knock tag push billing
+```
+
+```bash title="Push all tags"
+knock tag push --all
+```
+
+</ExampleColumn>
+</Section>
