@@ -13,7 +13,7 @@ const nextConfig = {
     "/api/md/*": ["./public/**/*.md"],
   },
 
-  transpilePackages: ["next-mdx-remote", "streamdown"],
+  transpilePackages: ["next-mdx-remote"],
 
   // @inkeep/cxkit-primitives imports solveChallenge from the altcha-lib
   // package root and calls it as solveChallenge(challenge, salt, algorithm,
