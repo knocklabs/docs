@@ -5,7 +5,7 @@ tags: ["regional accounts", "sync", "data residency"]
 section: Tutorials
 ---
 
-When you use [data residency](/manage-your-account/data-residency) with a Knock account in separate regions, a sync keeps their notification content consistent. This tutorial walks through building that sync for the [recommended model](/tutorials/multiple-regions/overview#how-changes-reach-each-region), where approved changes in your main account flow to every regional account.
+When you run Knock accounts in more than one [region](/manage-your-account/data-residency), you'll establish a sync job to keep their messaging consistent. This tutorial walks through building that sync for the [recommended model](/tutorials/multiple-regions/overview#how-changes-reach-each-region), where approved changes in your main account flow to every regional account.
 
 This tutorial is for engineers who will build and operate the sync, and the steps provided apply to any CI system. The recommended approach assumes a main account in the US and one regional account in the EU, with development, staging, and production environments in both accounts.
 
@@ -47,9 +47,8 @@ This tutorial assumes you have:
 
 - Completed [planning your account structure](/tutorials/multiple-regions/overview#plan-your-account-structure), including enabling environments in every account. The examples in this tutorial use development, staging, and production.
 - Installed [Knock CLI](/cli/overview/installation), a release after v1.7.0.
-- Noted each account's [region](/manage-your-account/data-residency). A service token doesn't carry its account's region, so for any account outside the US region, pass `--region` with each CLI command. Since the sync works with accounts in more than one region, pass the flag on every command rather than setting `KNOCK_REGION`, which applies to every command in the shell. See the [global flags](/cli/overview/global-flags) docs for `--region`.
-- Set `MAIN_REGION` to the main account's region code and `REGION` to the regional account's code in each run. The examples use those variables on every CLI command.
-- Generated a [service token](/developer-tools/service-tokens) for each account.
+- Noted each account's [region](/manage-your-account/data-residency). A service token doesn't carry its account's region, so the CLI sends requests to the US region unless you set the [CLI's region](/cli/overview/global-flags) with `--region`. Each run works with both the main account and a regional account, which are often in different regions, so the examples pass `--region` on every command. Set `MAIN_REGION` to the main account's region code and `REGION` to the regional account's, such as `us` and `eu`. Leave `KNOCK_REGION` unset, so a command that's missing `--region` doesn't pick up the wrong region from the shell.
+- Generated a [service token](/developer-tools/service-tokens) for each account. The examples pass the main account's token from `MAIN_TOKEN` and the regional account's from `REGION_TOKEN`, with `--service-token` on every command.
 - Checked your shared Knock resources in to a `.knock` directory in a repository. See [local development](/tutorials/integrating-into-cicd#local-development) in the CI/CD tutorial for more information.
 
 {/* TODO (knock-cli #986, knock-cli #996 / PLA-4720): Replace "a release after v1.7.0" with the first version that includes both the `knock audience push` fix for `--environment` and `--commit` (#986) and `knock message-type push --preserve-semver` (#996). Also confirm control#13747 is deployed, since the CLI flag has no effect without it. */}
@@ -106,7 +105,7 @@ We recommend designing the sync runner to:
   >
     No. The sync only pushes resources that were promoted in the main account,
     so a region-specific resource with its own key is never touched. You could
-    consider adding a prefix, such as `eu-` to region-specific resources, to
+    consider adding a prefix, such as `eu-`, to region-specific resources, to
     ensure their keys never match a shared resource.
   </Accordion>
 </AccordionGroup>

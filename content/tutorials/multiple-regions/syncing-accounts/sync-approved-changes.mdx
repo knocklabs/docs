@@ -97,7 +97,7 @@ Each promote to the main account's staging environment starts a run. The event d
     }
 
     list_commits --environment=staging --promote-group-id="$PROMOTE_GROUP_ID" \
-      --service-token="$KNOCK_SERVICE_TOKEN_MAIN" --region="$MAIN_REGION" \
+      --service-token="$MAIN_TOKEN" --region="$MAIN_REGION" \
       | jq -r "$KEY_DEF"' .resource | key' | sort -u > resources.txt
     ```
 
@@ -108,7 +108,7 @@ Each promote to the main account's staging environment starts a run. The event d
     ```bash title="Pull each promoted resource"
     while read -r cli ref; do
       knock "$cli" pull "$ref" --environment=staging --hide-uncommitted-changes --force \
-        --service-token="$KNOCK_SERVICE_TOKEN_MAIN" --region="$MAIN_REGION"
+        --service-token="$MAIN_TOKEN" --region="$MAIN_REGION"
     done < resources.txt
     ```
 
@@ -176,7 +176,7 @@ We recommend promoting only the shared resources the main account promoted, rath
 ```bash title="Promote one region's matching staging commits to production"
 # What the main account promoted to production
 list_commits --environment=production --promote-group-id="$PROMOTE_GROUP_ID" \
-  --service-token="$KNOCK_SERVICE_TOKEN_MAIN" --region="$MAIN_REGION" \
+  --service-token="$MAIN_TOKEN" --region="$MAIN_REGION" \
   | jq -r "$KEY_DEF"' .resource | key' | sort -u > promoted.txt
 
 # The region's newest unpromoted staging commit for each of those resources
@@ -206,7 +206,7 @@ If you use guides, sync their [message types](/in-app-ui/message-types/overview)
 
 ```bash title="Sync a message type to one region"
 knock message-type pull "$MESSAGE_TYPE_KEY" --environment=development \
-  --hide-uncommitted-changes --force --service-token="$KNOCK_SERVICE_TOKEN_MAIN" \
+  --hide-uncommitted-changes --force --service-token="$MAIN_TOKEN" \
   --region="$MAIN_REGION"
 
 knock message-type push "$MESSAGE_TYPE_KEY" --environment=development --commit --preserve-semver \
