@@ -1,0 +1,251 @@
+---
+title: Seed regional accounts
+description: Set up each regional account and copy your primary account's existing shared resources and settings to it before you turn on the sync.
+tags: ["regional accounts", "sync", "data residency"]
+section: Version control
+---
+
+Each regional account needs two things before you begin synchronizing accounts: its [per-account resources](/version-control/multiple-regions/overview#resources-set-up-in-each-account) and a copy of the shared resources already in your primary account. The steps below assume you're using development, staging, and production environments. If your accounts have only development and production, use the [two-environment seed](/version-control/multiple-regions/syncing-accounts/two-environment-model#seed-accounts) tutorial instead.
+
+Seed in four phases: inventory the primary account, review a dry-run plan, apply the seed, and verify every environment. Keep the seed safe to repeat so you can use it later to repair drift.
+
+## Prepare each account
+
+Before you automate the sync, set up the [per-account resources and settings](/version-control/multiple-regions/overview#resources-set-up-in-each-account) each account needs. The additional preparation depends on which features you use:
+
+- **Variables.** If you use variables, keep a directory of [variables](/template-editor/shared-variables) for each region, and manage them with the [variable pull](/cli/variable/pull) and [variable push](/cli/variable/push) commands using the `--knock-dir` flag. Knock never returns secret values, so [set them](/cli/variable/set) with `knock variable set` and `--value-stdin`.
+- **Sources.** If you use sources, copy each [source's](/integrations/sources/overview) event mappings from the primary account to each region with the [Management API](/developer-tools/management-api). Send only the mapping fields, and leave out `settings.endpoint` and `updated_at`, so the region keeps its own source URL. Create each source with the same key as in the primary account, so event-triggered workflows find it in each region.
+- **Translations.** If you use translations, set each region's default translation locale before you seed its shared resources.
+
+## Prepare resources for each region
+
+Depending on the features you use, some resources or their dependencies require additional setup before you push them to a region. Complete the sections that apply before you seed each account, and skip the sections for features you don't use.
+
+### Channels and channel groups
+
+Workflows sync like any other shared resource. Each workflow step finds its [channel](/getting-started/channels) by key, so each region needs a channel with the same key. We recommend having steps send through a [channel group](/integrations/channel-groups) rather than a single channel. Each region's channel group can then use its own provider, such as one email provider in the US and another in the EU, while the synced workflow stays the same.
+
+### Guides
+
+If you use guides, they sync like any other shared resource, but each guide depends on a few things that don't travel with it:
+
+- **Message types.** A region rejects a guide until the message types it uses exist there, at the version each step pins. A region only has the message type versions published from the time you seed it, so before you seed, update any guide in the primary account that pins an older version of a message type to the latest version.
+- **Assets.** Upload images and other [assets](/manage-your-account/managing-assets) to the primary account. Synced guides and templates keep their asset URLs, which load in every region, so you don't need to upload them again.
+
+Order, throttling, active status, and schedules aren't pushed with a guide, so the seed [copies them separately](<#copy-guide-settings-(optional)>).
+
+## Seed each regional account
+
+The sync only sends changes, so each regional account needs a copy of your existing shared resources first. Every versioned-resource push lands in the region's development environment and moves up by promotion. Seed in two passes: push the primary account's production versions and promote them through to production, then push its staging versions and promote them to staging.
+
+This order leaves regional staging and production aligned with the matching primary-account environments. Regional development ends with the approved staging versions. The seed does not copy the primary account's development environment because its changes have not been approved yet.
+
+Before applying the seed, generate a plan that lists every resource and setting it will write. The plan must stop if it finds a shared resource created directly in the primary account's staging or production environment. Recreate that resource in development first so later changes can follow the promote-based sync.
+
+Complete the following steps for each regional account. Every account needs the steps that push and promote resources. Skip any optional step for a feature you don't use.
+
+<Steps titleSize="h3">
+  <Step title="Inventory the primary account">
+    Pull staging and production into separate, empty directories. Keeping the snapshots separate prevents files that exist in only one environment from leaking into the other environment's push.
+
+    ```bash title="Create the seed snapshots"
+    SEED_ROOT="${RUNNER_TEMP:-/tmp}/knock-region-seed"
+    mkdir -p "$SEED_ROOT/staging" "$SEED_ROOT/production"
+
+    knock pull --environment=staging --knock-dir="$SEED_ROOT/staging" \
+      --hide-uncommitted-changes --force --service-token="$PRIMARY_TOKEN" \
+      --region="$PRIMARY_REGION"
+
+    knock pull --environment=production --knock-dir="$SEED_ROOT/production" \
+      --hide-uncommitted-changes --force --service-token="$PRIMARY_TOKEN" \
+      --region="$PRIMARY_REGION"
+
+    # Keep goals out of the bulk pushes; they publish directly per environment
+    for environment in staging production; do
+      if [ -d "$SEED_ROOT/$environment/goals" ]; then
+        mv "$SEED_ROOT/$environment/goals" "$SEED_ROOT/$environment-goals"
+      fi
+    done
+    ```
+
+    `knock pull` includes goals. The loop keeps them out of the bulk pushes because goals publish immediately and must be copied to matching environments. The [goal step](<#copy-goals-(optional)>) pushes them separately.
+
+    Compare the snapshots and inventory the resources that exist in only one environment. A staging-only resource that reached staging by promote hasn't reached production yet, which is expected. A resource created directly in staging or production was created outside the model. Its commits in that environment have no promote group ID. Recreate it in development before continuing.
+
+  </Step>
+  <Step title="Review the seed plan">
+    Give your seed runner a dry-run mode that does not load regional write credentials. The dry run should list:
+
+    - Every resource and setting it will copy
+    - The source and target environment for each write
+    - Any resource it will skip and why
+
+    Stop if the plan includes a shared resource created directly in staging or production, a guide whose message type is missing, or a write to an unexpected environment. Save the plan with the run so your team can compare it with the apply result.
+
+  </Step>
+  <Step title="Copy tags and preference categories (optional)">
+    If your workflows or guides use tags or [preference categories](/workflows/overview#workflow-categories), copy them to the region before you push anything. Tags and preference categories are each a single list for the whole account, and workflows and guides refer to them by name. `knock pull` and `knock push` don't include them, so copy them with the Management API's [tags](/mapi-reference/tags) and [preference categories](/mapi-reference/preference_categories) endpoints. Each request creates the tag or category in the region if it doesn't exist yet.
+
+    ```bash title="Copy tags and preference categories to one region"
+    # Each tag request needs a "tag" body, even when the tag has no color or description
+    knock mapi /tags --service-token="$PRIMARY_TOKEN" --region="$PRIMARY_REGION" \
+      | jq -c '.entries[]' | while read -r tag; do
+        name=$(echo "$tag" | jq -r '.name | @uri')
+        echo "$tag" | jq '{tag: {color, description}}' > tag.json
+        knock mapi "/tags/$name" --method=PUT --input=tag.json \
+          --service-token="$REGION_TOKEN" --region="$REGION"
+      done
+
+    # Preference category requests take no body
+    knock mapi /preference_categories --service-token="$PRIMARY_TOKEN" \
+      --region="$PRIMARY_REGION" \
+      | jq -r '.entries[].name | @uri' | while read -r name; do
+        knock mapi "/preference_categories/$name" --method=PUT \
+          --service-token="$REGION_TOKEN" --region="$REGION"
+      done
+    ```
+
+  </Step>
+  <Step title="Copy goals (optional)">
+    [Goals](/analytics/goals) are scoped to an environment and publish on save. They do not move through staging by promotion, so copy them directly from each primary-account snapshot to the matching regional environment.
+
+    Run a command only when the source environment contains goals.
+
+    ```bash title="Copy goals to matching environments"
+    knock goal pull --all --goals-dir="$SEED_ROOT/development-goals" \
+      --environment=development --force --service-token="$PRIMARY_TOKEN" \
+      --region="$PRIMARY_REGION"
+
+    knock goal push --all --goals-dir="$SEED_ROOT/development-goals" \
+      --environment=development --service-token="$REGION_TOKEN" --region="$REGION"
+
+    knock goal push --all --goals-dir="$SEED_ROOT/staging-goals" \
+      --environment=staging --service-token="$REGION_TOKEN" --region="$REGION"
+
+    knock goal push --all --goals-dir="$SEED_ROOT/production-goals" \
+      --environment=production --service-token="$REGION_TOKEN" --region="$REGION"
+    ```
+
+    A goal update takes effect immediately in the target environment.
+
+  </Step>
+  <Step title="Seed production versions">
+    Start with the production snapshot. If you use guides, push the message types to the region first with `--preserve-semver`, so the region publishes each one at the same version as the primary account. Push the remaining resources to the regional account's development environment, then promote them through staging to production.
+
+    ```bash title="Seed one region's production environment"
+    # If you use guides, push message types first
+    knock message-type push --all --message-types-dir="$SEED_ROOT/production/message-types" \
+      --environment=development --commit --preserve-semver \
+      -m "Seed message types from primary account" \
+      --service-token="$REGION_TOKEN" --region="$REGION"
+
+    knock push --knock-dir="$SEED_ROOT/production" --environment=development \
+      --commit -m "Seed production from primary account" \
+      --service-token="$REGION_TOKEN" --region="$REGION"
+
+    knock commit promote --to=staging --force \
+      --service-token="$REGION_TOKEN" --region="$REGION"
+
+    knock commit promote --to=production --force \
+      --service-token="$REGION_TOKEN" --region="$REGION"
+    ```
+
+    You can promote all commits when seeding a new regional account because its development environment does not contain any other changes. However, if your team has already created region-specific resources there, use `--only` to promote only the seed commits and keep the region-specific changes in development.
+
+  </Step>
+  <Step title="Seed staging versions">
+    Your primary account's staging environment can hold approved changes that haven't reached production yet. Start with the staging snapshot, push it to the regional account's development environment, and promote it to staging. A resource that already matches what you pushed for production doesn't change, so only the resources that differ get new commits.
+
+    ```bash title="Seed one region's staging environment"
+    knock push --knock-dir="$SEED_ROOT/staging" --environment=development \
+      --commit -m "Seed staging from primary account" \
+      --service-token="$REGION_TOKEN" --region="$REGION"
+
+    knock commit promote --to=staging --force \
+      --service-token="$REGION_TOKEN" --region="$REGION"
+    ```
+
+  </Step>
+  <Step title="Copy guide settings (optional)">
+    If you use guides, you will need to copy each guide's order, throttling, active status, and schedule to the regional account.
+
+    <AccordionGroup>
+      <Accordion title="Order and throttling" anchorSlug="guide-order-and-throttling">
+
+        Each environment's [guide order](/in-app-ui/guides/order-guides#guide-ordering) and [throttle settings](/in-app-ui/guides/order-guides#guide-throttling) belong to its guide group. Changes to a guide group apply right away and aren't committed or promoted. `knock pull` and `knock push` carry them in the [guide groups file](/cli/guide/file-structure), `groups.json`, so the seed sets them in the regional account's development environment. The [guide pull](/cli/guide/pull) command saves the settings alongside your guides, and the [guide push](/cli/guide/push) command applies them to another account. Copy them to staging and production yourself with `--all`, `--groups-only`, and the matching snapshot's guides directory.
+
+        ```bash title="Copy guide order and throttling to one region"
+        knock guide pull --all --guides-dir="$SEED_ROOT/staging/guides" \
+          --environment=staging --hide-uncommitted-changes --force \
+          --service-token="$PRIMARY_TOKEN" --region="$PRIMARY_REGION"
+
+        knock guide push --all --groups-only --guides-dir="$SEED_ROOT/staging/guides" \
+          --environment=staging --service-token="$REGION_TOKEN" --region="$REGION"
+        ```
+
+        Each guide in the file's `display_sequence` must exist in the environment you push to, and the push fails if one doesn't. If a guide hasn't reached the region yet, remove it from `groups.json` before you push. Repeat with the production snapshot and `--environment=production`.
+
+      </Accordion>
+      <Accordion title="Active status" anchorSlug="guide-active-status">
+
+        Pushing a guide doesn't set whether it's active, so a new guide arrives inactive in each region. For each guide, compare its `active` value in the primary account with the region's before changing anything.
+
+        ```bash title="Match a region's guide status to the primary account"
+        active=$(knock guide get "$GUIDE_KEY" --environment=production --json \
+          --service-token="$PRIMARY_TOKEN" --region="$PRIMARY_REGION" | jq -r '.active')
+
+        current=$(knock guide get "$GUIDE_KEY" --environment=production --json \
+          --service-token="$REGION_TOKEN" --region="$REGION" | jq -r '.active')
+
+        if [ "$current" != "$active" ]; then
+          knock guide activate "$GUIDE_KEY" --environment=production --status="$active" --force \
+            --service-token="$REGION_TOKEN" --region="$REGION"
+        fi
+        ```
+
+      </Accordion>
+      <Accordion title="Schedules" anchorSlug="guide-schedules">
+
+        A guide can be scheduled to activate or deactivate at a set time, with `active_from` and `active_until` in its `guide.json`. Pushing a guide doesn't schedule it in the region, so [activate the guide](/cli/guide/activate) with `knock guide activate` and copy any schedule that hasn't ended yet with `--from` or `--until`. Leave out `--from` when its time has already passed.
+
+        ```bash title="Copy a guide's schedule to one region"
+        knock guide activate "$GUIDE_KEY" --environment=production \
+          --from="$ACTIVE_FROM" --until="$ACTIVE_UNTIL" --force \
+          --service-token="$REGION_TOKEN" --region="$REGION"
+        ```
+
+      </Accordion>
+    </AccordionGroup>
+
+  </Step>
+  <Step title="Copy the preference center and default preferences (optional)">
+    If you use the [preference center](/preferences/hosted-preference-center) or set [default preferences](/preferences/overview#environment-level-default-preferences), copy them to the region. Each environment has its own preference center and default preferences. Changes to either apply right away, including in production, and aren't committed or promoted. Copy them from the matching environment in the primary account with the Management API's [preference center](/mapi-reference/preference_center) and [environment defaults](/mapi-reference/environments/defaults) endpoints.
+
+    ```bash title="Copy the preference center and default preferences to one region"
+    knock mapi /preference_center --environment=production \
+      --service-token="$PRIMARY_TOKEN" --region="$PRIMARY_REGION" \
+      | jq '{enabled, config}' > preference-center.json
+
+    knock mapi /preference_center --method=PUT --environment=production \
+      --input=preference-center.json --service-token="$REGION_TOKEN" --region="$REGION"
+
+    knock mapi /environments/production/defaults \
+      --service-token="$PRIMARY_TOKEN" --region="$PRIMARY_REGION" \
+      | jq '{preference_set}' > defaults.json
+
+    knock mapi /environments/production/defaults --method=PUT --input=defaults.json \
+      --service-token="$REGION_TOKEN" --region="$REGION"
+    ```
+
+    A default preferences request replaces the region's whole preference set, so the region ends up with exactly the primary account's defaults. Repeat both copies for each environment.
+
+  </Step>
+  <Step title="Confirm the accounts match">
+    Pull each regional environment into its own empty directory and compare it with the matching primary-account snapshot. Confirm that staging and production contain the same shared resources and that goals match in every environment. Ignore fields you expect to differ, such as source IDs, but report every other difference.
+
+    [Workflows](/workflows/overview#workflow-status) have an active status in each environment, and changing it isn't committed. If your team has deactivated a workflow in the primary account, match it in each region with `knock workflow get` and the [workflow activate](/cli/workflow/activate) command.
+
+    Also verify the non-versioned settings you copied: tags, preference categories, guide settings, preference centers, and default preferences. Do not enable the webhooks until the comparison passes. Save the comparison with the seed plan and apply result.
+
+  </Step>
+</Steps>

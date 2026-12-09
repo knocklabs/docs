@@ -261,6 +261,27 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
       { slug: "/branches", title: "Branches" },
       { slug: "/commits", title: "Commits" },
       { slug: "/integrating-into-cicd", title: "Integrating into CI/CD" },
+      {
+        slug: "/multiple-regions",
+        title: "Multiple regions",
+        pages: [
+          { slug: "/overview", title: "Overview" },
+          { slug: "/syncing-accounts/overview", title: "Syncing accounts" },
+          {
+            slug: "/syncing-accounts/seed-regional-accounts",
+            title: "Seed regional accounts",
+          },
+          {
+            slug: "/syncing-accounts/sync-approved-changes",
+            title: "Sync approved changes",
+          },
+          {
+            slug: "/syncing-accounts/two-environment-model",
+            title: "Two-environment model",
+          },
+          { slug: "/managing-content", title: "Managing content" },
+        ],
+      },
     ],
   },
   {

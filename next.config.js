@@ -530,6 +530,11 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: "/tutorials/multiple-regions/:path*",
+        destination: "/version-control/multiple-regions/:path*",
+        permanent: true,
+      },
+      {
         source: "/tutorials/integrating-into-cicd",
         destination: "/version-control/integrating-into-cicd",
         permanent: true,
