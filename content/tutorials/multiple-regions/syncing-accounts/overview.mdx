@@ -1,32 +1,32 @@
 ---
 title: Syncing accounts across regions
-description: Build a sync that applies approved changes from your main Knock account to your accounts in other regions, then promotes them to production together.
+description: Build a sync that applies approved changes from your primary Knock account to your accounts in other regions, then promotes them to production together.
 tags: ["regional accounts", "sync", "data residency"]
 section: Tutorials
 ---
 
-When you run Knock accounts in more than one [region](/manage-your-account/data-residency), you'll establish a sync job to keep their messaging consistent. This tutorial walks through building that sync for the [recommended model](/tutorials/multiple-regions/overview#how-changes-reach-each-region), where approved changes in your main account flow to every regional account.
+When you run Knock accounts in more than one [region](/manage-your-account/data-residency), you'll establish a sync job to keep their messaging consistent. This tutorial walks through building that sync for the [recommended model](/tutorials/multiple-regions/overview#how-changes-reach-each-region), where approved changes in your primary account flow to every regional account.
 
-This tutorial is for engineers who will build and operate the sync, and the steps provided apply to any CI system. The recommended approach assumes a main account in the US and one regional account in the EU, with development, staging, and production environments in both accounts.
+This tutorial is for engineers who will build and operate the sync, and the steps provided apply to any CI system. The recommended approach assumes a primary account in the US and one regional account in the EU, with development, staging, and production environments in both accounts.
 
 If your accounts have only development and production environments, start with the [two-environment model](/tutorials/multiple-regions/syncing-accounts/two-environment-model), as its event flow differs from the main path below.
 
 ## How the sync works
 
-The sync follows promotes in your main account. Each time a change is promoted to the main account's staging environment:
+The sync follows promotes in your primary account. Each time a change is promoted to the primary account's staging environment:
 
-1. Knock sends a [promoted event](/developer-tools/outbound-webhooks/event-types#commitspromoted), `commits.promoted`, from the main account's staging environment.
+1. Knock sends a [promoted event](/developer-tools/outbound-webhooks/event-types#commitspromoted), `commits.promoted`, from the primary account's staging environment.
 2. The sync lists what the promote moved, pulls those resources into your repository, and commits them.
 3. The sync pushes the resources to each region's development environment and promotes them to staging.
 
-When someone promotes the main account to production, the sync [promotes each region to production](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#promote-to-production) the same way.
+When someone promotes the primary account to production, the sync [promotes each region to production](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#promote-to-production) the same way.
 
 Using promotes as the trigger means regional accounts are updated only when someone approves a change—not every time someone saves or commits. Regardless of whether your team makes changes through dashboard edits, CLI pushes, or merged [branches](/version-control/branches), those changes reach the accounts through the same promote-to-staging workflow. Your repository keeps a record of everything that was synced.
 
 Promotes carry most shared resources, but a complete sync also handles resources and settings outside the promote flow. Build it in two phases:
 
 1. **[Seed each regional account](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts)** once, before you turn on the sync. The seed also copies the settings that aren't committed or promoted, such as tags, guide order, and the preference center.
-2. **[Sync approved changes](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes)** each time the main account promotes, and [keep non-versioned settings in sync](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#keep-settings-in-sync).
+2. **[Sync approved changes](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes)** each time the primary account promotes, and [keep non-versioned settings in sync](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#keep-settings-in-sync).
 
 ### Feature-specific handling
 
@@ -47,8 +47,8 @@ This tutorial assumes you have:
 
 - Completed [planning your account structure](/tutorials/multiple-regions/overview#plan-your-account-structure), including enabling environments in every account. The examples in this tutorial use development, staging, and production.
 - Installed [Knock CLI](/cli/overview/installation), a release after v1.7.0.
-- Noted each account's [region](/manage-your-account/data-residency). A service token doesn't carry its account's region, so the CLI sends requests to the US region unless you set the [CLI's region](/cli/overview/global-flags) with `--region`. Each run works with both the main account and a regional account, which are often in different regions, so the examples pass `--region` on every command. Set `MAIN_REGION` to the main account's region code and `REGION` to the regional account's, such as `us` and `eu`. Leave `KNOCK_REGION` unset, so a command that's missing `--region` doesn't pick up the wrong region from the shell.
-- Generated a [service token](/developer-tools/service-tokens) for each account. The examples pass the main account's token from `MAIN_TOKEN` and the regional account's from `REGION_TOKEN`, with `--service-token` on every command.
+- Noted each account's [region](/manage-your-account/data-residency). A service token doesn't carry its account's region, so the CLI sends requests to the US region unless you set the [CLI's region](/cli/overview/global-flags) with `--region`. Each run works with both the primary account and a regional account, which are often in different regions, so the examples pass `--region` on every command. Set `PRIMARY_REGION` to the primary account's region code and `REGION` to the regional account's, such as `us` and `eu`. Leave `KNOCK_REGION` unset, so a command that's missing `--region` doesn't pick up the wrong region from the shell.
+- Generated a [service token](/developer-tools/service-tokens) for each account. The examples pass the primary account's token from `PRIMARY_TOKEN` and the regional account's from `REGION_TOKEN`, with `--service-token` on every command.
 - Checked your shared Knock resources in to a `.knock` directory in a repository. See [local development](/tutorials/integrating-into-cicd#local-development) in the CI/CD tutorial for more information.
 
 {/* TODO (knock-cli #986, knock-cli #996 / PLA-4720): Replace "a release after v1.7.0" with the first version that includes both the `knock audience push` fix for `--environment` and `--commit` (#986) and `knock message-type push --preserve-semver` (#996). Also confirm control#13747 is deployed, since the CLI flag has no effect without it. */}
@@ -59,10 +59,10 @@ We recommend designing the sync runner to:
 
 - **Store events before processing them.** Verify each webhook signature, deduplicate retries, and save accepted events in a queue that persists if the runner restarts before returning a `200`.
 - **Run one sync at a time, oldest event first.** Overlapping runs can finish out of order and leave a region with an older version.
-- **Use a read-only service token for the main account.** The sync only reads from the main account, so a [read-only token](/developer-tools/service-tokens#choose-a-tokens-access) keeps a mistake in the sync from changing it.
+- **Use a read-only service token for the primary account.** The sync only reads from the primary account, so a [read-only token](/developer-tools/service-tokens#choose-a-tokens-access) keeps a mistake in the sync from changing it.
 - **Retry content failures once, then alert someone.** A validation or push failure can affect one resource without blocking unrelated changes. Record what failed so your team can process it again.
 - **Stop on system failures.** If authentication, rate limiting, the network, or Knock prevents the runner from working, leave the event in the queue so the next run can try it again.
-- **Verify every write.** Pull the changed resources back from the region and compare them with the main account. Leave out fields that should differ between accounts, such as source IDs.
+- **Verify every write.** Pull the changed resources back from the region and compare them with the primary account. Leave out fields that should differ between accounts, such as source IDs.
 - **Reconcile on a schedule.** At least once a day, copy non-versioned settings and report any resource drift that the event-driven sync missed.
 
 ## Known limitations
@@ -72,7 +72,7 @@ We recommend designing the sync runner to:
 - **Pushing doesn't check variables.** A template can reference a variable that doesn't exist in a region.
 - **The CLI doesn't support tenant-scoped translations.**
 - **Tags and preference categories aren't pulled or pushed.** Copy them with the Management API. See [copy tags and preference categories](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-tags-and-preference-categories-(optional)>).
-- **Changes made directly in the main account's production environment don't sync.** A resource can only be edited in the environment where it was created, so changes to a resource created in production are never promoted. Recreate the resource in development so its changes reach the regions.
+- **Changes made directly in the primary account's production environment don't sync.** A resource can only be edited in the environment where it was created, so changes to a resource created in production are never promoted. Recreate the resource in development so its changes reach the regions.
 
 {/* TODO (PLA-4716): The tags limitation above is a workaround. Remove it once the fix ships, along with the matching TODO on the seed page. */}
 
@@ -103,9 +103,9 @@ We recommend designing the sync runner to:
     title="Will the sync overwrite resources that only exist in one region?"
     anchorSlug="faq-region-specific-resources"
   >
-    No. The sync only pushes resources that were promoted in the main account,
-    so a region-specific resource with its own key is never touched. You could
-    consider adding a prefix, such as `eu-`, to region-specific resources, to
-    ensure their keys never match a shared resource.
+    No. The sync only pushes resources that were promoted in the primary
+    account, so a region-specific resource with its own key is never touched.
+    You could consider adding a prefix, such as `eu-`, to region-specific
+    resources, to ensure their keys never match a shared resource.
   </Accordion>
 </AccordionGroup>

@@ -1,19 +1,19 @@
 ---
 title: Sync approved changes
-description: Apply each approved change from your main account to every regional account, and promote the regions to production with the main account.
+description: Apply each approved change from your primary account to every regional account, and promote the regions to production with the primary account.
 tags: ["regional accounts", "sync", "data residency"]
 section: Tutorials
 ---
 
-Once each regional account is [seeded](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts), the sync applies each approved change from the main account. This page follows the main model, with staging as the approval boundary. If your accounts have only development and production, follow the [two-environment sync](/tutorials/multiple-regions/syncing-accounts/two-environment-model#sync-changes) instead.
+Once each regional account is [seeded](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts), the sync applies each approved change from the primary account. This page follows the main model, with staging as the approval boundary. If your accounts have only development and production, follow the [two-environment sync](/tutorials/multiple-regions/syncing-accounts/two-environment-model#sync-changes) instead.
 
 Build the staging and production paths first, then add the features you selected in [feature-specific handling](/tutorials/multiple-regions/syncing-accounts/overview#feature-specific-handling).
 
 ## What the sync does
 
-The sync responds to events from the main account. Skip any row for a feature you don't use.
+The sync responds to events from the primary account. Skip any row for a feature you don't use.
 
-| When this happens in the main account          | Subscribe to                                                               | The sync                                                                                                | See                                                                   |
+| When this happens in the primary account       | Subscribe to                                                               | The sync                                                                                                | See                                                                   |
 | ---------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | A change is promoted to staging                | `commits.promoted` in staging                                              | Pulls what was promoted, pushes it to each region's development environment, and promotes it to staging | [Sync approved changes to staging](#sync-approved-changes-to-staging) |
 | A change is promoted to production             | `commits.promoted` in production                                           | Promotes the same resources in each region to production                                                | [Promote to production](#promote-to-production)                       |
@@ -26,7 +26,7 @@ The sync responds to events from the main account. Skip any row for a feature yo
 
 ## Set up webhooks
 
-[Create an outbound webhook](/developer-tools/outbound-webhooks/overview#getting-started) that subscribes to `commits.promoted` in the main account's staging environment, and another in its production environment. Point both at the service that starts your sync. Knock sends the event to the environment a promote went into, so these two webhooks receive every promote to staging and to production.
+[Create an outbound webhook](/developer-tools/outbound-webhooks/overview#getting-started) that subscribes to `commits.promoted` in the primary account's staging environment, and another in its production environment. Point both at the service that starts your sync. Knock sends the event to the environment a promote went into, so these two webhooks receive every promote to staging and to production.
 
 Each event identifies a promote, but not what changed. To process the event, the sync uses three of its fields:
 
@@ -61,13 +61,13 @@ If your team uses [branches](/version-control/branches), merging a branch sends 
 
 When an event arrives, [verify its signature](/developer-tools/outbound-webhooks/overview#verifying-the-signature), check whether you've already accepted its `data.id`, and save it in a queue that persists if the service restarts before responding with a `200`. Then run the sync in the background. [Retries](/developer-tools/outbound-webhooks/overview#retries) keep the same `data.id`, so use it to skip events you've already handled.
 
-If your receiver sits behind a firewall, allow Knock's [webhook IP addresses](/developer-tools/outbound-webhooks/overview#ip-addresses-for-firewall-whitelisting) for the main account's region.
+If your receiver sits behind a firewall, allow Knock's [webhook IP addresses](/developer-tools/outbound-webhooks/overview#ip-addresses-for-firewall-whitelisting) for the primary account's region.
 
 For the other events in [what the sync does](#what-the-sync-does), create webhooks the same way, in the environments the table lists.
 
 ## Sync approved changes to staging
 
-Each promote to the main account's staging environment starts a run. The event doesn't say what changed, so a run starts by looking that up. The steps below walk through each part of a run. The examples build on each other: the first defines the `list_commits` function and the `KEY_DEF` filter that later examples reuse.
+Each promote to the primary account's staging environment starts a run. The event doesn't say what changed, so a run starts by looking that up. The steps below walk through each part of a run. The examples build on each other: the first defines the `list_commits` function and the `KEY_DEF` filter that later examples reuse.
 
 <Steps titleSize="h3">
   <Step title="List what was promoted">
@@ -97,18 +97,18 @@ Each promote to the main account's staging environment starts a run. The event d
     }
 
     list_commits --environment=staging --promote-group-id="$PROMOTE_GROUP_ID" \
-      --service-token="$MAIN_TOKEN" --region="$MAIN_REGION" \
+      --service-token="$PRIMARY_TOKEN" --region="$PRIMARY_REGION" \
       | jq -r "$KEY_DEF"' .resource | key' | sort -u > resources.txt
     ```
 
   </Step>
   <Step title="Pull the resources into your repository">
-    Pull each resource from the main account's staging environment with `--hide-uncommitted-changes`, so you get the approved version and not someone's work in progress.
+    Pull each resource from the primary account's staging environment with `--hide-uncommitted-changes`, so you get the approved version and not someone's work in progress.
 
     ```bash title="Pull each promoted resource"
     while read -r cli ref; do
       knock "$cli" pull "$ref" --environment=staging --hide-uncommitted-changes --force \
-        --service-token="$MAIN_TOKEN" --region="$MAIN_REGION"
+        --service-token="$PRIMARY_TOKEN" --region="$PRIMARY_REGION"
     done < resources.txt
     ```
 
@@ -120,7 +120,7 @@ Each promote to the main account's staging environment starts a run. The event d
     git add -A .knock
     git diff --cached --quiet || git commit \
       --author="$ACTOR_NAME <$ACTOR_EMAIL>" \
-      -m "Sync promote $PROMOTE_GROUP_ID from the main account"
+      -m "Sync promote $PROMOTE_GROUP_ID from the primary account"
     ```
 
   </Step>
@@ -153,30 +153,30 @@ Each promote to the main account's staging environment starts a run. The event d
 
   </Step>
   <Step title="Track the completed promote">
-    Once a region has every resource from the promote, save the main account's promote group ID and when it was promoted (the `promoted_at` on its commits). Store this state where every run can read and update it. If a run fails partway through, leave the region's record as it was, so you can see which promote it missed and [process it again](#catch-up-on-missed-changes).
+    Once a region has every resource from the promote, save the primary account's promote group ID and when it was promoted (the `promoted_at` on its commits). Store this state where every run can read and update it. If a run fails partway through, leave the region's record as it was, so you can see which promote it missed and [process it again](#catch-up-on-missed-changes).
 
     {/* TODO (KNO-16933 / control#13283): Commits don't have a `promoted_at` field until that PR ships. Once it does, confirm the field name and behavior. If it hasn't shipped before publish, track the promote's time another way, such as the webhook event's `created_at`. */}
 
   </Step>
 </Steps>
 
-After the run finishes, open the **Commits** page in the regional account's staging environment. Confirm that the expected resources have commits from the sync's service token and that those commits match the promote from the main account.
+After the run finishes, open the **Commits** page in the regional account's staging environment. Confirm that the expected resources have commits from the sync's service token and that those commits match the promote from the primary account.
 
 ## Promote to production
 
-Production follows the main account. When someone promotes the main account's staging environment to production, Knock sends a `commits.promoted` event from its production environment. On that event, for each region:
+Production follows the primary account. When someone promotes the primary account's staging environment to production, Knock sends a `commits.promoted` event from its production environment. On that event, for each region:
 
-1. Confirm the region has every staging promote the main account just promoted, and [process any it missed](#catch-up-on-missed-changes).
-2. List the resources the main account promoted to production, the same way as in the [staging sync](#sync-approved-changes-to-staging).
+1. Confirm the region has every staging promote the primary account just promoted, and [process any it missed](#catch-up-on-missed-changes).
+2. List the resources the primary account promoted to production, the same way as in the [staging sync](#sync-approved-changes-to-staging).
 3. Promote the region's newest staging commit for each of those resources, with `knock commit promote --only`. Promoting a commit also promotes the resource's earlier commits, so you don't need to promote those separately.
-4. If you use guides, [copy the region's guide settings](#keep-settings-in-sync) from the main account.
+4. If you use guides, [copy the region's guide settings](#keep-settings-in-sync) from the primary account.
 
-We recommend promoting only the shared resources the main account promoted, rather than everything in the region's staging environment. A region's staging environment can also hold region-specific changes that your team is still testing. Match resources by type and key, and match translations by namespace and locale, since a translation's identifier differs between accounts.
+We recommend promoting only the shared resources the primary account promoted, rather than everything in the region's staging environment. A region's staging environment can also hold region-specific changes that your team is still testing. Match resources by type and key, and match translations by namespace and locale, since a translation's identifier differs between accounts.
 
 ```bash title="Promote one region's matching staging commits to production"
-# What the main account promoted to production
+# What the primary account promoted to production
 list_commits --environment=production --promote-group-id="$PROMOTE_GROUP_ID" \
-  --service-token="$MAIN_TOKEN" --region="$MAIN_REGION" \
+  --service-token="$PRIMARY_TOKEN" --region="$PRIMARY_REGION" \
   | jq -r "$KEY_DEF"' .resource | key' | sort -u > promoted.txt
 
 # The region's newest unpromoted staging commit for each of those resources
@@ -192,22 +192,22 @@ list_commits --environment=staging --no-promoted \
     done
 ```
 
-If you'd rather ship notification changes with your application deploys, trigger the production promote from your deploy pipeline instead. Promote the main account, then run the same steps for each region. The [CI/CD tutorial](/tutorials/integrating-into-cicd#promote-to-production-on-deploy) shows this pattern for a single account.
+If you'd rather ship notification changes with your application deploys, trigger the production promote from your deploy pipeline instead. Promote the primary account, then run the same steps for each region. The [CI/CD tutorial](/tutorials/integrating-into-cicd#promote-to-production-on-deploy) shows this pattern for a single account.
 
 After the run finishes, open the **Commits** page in each account's production environment and confirm that the same shared resources were promoted.
 
 ## Message types
 
-If you use guides, sync their [message types](/in-app-ui/message-types/overview) separately. Message types are shared across every environment in an account and can't be promoted, so they never appear in a promote. Instead, we recommend syncing each one when it's committed. On each `message_type.committed` event from the main account's development environment:
+If you use guides, sync their [message types](/in-app-ui/message-types/overview) separately. Message types are shared across every environment in an account and can't be promoted, so they never appear in a promote. Instead, we recommend syncing each one when it's committed. On each `message_type.committed` event from the primary account's development environment:
 
-1. [Pull the message type](/cli/message-type/pull) from the main account's development environment with `knock message-type pull` and `--hide-uncommitted-changes`.
+1. [Pull the message type](/cli/message-type/pull) from the primary account's development environment with `knock message-type pull` and `--hide-uncommitted-changes`.
 2. Commit it to your repository.
-3. Push it to each region's development environment with `--commit` and `--preserve-semver`. The region publishes it at the same version as the main account, so guides that use it push as pulled.
+3. Push it to each region's development environment with `--commit` and `--preserve-semver`. The region publishes it at the same version as the primary account, so guides that use it push as pulled.
 
 ```bash title="Sync a message type to one region"
 knock message-type pull "$MESSAGE_TYPE_KEY" --environment=development \
-  --hide-uncommitted-changes --force --service-token="$MAIN_TOKEN" \
-  --region="$MAIN_REGION"
+  --hide-uncommitted-changes --force --service-token="$PRIMARY_TOKEN" \
+  --region="$PRIMARY_REGION"
 
 knock message-type push "$MESSAGE_TYPE_KEY" --environment=development --commit --preserve-semver \
   -m "Sync message type $MESSAGE_TYPE_KEY" --service-token="$REGION_TOKEN" --region="$REGION"
@@ -217,7 +217,7 @@ knock message-type push "$MESSAGE_TYPE_KEY" --environment=development --commit -
 
 If you use [goals](/concepts/goals), sync them outside the promote flow. Goals are scoped to an environment, publish on save, and don't create a commit that can be promoted.
 
-Subscribe to `goal.updated` in every main-account environment that uses goals. On each event:
+Subscribe to `goal.updated` in every primary-account environment that uses goals. On each event:
 
 1. Pull the goal from the environment that sent the event.
 2. Commit its files to your repository.
@@ -228,11 +228,11 @@ The push takes effect immediately in the regional environment. Use the same goal
 
 ## Archives
 
-Archiving a shared resource in the main account removes it from every environment of that account right away, including production, but does not automatically remove it from regional accounts.
+Archiving a shared resource in the primary account removes it from every environment of that account right away, including production, but does not automatically remove it from regional accounts.
 
 We recommend sending archive events to your team for review instead of archiving automatically. Because archives take effect immediately and skip the commit and promote flow, this gives your team a chance to confirm that the resource should be removed from every region.
 
-Subscribe to `*.archived` events in the main account's staging environment and use them to send an internal alert. Subscribing in staging limits alerts to resources that were approved and likely synced to the regional accounts. For message types, subscribe in development instead.
+Subscribe to `*.archived` events in the primary account's staging environment and use them to send an internal alert. Subscribing in staging limits alerts to resources that were approved and likely synced to the regional accounts. For message types, subscribe in development instead.
 
 If your team chooses to automate archives, configure the sync to archive supported resources in each regional account when the event arrives. Send resources that require dashboard changes to your team for review. The CLI and the Management API can archive workflows, guides, partials, reusable requests, audiences, and goals. Email layouts, translations, and message types must be archived in the dashboard.
 
@@ -251,11 +251,11 @@ Goals are the exception to the account-wide archive behavior. A goal archive app
 
 Some settings aren't committed or promoted, so the staging sync doesn't carry them. Skip any row for a feature you don't use, and re-run the matching [seed step](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#seed-each-regional-account) for each one:
 
-| Setting                                                                                                                                                                          | When to copy it                                                                                                                       |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| [Tags and preference categories](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-tags-and-preference-categories-(optional)>)                           | Before you push resources that use new ones                                                                                           |
-| [Guide settings](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-guide-settings-(optional)>)                                                           | After each staging sync and each production promote, and on each `guide.updated` event from the main account's production environment |
-| [Preference center and default preferences](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-the-preference-center-and-default-preferences-(optional)>) | On a schedule, such as daily, and after you change them in the main account                                                           |
+| Setting                                                                                                                                                                          | When to copy it                                                                                                                          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| [Tags and preference categories](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-tags-and-preference-categories-(optional)>)                           | Before you push resources that use new ones                                                                                              |
+| [Guide settings](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-guide-settings-(optional)>)                                                           | After each staging sync and each production promote, and on each `guide.updated` event from the primary account's production environment |
+| [Preference center and default preferences](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-the-preference-center-and-default-preferences-(optional)>) | On a schedule, such as daily, and after you change them in the primary account                                                           |
 
 The `guide.updated` event also fires when a guide's content or schedule changes, so compare the guide's status with the region's before changing anything.
 
@@ -263,9 +263,9 @@ We recommend also running every copy on a schedule, such as once a day. These se
 
 ## Catch up on missed changes
 
-A webhook delivery or sync run can fail, leaving a regional account behind the main account. To process a missed promote, start the staging sync manually with its promote group ID. You can find the ID in the webhook payload, the output from `knock commit promote`, or the main account's staging commit log.
+A webhook delivery or sync run can fail, leaving a regional account behind the primary account. To process a missed promote, start the staging sync manually with its promote group ID. You can find the ID in the webhook payload, the output from `knock commit promote`, or the primary account's staging commit log.
 
-{/* TODO (KNO-16933 / control#13283): Once that PR ships and its promoted_at backfill runs, `--since` filters on when a commit was promoted. Then add back the automatic catch-up: compare each region's last tracked promote with the main account's staging commits, and sync missed promote groups oldest first. */}
+{/* TODO (KNO-16933 / control#13283): Once that PR ships and its promoted_at backfill runs, `--since` filters on when a commit was promoted. Then add back the automatic catch-up: compare each region's last tracked promote with the primary account's staging commits, and sync missed promote groups oldest first. */}
 
 <Callout
   type="warning"
@@ -277,18 +277,18 @@ A webhook delivery or sync run can fail, leaving a regional account behind the m
 
 Start with the webhook's [delivery logs](/developer-tools/outbound-webhooks/overview#reading-webhook-delivery-logs), which show each event Knock sent and how your service responded. To compare what synced, open the <a href="https://dashboard.knock.app/~/commits" target="_blank">**Commits**</a> page in each account.
 
-| Symptom                                                            | What to check                                                                                                                                                                                                                              |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| No `commits.promoted` events arrive                                | Confirm the webhooks are in the main account's staging and production environments, are enabled, and have `commits.promoted` selected.                                                                                                     |
-| A change never reached a region                                    | Confirm the change was promoted to staging, not only committed. If it was promoted, check whether the run failed, then re-run the sync with its promote group ID.                                                                          |
-| Listing a promote's commits returns nothing                        | Pass `--environment=staging`. A promote's commits live in the environment they were promoted into.                                                                                                                                         |
-| The same promote syncs more than once                              | Skip events whose `data.id` you've already handled, and respond with a `200` before doing slow work, so Knock doesn't retry the delivery.                                                                                                  |
-| `"is_read_only" workflow cannot be changed`                        | The sync pushed to a region's staging environment, or the resource was created directly there. Push to development and promote, or recreate the resource in development.                                                                   |
-| `template schema not found` when pushing a guide                   | The guide's message type isn't in the region, or the guide pins a version from before the region was seeded. [Sync the message type](#message-types), or update the guide in the main account to the latest version, then re-run the sync. |
-| Pushing `groups.json` fails                                        | The file lists a guide the region's environment doesn't have. Remove it from `display_sequence`, or sync the guide first.                                                                                                                  |
-| A synced guide is inactive in a region                             | Pushing a guide doesn't set whether it's active. [Match its status](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-guide-settings-(optional)>) to the main account.                                             |
-| A tag or preference category is missing in a region                | They aren't pulled or pushed with resources. [Copy them](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-tags-and-preference-categories-(optional)>) before you push the resources that use them.                |
-| `knock mapi` exits with an error about a confirmation prompt in CI | Pass `--force`. The command asks you to confirm some requests, such as writes with `commit=true`, and can't show the prompt outside an interactive terminal.                                                                               |
+| Symptom                                                            | What to check                                                                                                                                                                                                                                 |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No `commits.promoted` events arrive                                | Confirm the webhooks are in the primary account's staging and production environments, are enabled, and have `commits.promoted` selected.                                                                                                     |
+| A change never reached a region                                    | Confirm the change was promoted to staging, not only committed. If it was promoted, check whether the run failed, then re-run the sync with its promote group ID.                                                                             |
+| Listing a promote's commits returns nothing                        | Pass `--environment=staging`. A promote's commits live in the environment they were promoted into.                                                                                                                                            |
+| The same promote syncs more than once                              | Skip events whose `data.id` you've already handled, and respond with a `200` before doing slow work, so Knock doesn't retry the delivery.                                                                                                     |
+| `"is_read_only" workflow cannot be changed`                        | The sync pushed to a region's staging environment, or the resource was created directly there. Push to development and promote, or recreate the resource in development.                                                                      |
+| `template schema not found` when pushing a guide                   | The guide's message type isn't in the region, or the guide pins a version from before the region was seeded. [Sync the message type](#message-types), or update the guide in the primary account to the latest version, then re-run the sync. |
+| Pushing `groups.json` fails                                        | The file lists a guide the region's environment doesn't have. Remove it from `display_sequence`, or sync the guide first.                                                                                                                     |
+| A synced guide is inactive in a region                             | Pushing a guide doesn't set whether it's active. [Match its status](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-guide-settings-(optional)>) to the primary account.                                             |
+| A tag or preference category is missing in a region                | They aren't pulled or pushed with resources. [Copy them](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-tags-and-preference-categories-(optional)>) before you push the resources that use them.                   |
+| `knock mapi` exits with an error about a confirmation prompt in CI | Pass `--force`. The command asks you to confirm some requests, such as writes with `commit=true`, and can't show the prompt outside an interactive terminal.                                                                                  |
 
 ## Frequently asked questions
 
@@ -297,20 +297,20 @@ Start with the webhook's [delivery logs](/developer-tools/outbound-webhooks/over
     title="Can I ship to production with my application deploys instead?"
     anchorSlug="faq-production-with-deploys"
   >
-    Yes. Have your deploy pipeline promote the main account to production, then
-    run the same production steps for each region. See [promote to
+    Yes. Have your deploy pipeline promote the primary account to production,
+    then run the same production steps for each region. See [promote to
     production](#promote-to-production).
   </Accordion>
   <Accordion
     title="How do I roll back a change across regions?"
     anchorSlug="faq-roll-back-change"
   >
-    [Revert the commit](/version-control/commits#reverting-a-commit) in the main
-    account's development environment, from the dashboard or with [`knock commit
-    revert`](/cli/commit/revert), then promote the revert like any other change.
-    The sync applies it to each region's staging environment, and the next
-    production promote carries it to production in every account. A revert made
-    directly in the main account's production environment isn't promoted, so it
-    doesn't reach the regions.
+    [Revert the commit](/version-control/commits#reverting-a-commit) in the
+    primary account's development environment, from the dashboard or with
+    [`knock commit revert`](/cli/commit/revert), then promote the revert like
+    any other change. The sync applies it to each region's staging environment,
+    and the next production promote carries it to production in every account. A
+    revert made directly in the primary account's production environment isn't
+    promoted, so it doesn't reach the regions.
   </Accordion>
 </AccordionGroup>
