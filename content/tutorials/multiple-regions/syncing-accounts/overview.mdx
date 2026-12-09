@@ -5,9 +5,9 @@ tags: ["regional accounts", "sync", "data residency"]
 section: Tutorials
 ---
 
-When you use [data residency](/manage-your-account/data-residency) with a Knock account in each region, a sync keeps their notification content consistent. This tutorial walks through building that sync for the [recommended model](/tutorials/multiple-regions/overview#how-changes-reach-each-region), where approved changes in your main account flow to every regional account, and production follows the main account.
+When you use [data residency](/manage-your-account/data-residency) with a Knock account in separate regions, a sync keeps their notification content consistent. This tutorial walks through building that sync for the [recommended model](/tutorials/multiple-regions/overview#how-changes-reach-each-region), where approved changes in your main account flow to every regional account.
 
-This tutorial is for engineers who will build and operate the sync, and the steps provided apply to any CI system. The main path assumes a main account in the US and one regional account in the EU, with development, staging, and production environments in both accounts.
+This tutorial is for engineers who will build and operate the sync, and the steps provided apply to any CI system. The recommended approach assumes a main account in the US and one regional account in the EU, with development, staging, and production environments in both accounts.
 
 If your accounts have only development and production environments, start with the [two-environment model](/tutorials/multiple-regions/syncing-accounts/two-environment-model), as its event flow differs from the main path below.
 
@@ -26,20 +26,33 @@ Using promotes as the trigger means regional accounts are updated only when some
 Promotes carry most shared resources, but a complete sync also handles resources and settings outside the promote flow. Build it in two phases:
 
 1. **[Seed each regional account](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts)** once, before you turn on the sync. The seed also copies the settings that aren't committed or promoted, such as tags, guide order, and the preference center.
-2. **[Sync approved changes](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes)** each time the main account promotes, and [keep those settings in sync](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#keep-settings-in-sync).
+2. **[Sync approved changes](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes)** each time the main account promotes, and [keep non-versioned settings in sync](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#keep-settings-in-sync).
 
-## Add feature-specific handling
+### Feature-specific handling
 
-The seed and promote flow handles most shared resources. Some features need additional setup, account-specific transformations, or their own update trigger. Add the following handling only for the features you use.
+Most shared resources follow the seed and promote flow described above. Use the table below to identify any additional setup or sync behavior your implementation needs.
 
-| If you use  | Your sync also needs to                                                                                                                                                                                                                                                                                                               | Why                                                                                                               |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Guides      | [Prepare guides and map message type versions](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#guides), then [sync message types separately](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#message-types)                                                                                    | Message type versions differ between accounts, and some guide settings aren't promoted                            |
-| Sources     | [Set up each source in every account](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#prepare-each-account). For event-triggered workflows, also [map the account-specific source ID](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#event-triggered-workflows) before pushing the workflow. | Sources have per-account configuration. An event-triggered workflow stores the ID of the source that triggers it. |
-| Preferences | [Copy and reconcile preference settings](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#keep-settings-in-sync)                                                                                                                                                                                                    | Preference categories, defaults, and the preference center aren't committed or promoted                           |
-| Goals       | [Copy goal updates to matching environments](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#goals)                                                                                                                                                                                                                | Goals publish immediately in one environment and aren't promoted                                                  |
+| If you use  | Your sync also needs to                                                                                                                                                                                              | Why                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Guides      | [Prepare guides](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#guides), then [sync message types separately](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#message-types) | Message types and some guide settings aren't promoted                                   |
+| Sources     | [Set up each source in every account](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#prepare-each-account) with the same key.                                                                   | Sources have per-account configuration                                                  |
+| Preferences | [Copy and reconcile preference settings](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#keep-settings-in-sync)                                                                                   | Preference categories, defaults, and the preference center aren't committed or promoted |
+| Goals       | [Copy goal updates to matching environments](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#goals)                                                                                               | Goals publish immediately in one environment and aren't promoted                        |
 
 See [shared and per-account resources](/tutorials/multiple-regions/overview#shared-and-per-account-resources) for the complete list of what the sync copies and what you configure separately.
+
+## Before you begin
+
+This tutorial assumes you have:
+
+- Completed [planning your account structure](/tutorials/multiple-regions/overview#plan-your-account-structure), including enabling environments in every account. The examples in this tutorial use development, staging, and production.
+- Installed [Knock CLI](/cli/overview/installation), a release after v1.7.0.
+- Noted each account's [region](/manage-your-account/data-residency). A service token doesn't carry its account's region, so for any account outside the US region, pass `--region` with each CLI command. Since the sync works with accounts in more than one region, pass the flag on every command rather than setting `KNOCK_REGION`, which applies to every command in the shell. See the [global flags](/cli/overview/global-flags) docs for `--region`.
+- Set `MAIN_REGION` to the main account's region code and `REGION` to the regional account's code in each run. The examples use those variables on every CLI command.
+- Generated a [service token](/developer-tools/service-tokens) for each account.
+- Checked your shared Knock resources in to a `.knock` directory in a repository. See [local development](/tutorials/integrating-into-cicd#local-development) in the CI/CD tutorial for more information.
+
+{/* TODO (knock-cli #986, knock-cli #996 / PLA-4720): Replace "a release after v1.7.0" with the first version that includes both the `knock audience push` fix for `--environment` and `--commit` (#986) and `knock message-type push --preserve-semver` (#996). Also confirm control#13747 is deployed, since the CLI flag has no effect without it. */}
 
 ## Design the sync runner
 
@@ -50,21 +63,8 @@ We recommend designing the sync runner to:
 - **Use a read-only service token for the main account.** The sync only reads from the main account, so a [read-only token](/developer-tools/service-tokens#choose-a-tokens-access) keeps a mistake in the sync from changing it.
 - **Retry content failures once, then alert someone.** A validation or push failure can affect one resource without blocking unrelated changes. Record what failed so your team can process it again.
 - **Stop on system failures.** If authentication, rate limiting, the network, or Knock prevents the runner from working, leave the event in the queue so the next run can try it again.
-- **Verify every write.** Pull the changed resources back from the region and compare them with the main account. Leave out fields that should differ between accounts, such as message type versions and source IDs.
+- **Verify every write.** Pull the changed resources back from the region and compare them with the main account. Leave out fields that should differ between accounts, such as source IDs.
 - **Reconcile on a schedule.** At least once a day, copy non-versioned settings and report any resource drift that the event-driven sync missed.
-
-## Before you begin
-
-This tutorial assumes you have:
-
-- Completed [planning your account structure](/tutorials/multiple-regions/overview#plan-your-account-structure), including enabling environments in every account. The examples in this tutorial use development, staging, and production.
-- Installed [Knock CLI](/cli/overview/installation) v1.7.0 or later. If you sync audiences, use a release after v1.7.0 in which `knock audience push` honors `--environment` and `--commit`.
-- Noted each account's [region](/manage-your-account/data-residency). A service token doesn't carry its account's region, so for any account outside the US region, pass `--region` with each CLI command. Since the sync works with accounts in more than one region, pass the flag on every command rather than setting `KNOCK_REGION`, which applies to every command in the shell. See the [global flags](/cli/overview/global-flags) docs for `--region`.
-- Set `MAIN_REGION` to the main account's region code and `REGION` to the regional account's code in each run. The examples use those variables on every CLI command.
-- Generated a [service token](/developer-tools/service-tokens) for each account.
-- Checked your shared Knock resources in to a `.knock` directory in a repository. See [local development](/tutorials/integrating-into-cicd#local-development) in the CI/CD tutorial for more information.
-
-{/* TODO (knock-cli #986): The fix for `knock audience push` ignoring `--environment` and `--commit` is merged but not released. Once it ships, replace "a release after v1.7.0" in the CLI prerequisite with that version. */}
 
 ## Known limitations
 
@@ -73,11 +73,9 @@ This tutorial assumes you have:
 - **Pushing doesn't check variables.** A template can reference a variable that doesn't exist in a region.
 - **The CLI doesn't support tenant-scoped translations.**
 - **Tags and preference categories aren't pulled or pushed.** Copy them with the Management API. See [copy tags and preference categories](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-tags-and-preference-categories-(optional)>).
-- **Message type versions differ between accounts (guides only).** Each account numbers its own versions, so the sync points each guide at the region's versions before pushing it. See [message type versions](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#message-type-versions).
-- **Event-triggered workflows use account-specific source IDs (sources only).** An event-triggered workflow refers to its source by an ID that differs in each account, so the sync maps it for each region. See [event-triggered workflows](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#event-triggered-workflows).
 - **Changes made directly in the main account's production environment don't sync.** A resource can only be edited in the environment where it was created, so changes to a resource created in production are never promoted. Recreate the resource in development so its changes reach the regions.
 
-{/* TODO (PLA-4715, PLA-4716): The source ID and tags limitations above are workarounds. Remove each one once its fix ships (PLA-4715 for source keys, PLA-4716 for tags and preference categories), along with the matching TODOs on the seed and sync pages. The message type version limitation stays: per-account version pinning is intentional (Chris, Dec 8), so there's no fix to wait for. */}
+{/* TODO (PLA-4716): The tags limitation above is a workaround. Remove it once the fix ships, along with the matching TODO on the seed page. */}
 
 ## Frequently asked questions
 
@@ -107,8 +105,8 @@ This tutorial assumes you have:
     anchorSlug="faq-region-only-resources"
   >
     No. The sync only pushes resources that were promoted in the main account,
-    so a region-only resource with its own key is never touched. You could
-    consider adding a prefix, such as `eu-` to region-only resources, to ensure
-    their keys never match a shared resource.
+    so a region-specific resource with its own key is never touched. You could
+    consider adding a prefix, such as `eu-` to region-specific resources, to
+    ensure their keys never match a shared resource.
   </Accordion>
 </AccordionGroup>

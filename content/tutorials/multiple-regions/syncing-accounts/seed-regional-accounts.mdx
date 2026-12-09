@@ -14,70 +14,25 @@ Seed in four phases: inventory the main account, review a dry-run plan, apply th
 Before you automate the sync, set up the [per-account resources and settings](/tutorials/multiple-regions/overview#resources-set-up-in-each-account) each account needs. The additional preparation depends on which features you use:
 
 - **Variables.** If you use variables, keep a directory of [variables](/concepts/variables) for each region, and manage them with the [variable pull](/cli/variable/pull) and [variable push](/cli/variable/push) commands using the `--knock-dir` flag. Knock never returns secret values, so [set them](/cli/variable/set) with `knock variable set` and `--value-stdin`.
-- **Sources.** If you use sources, copy each [source's](/integrations/sources/overview) event mappings from the main account to each region with the [Management API](/developer-tools/management-api). Send only the mapping fields, and leave out `settings.endpoint` and `updated_at`, so the region keeps its own source URL. Each source also has a different ID in each account, so note each region's source IDs for the sync to [map in event-triggered workflows](#event-triggered-workflows).
+- **Sources.** If you use sources, copy each [source's](/integrations/sources/overview) event mappings from the main account to each region with the [Management API](/developer-tools/management-api). Send only the mapping fields, and leave out `settings.endpoint` and `updated_at`, so the region keeps its own source URL. Create each source with the same key as in the main account, so event-triggered workflows find it in each region.
 - **Translations.** If you use translations, set each region's default translation locale before you seed its shared resources.
-
-If you don't use one of these features, skip its setup.
 
 ## Prepare resources for each region
 
-Depending on the features you use, some resources point at things that differ between accounts. The seed and the sync both change these resources before pushing them to a region. Skip the subsections for features you don't use.
+Depending on the features you use, some resources or their dependencies require additional setup before you push them to a region. Complete the sections that apply before you seed each account, and skip the sections for features you don't use.
 
-### Workflows
-
-Before you push workflows, prepare the dependencies that differ between accounts.
-
-#### Channels and channel groups
+### Channels and channel groups
 
 Workflows sync like any other shared resource. Each workflow step finds its [channel](/concepts/channels) by key, so each region needs a channel with the same key. We recommend having steps send through a [channel group](/integrations/channel-groups) rather than a single channel. Each region's channel group can then use its own provider, such as one email provider in the US and another in the EU, while the synced workflow stays the same.
-
-#### Event-triggered workflows
-
-An [event-triggered workflow](/send-notifications/triggering-workflows/events) stores its source's ID in `trigger_events[].integration_source_id`. Each account gives its sources different IDs, so the main account's ID doesn't exist in a region. Before you push an event-triggered workflow, replace the main account's source ID with the ID of the matching source in the region. Keep a map of source IDs for each region, and stop the push if a workflow uses a source that isn't in the map, so the workflow doesn't reach the region with a trigger that never fires.
-
-```bash title="Swap a workflow's source IDs for a region's"
-# SOURCE_ID_MAP is a JSON object, such as {"<main account source ID>": "<region source ID>"}
-jq --argjson ids "$SOURCE_ID_MAP" '
-  if .trigger_events then .trigger_events |= map(
-    if .integration_source_id then
-      .integration_source_id = ($ids[.integration_source_id]
-        // error("No region source ID for \(.integration_source_id)"))
-    else . end)
-  else . end' "$WORKFLOW_FILE" > "$WORKFLOW_FILE.tmp" \
-  && mv "$WORKFLOW_FILE.tmp" "$WORKFLOW_FILE"
-```
-
-Make this change only to the copy you push to the region.
-
-{/* TODO (PLA-4715): Workaround until the Management API accepts a source key in workflow trigger events (`integration_source_key`). Once it ships, confirm `knock workflow pull` writes the key, then replace this section's ID mapping with "use the source's key", and remove the source ID sentence in "Prepare each account", the known limitation in overview.mdx, and the event-triggered workflow troubleshooting row in sync-approved-changes.mdx. */}
 
 ### Guides
 
 If you use guides, they sync like any other shared resource, but each guide depends on a few things that don't travel with it:
 
-- **Message types.** A region rejects a guide until the message types it uses exist there, at the version each step pins. See [message type versions](#message-type-versions).
+- **Message types.** A region rejects a guide until the message types it uses exist there, at the version each step pins. A region only has the message type versions published from the time you seed it, so before you seed, update any guide in the main account that pins an older version of a message type to the latest version.
 - **Assets.** Upload images and other [assets](/manage-your-account/managing-assets) to the main account. Synced guides and templates keep their asset URLs, which load in every region, so you don't need to upload them again.
 
 Order, throttling, active status, and schedules aren't pushed with a guide, so the seed [copies them separately](<#copy-guide-settings-(optional)>).
-
-### Message type versions
-
-If you use guides, each step in a guide pins the version of its message type in `schema_semver`. Since each account numbers its message type versions separately, a version that exists in the main account may not exist in a region. The region then rejects the guide with `template schema not found`, even though the message type is there.
-
-Before you push a guide to a region, set each step's `schema_semver` to the region's version of that message type. The [message type sync](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#message-types) keeps each region's message types matching the main account's latest version, so the guide renders the same. If a guide in the main account pins an older version of a message type, update it to the latest version first, since the region only has the latest.
-
-```bash title="Point a guide at a region's message type versions"
-for key in $(jq -r '.steps[].schema_key' "$GUIDE_FILE" | sort -u); do
-  semver=$(knock message-type get "$key" --environment=development --json \
-    --service-token="$REGION_TOKEN" --region="$REGION" | jq -r '.semver')
-
-  jq --arg k "$key" --arg v "$semver" \
-    '.steps |= map(if .schema_key == $k then .schema_semver = $v else . end)' \
-    "$GUIDE_FILE" > "$GUIDE_FILE.tmp" && mv "$GUIDE_FILE.tmp" "$GUIDE_FILE"
-done
-```
-
-Make this change only to the copy you push to the region. The copy in your repository should keep the main account's versions.
 
 ## Seed each regional account
 
@@ -123,10 +78,9 @@ Complete the following steps for each regional account. Every account needs the 
 
     - Every resource and setting it will copy
     - The source and target environment for each write
-    - Any region-specific transformation, such as a source ID or message type version
     - Any resource it will skip and why
 
-    Stop if the plan includes a shared resource created directly in staging or production, an unmapped source, a guide whose message type is missing, or a write to an unexpected environment. Save the plan with the run so your team can compare it with the apply result.
+    Stop if the plan includes a shared resource created directly in staging or production, a guide whose message type is missing, or a write to an unexpected environment. Save the plan with the run so your team can compare it with the apply result.
 
   </Step>
   <Step title="Copy tags and preference categories (optional)">
@@ -178,16 +132,14 @@ Complete the following steps for each regional account. Every account needs the 
 
   </Step>
   <Step title="Seed production versions">
-    Start with the production snapshot. If you use guides, push the message types to the region first, then [point each guide at the region's message type versions](#message-type-versions). For event-triggered workflows, [map the source IDs](#event-triggered-workflows). Push the remaining resources to the regional account's development environment, then promote them through staging to production.
+    Start with the production snapshot. If you use guides, push the message types to the region first with `--preserve-semver`, so the region publishes each one at the same version as the main account. Push the remaining resources to the regional account's development environment, then promote them through staging to production.
 
     ```bash title="Seed one region's production environment"
     # If you use guides, push message types first
     knock message-type push --all --message-types-dir="$SEED_ROOT/production/message-types" \
-      --environment=development --commit \
+      --environment=development --commit --preserve-semver \
       -m "Seed message types from main account" \
       --service-token="$REGION_TOKEN" --region="$REGION"
-
-    # If needed, point each guide at the region's message type versions, and map source IDs in workflows
 
     knock push --knock-dir="$SEED_ROOT/production" --environment=development \
       --commit -m "Seed production from main account" \
@@ -204,11 +156,9 @@ Complete the following steps for each regional account. Every account needs the 
 
   </Step>
   <Step title="Seed staging versions">
-    Your main account's staging environment can hold approved changes that haven't reached production yet. Start with the staging snapshot, make any guide and workflow changes from the previous step again, push it to the regional account's development environment, and promote it to staging. A resource that already matches what you pushed for production doesn't change, so only the resources that differ get new commits.
+    Your main account's staging environment can hold approved changes that haven't reached production yet. Start with the staging snapshot, push it to the regional account's development environment, and promote it to staging. A resource that already matches what you pushed for production doesn't change, so only the resources that differ get new commits.
 
     ```bash title="Seed one region's staging environment"
-    # If needed, point each guide at the region's message type versions, and map source IDs in workflows
-
     knock push --knock-dir="$SEED_ROOT/staging" --environment=development \
       --commit -m "Seed staging from main account" \
       --service-token="$REGION_TOKEN" --region="$REGION"
@@ -293,7 +243,7 @@ Complete the following steps for each regional account. Every account needs the 
 
   </Step>
   <Step title="Confirm the accounts match">
-    Pull each regional environment into its own empty directory and compare it with the matching main-account snapshot. Confirm that staging and production contain the same shared resources and that goals match in every environment. Ignore fields you expect to differ, such as message type versions and source IDs, but report every other difference.
+    Pull each regional environment into its own empty directory and compare it with the matching main-account snapshot. Confirm that staging and production contain the same shared resources and that goals match in every environment. Ignore fields you expect to differ, such as source IDs, but report every other difference.
 
     [Workflows](/concepts/workflows#workflow-status) have an active status in each environment, and changing it isn't committed. If your team has deactivated a workflow in the main account, match it in each region with `knock workflow get` and the [workflow activate](/cli/workflow/activate) command.
 

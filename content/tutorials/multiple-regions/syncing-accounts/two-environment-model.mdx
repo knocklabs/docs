@@ -49,7 +49,7 @@ Complete the following steps for each regional account.
 
   </Step>
   <Step title="Review the seed plan">
-    Review a dry-run before applying changes to a regional account. For each planned write, list the resource, its source and target environments, and any region-specific transformation. Stop on an unmapped source, a missing message type, or a production-only resource.
+    Review a dry-run before applying changes to a regional account. For each planned write, list the resource and its source and target environments. Stop on a missing message type or a production-only resource.
 
   </Step>
   <Step title="Seed production">
@@ -69,7 +69,7 @@ Complete the following steps for each regional account.
 
   </Step>
   <Step title="Verify the seed">
-    Pull both regional environments and compare them with the matching environments in the main account. Leave out values that should differ by account, such as source IDs and message type version numbers.
+    Pull both regional environments and compare them with the matching environments in the main account. Leave out values that should differ by account, such as source IDs.
   </Step>
 </Steps>
 
@@ -81,7 +81,7 @@ Process changes one at a time, in the order you receive them. A development comm
   <Step title="Sync development changes">
     In the main account's development environment, subscribe an [outbound webhook](/developer-tools/outbound-webhooks/overview#getting-started) to the committed event for each shared resource type you use. Also subscribe to `commits.promoted`, which reports the commits created when a branch merges into development.
 
-    For a committed-resource event, pull that resource from the main account's development environment. For a branch merge, use the promote group ID to list the resources in the merge, then pull each one. Use `--hide-uncommitted-changes`, apply any region-specific transformations, then push and commit the resources in each regional development environment.
+    For a committed-resource event, pull that resource from the main account's development environment. For a branch merge, use the promote group ID to list the resources in the merge, then pull each one. Use `--hide-uncommitted-changes`, then push and commit the resources in each regional development environment.
 
     For example, a `workflow.committed` event results in these commands for each region:
 
@@ -90,7 +90,6 @@ Process changes one at a time, in the order you receive them. A development comm
       --hide-uncommitted-changes --force \
       --service-token="$KNOCK_SERVICE_TOKEN_MAIN" --region="$MAIN_REGION"
 
-    # Map the workflow's source ID first if it uses an event trigger
     knock workflow push "$WORKFLOW_KEY" --environment=development --commit \
       -m "Sync workflow $WORKFLOW_KEY (run $RUN_ID)" \
       --service-token="$REGION_TOKEN" --region="$REGION"
@@ -114,7 +113,7 @@ Process changes one at a time, in the order you receive them. A development comm
 
 Some resources and settings do not follow the versioned-resource flow:
 
-- **Message types.** A message type has one version across all environments in an account. When it is committed in the main account, push it to each region's development environment. It becomes live throughout that regional account as soon as the push succeeds.
+- **Message types.** A message type has one version across all environments in an account. When it is committed in the main account, push it to each region's development environment with `--preserve-semver`, so the region publishes it at the same version. It becomes live throughout that regional account as soon as the push succeeds.
 - **Goals.** Goals are scoped to an environment and publish on save. Subscribe to `goal.updated` in development and production, then pull and push the goal to the same environment in every region.
 - **Archives.** Follow the [archive process](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#archives). Goal archives apply only to the environment where they occur; most other archive events apply account-wide.
 - **Non-versioned settings.** Run the same [scheduled reconciliation](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#keep-settings-in-sync) as the three-environment model.

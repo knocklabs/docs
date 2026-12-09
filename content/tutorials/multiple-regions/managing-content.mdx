@@ -5,26 +5,31 @@ tags: ["regional accounts", "sync", "data residency"]
 section: Tutorials
 ---
 
-This tutorial is for content and product teams that create and update notifications in Knock. It assumes your engineering team has already configured the regional accounts and the [sync described in this tutorial set](/tutorials/multiple-regions/overview#how-changes-reach-each-region).
+This tutorial is for content and product teams that create and update messaging in Knock. It assumes your engineering team has already configured the regional accounts and the [sync described in this tutorial set](/tutorials/multiple-regions/overview#how-changes-reach-each-region).
 
 You'll learn where to make changes, how approved changes reach each region, and how to handle content that needs to differ between regions.
 
 ## Where to make changes
 
-Make every change to shared content in the **main account's [development environment](/version-control/environments)**. Don't edit shared content in a regional account or directly in the main account's staging or production environments.
+Before making a change, confirm that you're in the intended account and environment. Your main account and regional accounts may use different [regions](/manage-your-account/data-residency), each with its own dashboard. The dashboard URL shows the region you're signed in to, while the top of the sidebar shows the account and environment.
 
-- **Edits in a regional account are overwritten.** The sync replaces shared resources in each region with the main account's version, so an edit made in a region disappears the next time that resource syncs.
-- **Changes made directly in staging bypass the sync.** The sync reacts when the main account [promotes](/version-control/commits#promoting-commits) changes into staging. Creating or editing a resource directly in staging doesn't produce that promote, so the change doesn't follow the regional sync.
+### Shared content
 
-Your main account and a regional account may be in different [regions](/manage-your-account/data-residency), and each region has its own dashboard. To check where you are, look at the dashboard's URL, which shows the region you're signed in to, and the account and environment names at the top of the sidebar. If your main account is in a different region, sign in to that region's dashboard to make changes.
+This tutorial assumes your accounts follow the [recommended regional-account flow](/tutorials/multiple-regions/overview#how-changes-reach-each-region), where the main account is the source of truth for shared content. If your team uses this model, create and edit shared content in the **main account's [development environment](/version-control/environments)** so each change follows your team's review and promotion process.
 
-As part of [planning your account structure](/tutorials/multiple-regions/overview#plan-your-account-structure), we recommend tagging shared resources with a tag such as `shared` and region-only resources with a tag such as `eu-only`. Your team can then build views in each regional account that hide shared resources by default, making it easier to find the resources you can edit there.
+Avoid editing shared content directly in a regional account. The sync replaces shared resources there with the main account's version, so an edit made in a region disappears the next time that resource syncs.
 
-{/* TODO (KNO-16662): If the docs update adding views and tags ships, link to it above. */}
+Your engineering team can configure a different sync flow, including one that supports changes made directly in other environments, such as production. If your accounts use a different flow, follow your team's process for where to make shared changes.
 
-Region-only resources are the exception to the main-account rule. Create and edit a resource directly in a regional account when it should exist only in that region. Consider using a region prefix in its key, such as `eu-welcome-email`, and a tag such as `eu-only` to distinguish it from shared resources.
+### Region-specific content
 
-These rules also apply when you use the [Knock MCP server](/ai/mcp-server) or another AI tool. Point the tool at the main account's development environment for shared content, and use it in a regional account only for region-only resources. The MCP server works with accounts in every region. When you sign in, choose the account you want to work in, and use the region menu to switch to an account in another region. See [regions](/ai/mcp-server#regions) in the MCP server docs.
+Region-specific resources are the exception to the main-account rule. Create and edit a resource directly in a regional account when it should exist only in that region. Consider using a region prefix in its key, such as `eu-welcome-email`, and a tag such as `eu-only` to distinguish it from shared resources.
+
+As part of [planning your account structure](/tutorials/multiple-regions/overview#plan-your-account-structure), we recommend tagging shared resources with a tag such as `shared` and region-specific resources with a tag such as `eu-only`. Your team can then build views in each regional account that hide shared resources by default, making it easier to find the resources you can edit there.
+
+### Using the Knock MCP server
+
+When you use the [Knock MCP server](/ai/mcp-server) or another AI tool, select the main account's development environment for shared content. Select a regional account only when working on region-specific content. The MCP server works with accounts in every region. When you sign in, choose the account you want to work in, and use the region menu to switch to an account in another region. See [regions](/ai/mcp-server#regions) in the MCP server docs.
 
 ## The lifecycle of a change
 
@@ -37,9 +42,7 @@ The [overview explains the full regional model](/tutorials/multiple-regions/over
 
 If you work in [branches](/version-control/branches), merging a branch lands its changes in the main account's development environment. They still need a promote to staging to reach the regions.
 
-After a change syncs, you'll see a matching commit in each regional account, made by a service token rather than a person.
-
-To verify a change, open the resource in the regional account's staging environment and confirm that it matches the main account. You may need to sign in to that region's dashboard separately. After the production promote, check the resource in each account's production environment the same way.
+After a change syncs, you'll see a matching commit in each regional account, made by a service token rather than a person. If you want to verify the change, compare the resource's committed version across the main and regional accounts.
 
 The lifecycle above uses staging as the approval point. If your organization uses only development and production, a commit in the main account's development environment syncs to every regional development environment, and a production promote moves the matching regional changes to production. Your engineering team manages that event flow; you still make shared changes only in the main account's development environment.
 
@@ -61,7 +64,7 @@ Create and update a shared goal in each environment of the main account that use
 
 Archiving a shared resource in the main account removes it from every environment of that account right away, including production. There's no staging step, and the archive isn't synced. Instead, the sync [alerts your team](/tutorials/multiple-regions/syncing-accounts/sync-approved-changes#archives), and someone archives the resource in each regional account.
 
-Archive only what's no longer used anywhere, including by region-only resources. Never archive a shared resource from a regional account.
+Archive only what's no longer used anywhere, including by region-specific resources. Never archive a shared resource from a regional account.
 
 ## Before you promote
 
@@ -82,7 +85,7 @@ Use shared content when every region can use the same resource. When content nee
 | The content is the same everywhere                  | A shared resource                                                                 | Edit it in the main account's development environment                               |
 | A small value, such as a footer link or support URL | A [variable](/concepts/variables) with a value for each region                    | Create the same variable key and set its value in each account                      |
 | Content depends on recipient data                   | [Conditions](/concepts/conditions) in the template                                | Add the conditions to the shared resource in the main account                       |
-| The content is entirely different                   | A region-only resource                                                            | Create and edit it in that regional account's development environment               |
+| The content is entirely different                   | A region-specific resource                                                        | Create and edit it in that regional account's development environment               |
 | Language                                            | [Translations](/template-editor/translations), synced like other shared resources | Create translations in the main account, and set the default locale in each account |
 
 Use conditions when the shared template can choose content from recipient data that is already available in that region, such as a recipient's country or plan. The resource remains shared; only the rendered content changes.
@@ -94,7 +97,7 @@ Some resources and actions don't move with a staging or production promote:
 - Create or update a variable, channel, channel group, or source in each account.
 - Create or update a shared goal in each main-account environment where it is used. Its separate sync copies it to the matching regional environments.
 - Archive a shared resource in each regional account after it is archived in the main account.
-- Check whether any region-only resource still depends on a shared resource before archiving it.
+- Check whether any region-specific resource still depends on a shared resource before archiving it.
 - Ask the team that operates the sync to investigate a change that didn't reach a region.
 
 ## Frequently asked questions
@@ -106,7 +109,7 @@ Some resources and actions don't move with a staging or production promote:
   >
     The resource is shared, so the next sync replaced it with the main account's
     version. Make the change in the main account's development environment, or,
-    if it should only apply in one region, use a [variable or a region-only
+    if it should only apply in one region, use a [variable or a region-specific
     resource](#handling-content-differences).
   </Accordion>
   <Accordion
@@ -144,7 +147,7 @@ Some resources and actions don't move with a staging or production promote:
     Yes. For a small value, such as a link, use a variable with a different
     value in each region. A team member with the required permissions can
     configure the variable in each account. For entirely different content,
-    create a region-only resource in that region. See [handling content
+    create a region-specific resource in that region. See [handling content
     differences](#handling-content-differences).
   </Accordion>
   <Accordion

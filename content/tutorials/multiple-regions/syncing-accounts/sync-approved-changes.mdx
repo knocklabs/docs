@@ -127,7 +127,7 @@ Each promote to the main account's staging environment starts a run. The event d
   <Step title="Push to each region">
     Push the resources to each region's development environment with `--commit`, then promote them to staging.
 
-    Push in dependency order, so each resource's dependencies exist before it does: reusable requests, layouts, partials, translations, message types, audiences, guides, and then workflows. If you use guides, check that each message type a guide uses (each step's `schema_key`) exists in the region, push any that are missing, and [point the guide at the region's message type versions](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#message-type-versions). For event-triggered workflows, [map the source IDs](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#event-triggered-workflows) to the region's.
+    Push in dependency order, so each resource's dependencies exist before it does: reusable requests, layouts, partials, translations, message types, audiences, guides, and then workflows. If you use guides, check that each message type a guide uses (each step's `schema_key`) exists in the region, and [push any that are missing](#message-types).
 
     We recommend [promoting only the commits the sync created](/cli/commit/promote) with `knock commit promote --only`, rather than promoting everything in the region's development environment. A promote-all could also ship region-specific changes that weren't ready. Use a commit message that's unique to the run, so you can find its commits.
 
@@ -136,7 +136,6 @@ Each promote to the main account's staging environment starts a run. The event d
 
     for cli in reusable-request layout partial translation audience guide workflow; do
       grep "^$cli " resources.txt | while read -r _ ref; do
-        # If needed, point guides at the region's message type versions, and map source IDs in workflows
         knock "$cli" push "$ref" --environment=development --commit -m "$RUN_MESSAGE" \
           --service-token="$REGION_TOKEN" --region="$REGION"
       done
@@ -172,7 +171,7 @@ Production follows the main account. When someone promotes the main account's st
 3. Promote the region's newest staging commit for each of those resources, with `knock commit promote --only`. Promoting a commit also promotes the resource's earlier commits, so you don't need to promote those separately.
 4. If you use guides, [copy the region's guide settings](#keep-settings-in-sync) from the main account.
 
-We recommend promoting only the shared resources the main account promoted, rather than everything in the region's staging environment. A region's staging environment can also hold region-only changes that your team is still testing. Match resources by type and key, and match translations by namespace and locale, since a translation's identifier differs between accounts.
+We recommend promoting only the shared resources the main account promoted, rather than everything in the region's staging environment. A region's staging environment can also hold region-specific changes that your team is still testing. Match resources by type and key, and match translations by namespace and locale, since a translation's identifier differs between accounts.
 
 ```bash title="Promote one region's matching staging commits to production"
 # What the main account promoted to production
@@ -203,18 +202,16 @@ If you use guides, sync their [message types](/in-app-ui/message-types/overview)
 
 1. [Pull the message type](/cli/message-type/pull) from the main account's development environment with `knock message-type pull` and `--hide-uncommitted-changes`.
 2. Commit it to your repository.
-3. Push it to each region's development environment with `--commit`.
+3. Push it to each region's development environment with `--commit` and `--preserve-semver`. The region publishes it at the same version as the main account, so guides that use it push as pulled.
 
 ```bash title="Sync a message type to one region"
 knock message-type pull "$MESSAGE_TYPE_KEY" --environment=development \
   --hide-uncommitted-changes --force --service-token="$KNOCK_SERVICE_TOKEN_MAIN" \
   --region="$MAIN_REGION"
 
-knock message-type push "$MESSAGE_TYPE_KEY" --environment=development --commit \
+knock message-type push "$MESSAGE_TYPE_KEY" --environment=development --commit --preserve-semver \
   -m "Sync message type $MESSAGE_TYPE_KEY" --service-token="$REGION_TOKEN" --region="$REGION"
 ```
-
-Each account numbers its own message type versions, so the same message type can have a different version in each region even when its content matches. See [message type versions](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#message-type-versions).
 
 ## Goals
 
@@ -276,19 +273,18 @@ A webhook delivery or sync run can fail, leaving a regional account behind the m
 
 Start with the webhook's [delivery logs](/developer-tools/outbound-webhooks/overview#reading-webhook-delivery-logs), which show each event Knock sent and how your service responded. To compare what synced, open the <a href="https://dashboard.knock.app/~/commits" target="_blank">**Commits**</a> page in each account.
 
-| Symptom                                                             | What to check                                                                                                                                                                                                                                                                       |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| No `commits.promoted` events arrive                                 | Confirm the webhooks are in the main account's staging and production environments, are enabled, and have `commits.promoted` selected.                                                                                                                                              |
-| A change never reached a region                                     | Confirm the change was promoted to staging, not only committed. If it was promoted, check whether the run failed, then re-run the sync with its promote group ID.                                                                                                                   |
-| Listing a promote's commits returns nothing                         | Pass `--environment=staging`. A promote's commits live in the environment they were promoted into.                                                                                                                                                                                  |
-| The same promote syncs more than once                               | Skip events whose `data.id` you've already handled, and respond with a `200` before doing slow work, so Knock doesn't retry the delivery.                                                                                                                                           |
-| `"is_read_only" workflow cannot be changed`                         | The sync pushed to a region's staging environment, or the resource was created directly there. Push to development and promote, or recreate the resource in development.                                                                                                            |
-| `template schema not found` when pushing a guide                    | The guide's message type isn't in the region, or a step pins a version the region doesn't have. Push the message type, [point the guide at the region's versions](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#message-type-versions), then re-run the sync. |
-| An event-triggered workflow fails to push or never runs in a region | Its trigger still has the main account's source ID. Add the source to the region's [source ID map](/tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#event-triggered-workflows), then re-run the sync.                                                            |
-| Pushing `groups.json` fails                                         | The file lists a guide the region's environment doesn't have. Remove it from `display_sequence`, or sync the guide first.                                                                                                                                                           |
-| A synced guide is inactive in a region                              | Pushing a guide doesn't set whether it's active. [Match its status](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-guide-settings-(optional)>) to the main account.                                                                                      |
-| A tag or preference category is missing in a region                 | They aren't pulled or pushed with resources. [Copy them](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-tags-and-preference-categories-(optional)>) before you push the resources that use them.                                                         |
-| `knock mapi` exits with an error about a confirmation prompt in CI  | Pass `--force`. The command asks you to confirm some requests, such as writes with `commit=true`, and can't show the prompt outside an interactive terminal.                                                                                                                        |
+| Symptom                                                            | What to check                                                                                                                                                                                                                              |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| No `commits.promoted` events arrive                                | Confirm the webhooks are in the main account's staging and production environments, are enabled, and have `commits.promoted` selected.                                                                                                     |
+| A change never reached a region                                    | Confirm the change was promoted to staging, not only committed. If it was promoted, check whether the run failed, then re-run the sync with its promote group ID.                                                                          |
+| Listing a promote's commits returns nothing                        | Pass `--environment=staging`. A promote's commits live in the environment they were promoted into.                                                                                                                                         |
+| The same promote syncs more than once                              | Skip events whose `data.id` you've already handled, and respond with a `200` before doing slow work, so Knock doesn't retry the delivery.                                                                                                  |
+| `"is_read_only" workflow cannot be changed`                        | The sync pushed to a region's staging environment, or the resource was created directly there. Push to development and promote, or recreate the resource in development.                                                                   |
+| `template schema not found` when pushing a guide                   | The guide's message type isn't in the region, or the guide pins a version from before the region was seeded. [Sync the message type](#message-types), or update the guide in the main account to the latest version, then re-run the sync. |
+| Pushing `groups.json` fails                                        | The file lists a guide the region's environment doesn't have. Remove it from `display_sequence`, or sync the guide first.                                                                                                                  |
+| A synced guide is inactive in a region                             | Pushing a guide doesn't set whether it's active. [Match its status](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-guide-settings-(optional)>) to the main account.                                             |
+| A tag or preference category is missing in a region                | They aren't pulled or pushed with resources. [Copy them](</tutorials/multiple-regions/syncing-accounts/seed-regional-accounts#copy-tags-and-preference-categories-(optional)>) before you push the resources that use them.                |
+| `knock mapi` exits with an error about a confirmation prompt in CI | Pass `--force`. The command asks you to confirm some requests, such as writes with `commit=true`, and can't show the prompt outside an interactive terminal.                                                                               |
 
 ## Frequently asked questions
 
