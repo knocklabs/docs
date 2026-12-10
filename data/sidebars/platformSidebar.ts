@@ -1,12 +1,19 @@
 import { SidebarSection } from "../types";
 
+// The Product sidebar is grouped by product pillar, matching the product menu
+// on knock.app: the three ways to send (workflows, broadcasts, and guides),
+// then the data, content, preferences, and measurement they share. Each
+// section maps to one content directory, so the sidebar, the URL, and the
+// breadcrumbs all agree.
 export const PLATFORM_SIDEBAR: SidebarSection[] = [
   {
     title: "Getting started",
     slug: "/getting-started",
-    desc: "An introduction to the basics of Knock.",
+    desc: "An introduction to Knock and how to send your first message.",
     pages: [
       { slug: "/what-is-knock", title: "What is Knock?" },
+      { slug: "/key-concepts", title: "Key concepts" },
+      { slug: "/choosing-how-to-send", title: "Choosing how to send" },
       {
         slug: "/quick-start",
         title: "Quick start",
@@ -16,35 +23,213 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
           { slug: "/react", title: "React" },
         ],
       },
+      { slug: "/channels", title: "Channels" },
+      { slug: "/implementation-guide", title: "Implementation guide" },
+      {
+        slug: "/modeling-users-objects-and-tenants",
+        title: "Modeling your data",
+      },
       { slug: "/example-apps", title: "Example apps" },
     ],
     sidebarMenuDefaultOpen: true,
   },
   {
-    title: "Concepts",
-    slug: "/concepts",
-    desc: "Learn about the key concepts in Knock.",
+    title: "Workflows",
+    slug: "/workflows",
+    desc: "Orchestrate transactional and lifecycle messaging across channels with triggers, function steps, and conditions.",
     pages: [
       { slug: "/overview", title: "Overview" },
-      { slug: "/workflows", title: "Workflows" },
-      { slug: "/broadcasts", title: "Broadcasts" },
-      { slug: "/guides", title: "Guides" },
-      { slug: "/channels", title: "Channels" },
-      { slug: "/recipients", title: "Recipients" },
-      { slug: "/users", title: "Users" },
-      { slug: "/preferences", title: "Preferences" },
-      { slug: "/objects", title: "Objects" },
-      { slug: "/subscriptions", title: "Subscriptions" },
-      { slug: "/audiences", title: "Audiences" },
-      { slug: "/goals", title: "Goals" },
+      { slug: "/designing-workflows", title: "Designing workflows" },
+      {
+        slug: "/triggering",
+        title: "Triggering workflows",
+        pages: [
+          { slug: "/overview", title: "Overview" },
+          { slug: "/api", title: "With the API" },
+          { slug: "/schedules", title: "On a schedule" },
+          { slug: "/events", title: "From an event" },
+          { slug: "/audiences", title: "For an audience" },
+        ],
+      },
       { slug: "/schedules", title: "Schedules" },
-      { slug: "/messages", title: "Messages" },
+      { slug: "/channel-step", title: "Channel steps" },
+      {
+        slug: "/functions",
+        title: "Function steps",
+        pages: [
+          { slug: "/delay", title: "Delay" },
+          { slug: "/wait-for-event", title: "Wait for event" },
+          { slug: "/batch", title: "Batch" },
+          { slug: "/branch", title: "Branch" },
+          { slug: "/experiment", title: "Experiment" },
+          { slug: "/fetch", title: "Fetch" },
+          { slug: "/agent", title: "Agent" },
+          { slug: "/throttle", title: "Throttle" },
+          { slug: "/trigger-workflow", title: "Trigger workflow" },
+        ],
+      },
+      {
+        slug: "/data-steps",
+        title: "Data steps",
+        pages: [
+          { slug: "/update-user", title: "Update user" },
+          { slug: "/update-tenant", title: "Update tenant" },
+          { slug: "/update-object", title: "Update object" },
+          { slug: "/update-data", title: "Update data" },
+          { slug: "/update-audience", title: "Update audience" },
+        ],
+      },
       { slug: "/conditions", title: "Conditions" },
-      { slug: "/variables", title: "Variables" },
+      { slug: "/step-conditions", title: "Step conditions" },
+      { slug: "/exit-criteria", title: "Exit criteria" },
+      { slug: "/send-windows", title: "Send windows" },
+      { slug: "/validating-trigger-data", title: "Validating trigger data" },
+      { slug: "/testing-workflows", title: "Testing workflows" },
+      { slug: "/debugging-workflows", title: "Debugging workflows" },
+      { slug: "/canceling-workflows", title: "Canceling workflows" },
     ],
   },
   {
-    title: "Knock AI",
+    title: "Broadcasts",
+    slug: "/broadcasts",
+    desc: "Send one-time messages, such as announcements, launches, and newsletters, to an audience across channels.",
+    pages: [
+      { slug: "/overview", title: "Overview" },
+      { slug: "/targeting", title: "Targeting" },
+      { slug: "/building-broadcasts", title: "Building a broadcast" },
+      { slug: "/sending-and-testing", title: "Testing and sending" },
+      { slug: "/analytics", title: "Analytics and debugging" },
+    ],
+  },
+  {
+    title: "Guides",
+    slug: "/guides",
+    desc: "Ship in-product messaging, such as banners, modals, and onboarding, rendered with your own components.",
+    pages: [
+      { slug: "/overview", title: "Overview" },
+      {
+        slug: "/message-types",
+        title: "Message types",
+        pages: [
+          { slug: "/overview", title: "Overview" },
+          {
+            slug: "/creating-message-types",
+            title: "Creating message types",
+          },
+          { slug: "/schema-reference", title: "Schema reference" },
+        ],
+      },
+      { slug: "/creating-guides", title: "Creating guides" },
+      { slug: "/ordering-guides", title: "Ordering and throttling" },
+      { slug: "/in-app-guide-step", title: "In-app guide step" },
+      { slug: "/debugging-guides", title: "Testing and debugging" },
+      { slug: "/analytics", title: "Analytics and observability" },
+    ],
+  },
+  {
+    title: "Recipients and audiences",
+    slug: "/recipients",
+    desc: "Model your users, accounts, and custom entities in Knock, and group them into audiences.",
+    pages: [
+      { slug: "/overview", title: "Overview" },
+      { slug: "/users", title: "Users" },
+      { slug: "/objects", title: "Objects" },
+      {
+        slug: "/tenants",
+        title: "Tenants",
+        pages: [
+          { slug: "/overview", title: "Overview" },
+          { slug: "/tenant-scoping", title: "Tenant scoping" },
+          { slug: "/per-tenant-branding", title: "Per-tenant branding" },
+          {
+            slug: "/per-tenant-translations",
+            title: "Per-tenant translations",
+          },
+          {
+            slug: "/per-tenant-preferences",
+            title: "Per-tenant preferences",
+          },
+        ],
+      },
+      { slug: "/audiences", title: "Audiences" },
+      { slug: "/subscriptions", title: "Subscriptions" },
+      { slug: "/managing-recipients", title: "Managing recipients" },
+      { slug: "/identifying-recipients", title: "Identifying recipients" },
+      { slug: "/setting-channel-data", title: "Setting channel data" },
+      { slug: "/schemas", title: "Recipient schemas" },
+      { slug: "/merging-users", title: "Merging users" },
+      { slug: "/deleting-users", title: "Deleting users" },
+    ],
+  },
+  {
+    title: "Content and templates",
+    slug: "/template-editor",
+    desc: "Create on-brand, personalized message content with templates, partials, branding, and translations.",
+    pages: [
+      { slug: "/overview", title: "Overview" },
+      { slug: "/email-templates", title: "Email templates" },
+      { slug: "/variables", title: "Template variables" },
+      { slug: "/shared-variables", title: "Shared variables" },
+      { slug: "/referencing-data", title: "Referencing data" },
+      {
+        slug: "/partials",
+        title: "Partials",
+        pages: [
+          { slug: "/overview", title: "Overview" },
+          { slug: "/html-partials", title: "HTML partials" },
+          { slug: "/schema-reference", title: "Schema reference" },
+        ],
+      },
+      { slug: "/branding", title: "Branding" },
+      { slug: "/translations", title: "Translations (i18n)" },
+      { slug: "/testing-and-debugging", title: "Testing & debugging" },
+      { slug: "/reference-liquid-helpers", title: "Liquid helpers reference" },
+    ],
+  },
+  {
+    title: "Preferences and compliance",
+    slug: "/preferences",
+    desc: "Give recipients control over the messages they receive, and handle commercial unsubscribe.",
+    pages: [
+      { slug: "/overview", title: "Overview" },
+      {
+        slug: "/hosted-preference-center",
+        title: "Hosted preference center",
+      },
+      {
+        slug: "/custom-preference-center",
+        title: "Custom preference center",
+      },
+      { slug: "/object-preferences", title: "Object preferences" },
+      { slug: "/preference-conditions", title: "Preferences conditions" },
+      {
+        slug: "/commercial-unsubscribe",
+        title: "Commercial unsubscribe",
+      },
+    ],
+  },
+  {
+    title: "Messages and delivery",
+    slug: "/messages",
+    desc: "Follow each message from send to delivery and engagement.",
+    pages: [
+      { slug: "/overview", title: "Overview" },
+      { slug: "/delivery", title: "Delivering messages" },
+      { slug: "/statuses", title: "Message statuses" },
+      { slug: "/tracking", title: "Link and open tracking" },
+    ],
+  },
+  {
+    title: "Analytics and goals",
+    slug: "/analytics",
+    desc: "Measure delivery and engagement, and attribute outcomes to the messages that drove them.",
+    pages: [
+      { slug: "/overview", title: "Analytics" },
+      { slug: "/goals", title: "Goals" },
+    ],
+  },
+  {
+    title: "Agents and AI",
     slug: "/ai",
     desc: "Use AI in the dashboard, inside workflows, in your IDE, and in external clients.",
     pages: [
@@ -67,175 +252,36 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
     ],
   },
   {
-    title: "Workflows",
-    slug: "/designing-workflows",
-    desc: "Learn how to design notifications using Knock's workflow builder, then explore advanced features such as batching, delays, and more.",
-    pages: [
-      { slug: "/overview", title: "Overview" },
-      {
-        slug: "",
-        title: "Function steps",
-        pages: [
-          { slug: "/delay-function", title: "Delay function" },
-          {
-            slug: "/wait-for-event-function",
-            title: "Wait for event function",
-          },
-          { slug: "/batch-function", title: "Batch function" },
-          { slug: "/branch-function", title: "Branch function" },
-          { slug: "/experiment-function", title: "Experiment function" },
-          { slug: "/fetch-function", title: "Fetch function" },
-          { slug: "/ai-agent-function", title: "Agent function" },
-          { slug: "/throttle-function", title: "Throttle function" },
-          {
-            slug: "/trigger-workflow-function",
-            title: "Trigger workflow function",
-          },
-        ],
-      },
-      {
-        slug: "",
-        title: "Data steps",
-        pages: [
-          {
-            slug: "/update-user-function",
-            title: "Update user function",
-          },
-          {
-            slug: "/update-tenant-function",
-            title: "Update tenant function",
-          },
-          {
-            slug: "/update-object-function",
-            title: "Update object function",
-          },
-          {
-            slug: "/update-data-function",
-            title: "Update data function",
-          },
-          {
-            slug: "/update-audience-function",
-            title: "Update audience function",
-          },
-        ],
-      },
-      { slug: "/step-conditions", title: "Step conditions" },
-      { slug: "/exit-criteria", title: "Exit criteria" },
-      { slug: "/channel-step", title: "Channel steps" },
-      { slug: "/in-app-guide-step", title: "In-app guide step" },
-      { slug: "/send-windows", title: "Send windows" },
-      { slug: "/validating-trigger-data", title: "Validating trigger data" },
-    ],
-  },
-
-  {
-    title: "Templates",
-    slug: "/template-editor",
-    desc: "Learn how to work with templates in Knock.",
-    pages: [
-      { slug: "/overview", title: "Overview" },
-      { slug: "/email-templates", title: "Email templates" },
-      { slug: "/variables", title: "Variables" },
-      { slug: "/referencing-data", title: "Referencing data" },
-      {
-        slug: "/partials",
-        title: "Partials",
-        pages: [
-          { slug: "/overview", title: "Overview" },
-          { slug: "/html-partials", title: "HTML partials" },
-          { slug: "/schema-reference", title: "Schema reference" },
-        ],
-      },
-      { slug: "/branding", title: "Branding" },
-      { slug: "/translations", title: "Translations (i18n)" },
-      { slug: "/testing-and-debugging", title: "Testing & debugging" },
-      { slug: "/reference-liquid-helpers", title: "Liquid helpers reference" },
-    ],
-  },
-
-  {
-    title: "Send messages",
-    slug: "/send-notifications",
-    desc: "Learn how to send and debug notifications using Knock.",
-    pages: [
-      {
-        slug: "/triggering-workflows",
-        title: "Triggering workflows",
-        pages: [
-          { slug: "/overview", title: "Overview" },
-          { slug: "/api", title: "With the API" },
-          { slug: "/schedules", title: "On a schedule" },
-          { slug: "/events", title: "From an event" },
-          { slug: "/audiences", title: "For an audience" },
-        ],
-      },
-      { slug: "/canceling-workflows", title: "Canceling workflows" },
-      { slug: "/delivering-notifications", title: "Delivering notifications" },
-      { slug: "/message-statuses", title: "Message statuses" },
-      { slug: "/tracking", title: "Link & open tracking" },
-      { slug: "/analytics", title: "Analytics" },
-      { slug: "/testing-workflows", title: "Testing workflows" },
-      { slug: "/debugging-workflows", title: "Debugging workflows" },
-    ],
-  },
-
-  {
-    title: "Recipients",
-    slug: "/managing-recipients",
-    desc: "Learn more about how to manage notification recipients with Knock.",
-    pages: [
-      { slug: "/overview", title: "Overview" },
-      { slug: "/identifying-recipients", title: "Identifying recipients" },
-      { slug: "/schemas", title: "Recipient schemas" },
-      { slug: "/setting-channel-data", title: "Setting channel data" },
-      { slug: "/deleting-users", title: "Deleting users" },
-      { slug: "/merging-users", title: "Merging users" },
-    ],
-  },
-
-  {
-    title: "Multi-tenancy",
-    slug: "/multi-tenancy",
-    desc: "Learn how to use Knock's multi-tenancy features to power per-tenant notification experiences.",
-    pages: [
-      { slug: "/overview", title: "Overview" },
-      { slug: "/tenant-scoping", title: "Tenant scoping" },
-      { slug: "/per-tenant-branding", title: "Per-tenant branding" },
-      { slug: "/per-tenant-translations", title: "Per-tenant translations" },
-      { slug: "/per-tenant-preferences", title: "Per-tenant preferences" },
-    ],
-  },
-  {
-    title: "Preferences",
-    slug: "/preferences",
-    desc: "Learn how to power notification preferences with Knock.",
-    pages: [
-      { slug: "/overview", title: "Overview" },
-      {
-        slug: "/hosted-preference-center",
-        title: "Hosted preference center",
-      },
-      {
-        slug: "/custom-preference-center",
-        title: "Custom preference center",
-      },
-      { slug: "/object-preferences", title: "Object preferences" },
-      { slug: "/preference-conditions", title: "Preferences conditions" },
-      {
-        slug: "/commercial-unsubscribe",
-        title: "Commercial unsubscribe",
-      },
-    ],
-  },
-  {
-    title: "Version control",
+    title: "Branches and environments",
     slug: "/version-control",
-    desc: "Learn how versioning works within your Knock resources.",
+    desc: "Work on branches, review changes, and promote them across environments.",
     pages: [
       { slug: "/overview", title: "Overview" },
       { slug: "/environments", title: "Environments" },
       { slug: "/branches", title: "Branches" },
       { slug: "/commits", title: "Commits" },
+      { slug: "/integrating-into-cicd", title: "Integrating into CI/CD" },
+      {
+        slug: "/multiple-regions",
+        title: "Multiple regions",
+        pages: [
+          { slug: "/overview", title: "Overview" },
+          { slug: "/syncing-accounts/overview", title: "Syncing accounts" },
+          {
+            slug: "/syncing-accounts/seed-regional-accounts",
+            title: "Seed regional accounts",
+          },
+          {
+            slug: "/syncing-accounts/sync-approved-changes",
+            title: "Sync approved changes",
+          },
+          {
+            slug: "/syncing-accounts/two-environment-model",
+            title: "Two-environment model",
+          },
+          { slug: "/managing-content", title: "Managing content" },
+        ],
+      },
     ],
   },
   {

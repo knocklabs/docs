@@ -1,0 +1,112 @@
+---
+title: "Recipe: receipts and failed payments"
+description: Send receipts when a payment succeeds and a dunning sequence when it fails, triggered from your backend or straight from Stripe events.
+tags:
+  [
+    "use cases",
+    "transactional",
+    "billing",
+    "receipts",
+    "dunning",
+    "stripe",
+    "recipe",
+  ]
+section: Use cases
+---
+
+Billing messages need to be accurate, timely, and sent once. This recipe builds two workflows: a receipt for each successful payment, and a failed payment sequence that stops as soon as the customer pays.
+
+## What you'll build
+
+- A `payment-receipt` workflow that sends one email per paid invoice.
+- A `payment-failed` workflow that sends an email right away, waits, and sends a reminder by email and in-app message only if the invoice is still unpaid.
+- Triggers from your backend, or from Stripe through the [Stripe source](/integrations/sources/stripe).
+
+## Before you begin
+
+- Configure an [email channel](/integrations/email/overview). For the in-app reminder, add an [in-app feed channel](/integrations/in-app/feeds).
+- Make sure each customer exists in Knock as a [user](/recipients/users), with an ID you can find from a billing event.
+- Read the [transactional reference setup](/use-cases/transactional/reference-setup).
+
+## Steps
+
+### 1. Create the receipt workflow
+
+Create a workflow with the key `payment-receipt`, add an email step, and set its category to `transactional`. Add a [trigger data schema](/workflows/validating-trigger-data) that requires the amount, currency, and invoice URL.
+
+```liquid title="Receipt email body"
+Thanks for your payment of {{ data.amount | divided_by: 100.0 }} {{ data.currency | upcase }}.
+
+[View your receipt]({{ data.invoice_url }})
+```
+
+Receipts are records of a purchase, so most teams enable "Override recipient preferences" on this workflow.
+
+### 2. Create the failed payment workflow
+
+Create a workflow with the key `payment-failed` and build these steps:
+
+1. An email step that tells the customer the payment failed and links to your billing page.
+1. A [delay](/workflows/functions/delay) of three days.
+1. An email step and an in-app step with a reminder.
+
+Then pass a cancellation key when you trigger it, so you can stop the sequence once the invoice is paid. See [canceling workflows](/workflows/canceling-workflows).
+
+### 3. Trigger from your backend
+
+Trigger both workflows from the code that handles payment events. Use the invoice ID for the idempotency key and the cancellation key.
+
+```javascript title="Trigger billing workflows"
+// When a payment fails
+await knock.workflows.trigger(
+  "payment-failed",
+  {
+    recipients: [customer.userId],
+    cancellation_key: invoice.id,
+    data: {
+      amount: invoice.amountDue,
+      currency: invoice.currency,
+      update_payment_url: billingPortalUrl,
+    },
+  },
+  { idempotencyKey: `payment-failed-${invoice.id}` },
+);
+
+// When the invoice is paid
+await knock.workflows.cancel("payment-failed", {
+  cancellation_key: invoice.id,
+  recipients: [customer.userId],
+});
+
+await knock.workflows.trigger(
+  "payment-receipt",
+  {
+    recipients: [customer.userId],
+    data: {
+      amount: invoice.amountPaid,
+      currency: invoice.currency,
+      invoice_url: invoice.hostedInvoiceUrl,
+    },
+  },
+  { idempotencyKey: `payment-receipt-${invoice.id}` },
+);
+```
+
+### 4. Or trigger from Stripe events
+
+If you use Stripe, you can skip the backend code. Connect the [Stripe source](/integrations/sources/stripe) and map events to actions: `invoice.paid` triggers `payment-receipt`, and `invoice.payment_failed` triggers `payment-failed`. Map the invoice ID to the cancellation key so a later payment can cancel the failed payment sequence. See [event-to-action mapping](/integrations/sources/streams#event-to-action-mapping) and [canceling event-triggered workflows](/integrations/sources/streams#canceling-event-triggered-workflows).
+
+### 5. Test and commit
+
+[Test](/workflows/testing-workflows) each workflow with sample data, including a failed payment followed by a cancellation, then commit.
+
+## Variations
+
+- **Card expiring soon.** Use a [schedule](/workflows/schedules) or a Stripe event to send a reminder before a saved card expires.
+- **Account admins only.** In a B2B product, send billing messages to the admins of a [tenant](/recipients/tenants/overview) rather than to every user.
+- **Escalation.** Add a [wait for event](/workflows/functions/wait-for-event) step instead of a fixed delay to react as soon as a payment succeeds.
+
+## Related
+
+- [Transactional reference setup](/use-cases/transactional/reference-setup)
+- [Lifecycle messaging](/use-cases/lifecycle/overview), for trial ending and conversion journeys.

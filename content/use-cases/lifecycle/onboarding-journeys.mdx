@@ -1,0 +1,71 @@
+---
+title: Onboarding journeys
+description: Build a welcome sequence that starts at signup, adapts to the setup steps each user completes, and stops once they're activated.
+tags: ["use cases", "lifecycle", "onboarding", "welcome", "journeys", "recipe"]
+section: Use cases
+---
+
+A good onboarding journey feels personal: it welcomes a new user, helps with the next step they haven't done yet, and goes quiet once they're up and running. This recipe builds one workflow that does that across email and in-product messages.
+
+## What you'll build
+
+- An `onboarding` workflow triggered when a user signs up.
+- A sequence of emails spaced over the first week, each skipped if the user has already done what it asks.
+- An in-product guide that appears when the user next opens your app.
+- A goal that measures how many users finish setup.
+
+## Before you begin
+
+- Send the events that mark setup progress, such as `project_created` and `teammate_invited`, to Knock from a [source](/integrations/sources/overview) like Segment, or keep the progress on the [user's properties](/recipients/users).
+- Configure an [email channel](/integrations/email/overview). For the in-product step, set up [guides](/guides/overview).
+
+## Steps
+
+### 1. Define the outcome as a goal
+
+Create a [goal](/analytics/goals) for the outcome onboarding is for, such as a `project_created` event from your source. You'll attach it to the workflow in the last step.
+
+### 2. Start the journey at signup
+
+Create a workflow with the key `onboarding`. Trigger it from your backend when a user signs up, or [from an event](/workflows/triggering/events) such as `user_signed_up` sent through your source.
+
+```javascript title="Start onboarding at signup"
+await knock.workflows.trigger("onboarding", {
+  recipients: [
+    { id: user.id, email: user.email, name: user.name, plan: "trial" },
+  ],
+  data: { signup_source: "web" },
+});
+```
+
+### 3. Build the sequence
+
+Add these steps:
+
+1. An email step: a short welcome with one call to action.
+1. A [wait for event](/workflows/functions/wait-for-event) step that listens for `project_created` from your source, with a wait time of two days. Set it to halt the workflow on a match and continue after the wait time, so only users who haven't created a project get the next message.
+1. An email step that helps the user create their first project.
+1. A [delay](/workflows/functions/delay) of three days, then a [branch](/workflows/functions/branch) on whether the user has invited a teammate, with an email about collaboration on the path for users who haven't.
+
+### 4. Add an in-product step
+
+Add an [in-app guide step](/guides/in-app-guide-step) after the welcome email. It makes the user eligible for a guide, such as a welcome [modal](/use-cases/in-product/modals-and-paywalls) or a [setup checklist](/use-cases/in-product/onboarding-checklists), that shows the next time they open your product.
+
+### 5. Respect time zones
+
+Add a [send window](/workflows/send-windows) to the email steps so they arrive during the recipient's working hours. Store each user's `timezone` on their profile.
+
+### 6. Attach the goal and launch
+
+Attach the goal to the workflow, [test](/workflows/testing-workflows) the journey with a test user, and commit. The goal's report shows how many users complete setup and which workflow gets the credit.
+
+## Variations
+
+- **Role-based paths.** Branch on a property such as `role` to send admins and members different content.
+- **B2B accounts.** Onboard the account as well as the user, sending admin-only steps to the admins of a [tenant](/recipients/tenants/overview).
+- **Test the sequence.** Add an [experiment](/workflows/functions/experiment) step to compare two welcome emails.
+
+## Related
+
+- [Activation nudges](/use-cases/lifecycle/activation-nudges)
+- [Onboarding checklists](/use-cases/in-product/onboarding-checklists)

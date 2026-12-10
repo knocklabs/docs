@@ -1,0 +1,78 @@
+---
+title: Contextual tips
+description: Show a small tip next to a feature at the moment a user needs it, targeted by page and runtime data, and dismissed once it's done its job.
+tags:
+  [
+    "use cases",
+    "in-product",
+    "guides",
+    "tooltips",
+    "tips",
+    "feature discovery",
+    "recipe",
+  ]
+section: Use cases
+---
+
+A contextual tip is a small message anchored to a part of your UI: a tooltip on a new button, a card in a sidebar, or a hint inside an empty state. It's the quietest in-product message, and the most targeted. It appears only on the right page, for the right users, at the right moment.
+
+## What you'll build
+
+- A custom `tip` message type with a short title and body.
+- A component that renders the tip in a specific place in your UI.
+- Guides that target each tip by page and by what the user has done.
+
+## Steps
+
+### 1. Create a tip message type
+
+Create a [message type](/guides/message-types/creating-message-types) with the key `tip` and fields for a title, a body, and an optional link. Add a field such as `placement` (for example, a [select field](/guides/message-types/schema-reference#select)) if your app has several places where a tip can appear.
+
+### 2. Render tips where they belong
+
+Use `useGuide` with a filter for the tip you want in each location. Filter by message type for a generic slot, or by guide key for a tip tied to one element:
+
+```tsx title="Render a tip next to a feature"
+import { useGuide } from "@knocklabs/react";
+
+export const ExportTip = () => {
+  const { step } = useGuide({ key: "export-button-tip" });
+  if (!step) return null;
+
+  return (
+    <Tooltip
+      title={step.content.title}
+      body={step.content.body}
+      onOpen={() => step.markAsSeen()}
+      onDismiss={() => step.markAsArchived()}
+    />
+  );
+};
+```
+
+The [card component](/in-app-ui/react/card) is a good pre-built option for tips in a sidebar or empty state.
+
+### 3. Target by page and behavior
+
+[Create a guide](/guides/creating-guides) for each tip, then:
+
+- Add an [activation rule](/guides/creating-guides#activation) for the page where the feature lives.
+- Add [targeting conditions](/guides/creating-guides#targeting) on runtime data, such as showing the export tip only when `data.report_count` is greater than 0 and `data.has_exported` is false.
+
+### 4. Keep tips from piling up
+
+Several tips can apply on the same page. Use [ordering and throttling](/guides/ordering-guides) to show one at a time, and to wait between tips.
+
+### 5. Measure
+
+Track how many users see, click, and dismiss each tip in [guide analytics](/guides/analytics), and attach a [goal](/analytics/goals) for the action the tip promotes.
+
+## Variations
+
+- **Part of a journey.** Make a user eligible for a tip from a workflow with the [in-app guide step](/guides/in-app-guide-step), as in [activation nudges](/use-cases/lifecycle/activation-nudges).
+- **Per-account tips.** Show tips only to certain [tenants](/guides/creating-guides#working-with-tenants), such as accounts that just enabled a feature.
+
+## Related
+
+- [Onboarding checklists](/use-cases/in-product/onboarding-checklists)
+- [Rendering guides](/in-app-ui/guides/render-guides)

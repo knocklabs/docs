@@ -10,7 +10,7 @@ import {
   type SidebarSection,
 } from "../data/types";
 
-import { TUTORIALS_SIDEBAR } from "../data/sidebars/tutorialsSidebar";
+import { USE_CASES_SIDEBAR } from "../data/sidebars/useCasesSidebar";
 import { DEVELOPER_TOOLS_SIDEBAR_CONTENT } from "../data/sidebars/developerToolsSidebar";
 import { CLI_SIDEBAR } from "../data/sidebars/cliSidebar";
 import { PLATFORM_SIDEBAR } from "../data/sidebars/platformSidebar";
@@ -484,8 +484,8 @@ async function generateAllLlmsFiles() {
     indexContent.push("---\n");
     fullContent.push("---\n");
 
-    // TUTORIALS
-    await processSections(TUTORIALS_SIDEBAR, indexContent, fullContent);
+    // USE CASES AND TUTORIALS
+    await processSections(USE_CASES_SIDEBAR, indexContent, fullContent);
 
     // WRITE FILES
     fs.writeFileSync(

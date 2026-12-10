@@ -1,0 +1,67 @@
+---
+title: Transactional reference setup
+description: A reference architecture for transactional messages in Knock, from the trigger in your backend to delivery, retries, and debugging.
+tags: ["use cases", "transactional", "architecture", "idempotency", "workflows"]
+section: Use cases
+---
+
+This page describes a setup that works for most transactional messages, such as password resets, receipts, and security alerts. Each recipe in this section builds on it.
+
+## How a transactional message flows through Knock
+
+1. **Your backend triggers a workflow** the moment an action happens, such as a payment failing. The trigger names the workflow, the recipient, and the data the template needs.
+1. **Knock validates the trigger data** against the workflow's [trigger data schema](/workflows/validating-trigger-data), if you've added one, and rejects a request that's missing required fields.
+1. **Knock runs the workflow** for the recipient. It checks [preferences](/preferences/overview), unless the workflow overrides them, then runs each channel step.
+1. **Knock renders the template** with the recipient's properties and the trigger data, and sends the message through the [channel](/getting-started/channels) you've configured, such as your email or SMS provider.
+1. **Knock records the result.** Each message gets a [status](/messages/statuses), and the workflow run appears in the dashboard logs for [debugging](/workflows/debugging-workflows).
+
+## One workflow per message
+
+Create a workflow for each transactional message, such as `password-reset`, `payment-failed`, or `new-sign-in`. One workflow per message keeps templates simple, makes each message easy to find in logs, and lets you change one message without affecting the others.
+
+Give every transactional workflow the same [workflow category](/workflows/overview#workflow-categories), such as `transactional`. Categories let preferences, reporting, and your preference center treat these messages as a group.
+
+## Identify recipients before you send
+
+Transactional messages usually go to a known user. [Identify the user](/recipients/identifying-recipients) in Knock when they sign up or change their details, so every workflow has their email address, phone number, and name. You can also [identify a recipient inline](/workflows/triggering/api#identifying-recipients-inline) in the trigger call, which is useful when the message is the first thing you send to that user.
+
+## Trigger with an idempotency key
+
+Networks fail, and your backend may retry a request. Pass an [idempotency key](/api-reference/overview/idempotent-requests) with each trigger so a retry doesn't send a second receipt or reset link. Derive the key from the event, such as the payment ID, so the same event always produces the same key.
+
+```javascript title="Trigger a transactional workflow with an idempotency key"
+import Knock from "@knocklabs/node";
+const knock = new Knock({ apiKey: process.env.KNOCK_API_KEY });
+
+await knock.workflows.trigger(
+  "payment-failed",
+  {
+    recipients: [user.id],
+    data: {
+      amount: invoice.amountDue,
+      currency: invoice.currency,
+      update_payment_url: billingPortalUrl,
+    },
+  },
+  { idempotencyKey: `payment-failed-${invoice.id}` },
+);
+```
+
+## Decide which messages can be turned off
+
+Most transactional messages should always send, because a user who opts out of password resets can't get back into their account. For those workflows, enable "Override recipient preferences" in the workflow settings. Keep preferences in place for transactional messages that are useful but optional, such as a shipping update by SMS. See [preferences](/preferences/overview) for how overrides work.
+
+## Separate transactional and marketing email
+
+If you also send marketing email from Knock, configure a separate email channel for it, ideally with its own sending domain or subdomain. Marketing email has different engagement and complaint patterns, and keeping it apart protects the reputation of the domain your receipts and resets come from. The [broadcasts overview](/broadcasts/overview) explains the recommendation, and the [deliverability checklist](/use-cases/transactional/deliverability-checklist) covers the rest.
+
+## Ship changes safely
+
+Transactional templates are part of your product, so treat changes to them like code. Every change in Knock is versioned as a [commit](/version-control/commits). If you've enabled [environments](/version-control/environments), build and test in development, then promote to production. You can also [integrate Knock into CI/CD](/version-control/integrating-into-cicd) to review and promote workflow changes with the rest of your release.
+
+## Next steps
+
+- [Password reset](/use-cases/transactional/password-reset)
+- [Receipts and failed payments](/use-cases/transactional/receipts-and-failed-payments)
+- [Security alerts](/use-cases/transactional/security-alerts)
+- [Deliverability checklist](/use-cases/transactional/deliverability-checklist)

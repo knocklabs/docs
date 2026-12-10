@@ -1,7 +1,7 @@
 import { SdkSpecificContent } from "@/data/sidebars/inAppSidebar";
 import { SidebarContent, SidebarPage, SidebarSection } from "../data/types";
 
-// Converts a Next.js asPath (e.g. "/concepts/workflows?x=1#hash") to path segments
+// Converts a Next.js asPath (e.g. "/workflows/overview?x=1#hash") to path segments
 export const asPathToPaths = (asPath: string): string[] =>
   asPath.split("#")[0].split("?")[0].split("/").filter(Boolean);
 
@@ -32,11 +32,6 @@ export function getInAppSidebar(
 
   return {
     breadcrumbs: [
-      {
-        slug: "in-app-ui",
-        title: "In-App UI",
-        path: "/in-app-ui",
-      },
       {
         slug: `/in-app-ui/${selectedSdkContent.value}`,
         title: selectedSdkContent.title,
@@ -129,11 +124,65 @@ const findInSidebarContent = (
   return undefined;
 };
 
+// Sidebars whose sections use full slugs (for example, the Use cases sidebar's
+// "/use-cases/transactional" section, or the Product sidebar's "/workflows"
+// section with a nested "/triggering" group) can't be resolved one URL segment
+// at a time. This returns the breadcrumb trail for a page by matching its full
+// path: the section, any nested groups, and the page. It returns undefined when
+// no section's slug plus page slugs add up to the path, and the caller falls
+// back to walking URL segments.
+const findPageTrail = (
+  fullSidebarContent: SidebarSection[] | SidebarContent[],
+  fullPath: string,
+): SidebarPage[] | undefined => {
+  const search = (
+    pages: SidebarSection["pages"],
+    prefix: string,
+  ): SidebarPage[] | undefined => {
+    for (const page of pages ?? []) {
+      const pagePath = `${prefix}${page.slug}`;
+      if ("pages" in page && page.pages) {
+        const nested = search(page.pages, pagePath);
+        if (nested) {
+          const firstChild = page.pages[0];
+          return [
+            {
+              slug: page.slug,
+              title: page.title,
+              path: `${pagePath}${firstChild?.slug ?? ""}`,
+            },
+            ...nested,
+          ];
+        }
+      } else if (pagePath === fullPath) {
+        return [{ slug: page.slug, title: page.title, path: pagePath }];
+      }
+    }
+    return undefined;
+  };
+
+  for (const section of fullSidebarContent) {
+    if (!("pages" in section) || !section.pages || !section.title) {
+      continue;
+    }
+    const trail = search(section.pages, section.slug);
+    if (trail) {
+      const firstPage = section.pages[0];
+      const sectionCrumb: SidebarPage = {
+        slug: section.slug,
+        title: section.title,
+        path: `${section.slug}${firstPage?.slug ?? ""}`,
+      };
+      return [sectionCrumb, ...trail];
+    }
+  }
+  return undefined;
+};
+
 // Returns the breadcrumbs and adjacent pages in the sidebar given a path
 export const getSidebarInfo = (
   paths: string[],
   fullSidebarContent: SidebarSection[] | SidebarContent[],
-  parentSection?: SidebarContent,
 ) => {
   // Set up return data
   let breadcrumbs: SidebarPage[] = [];
@@ -145,18 +194,16 @@ export const getSidebarInfo = (
     fullSidebarContent;
   let path = "";
 
-  //If there is a parent section, add it to the breadcrumbs as the first item
-  if (parentSection) {
-    breadcrumbs.push({
-      slug: parentSection.slug,
-      title: parentSection.title,
-      path: parentSection.slug,
-    });
+  // Breadcrumbs start below the top tab (Product, Use cases, and so on),
+  // since the header already shows which tab the reader is in.
+  const groupedTrail = findPageTrail(fullSidebarContent, `/${paths.join("/")}`);
+  if (groupedTrail) {
+    breadcrumbs.push(...groupedTrail);
   }
 
   // Iterate over each path segment and traverse the sidebar
   // by finding the correct sections and pages
-  for (let i = 0; i < paths.length; i++) {
+  for (let i = 0; !groupedTrail && i < paths.length; i++) {
     const slug = paths[i];
 
     // Traverse sidebar to find section or page
