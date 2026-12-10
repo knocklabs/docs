@@ -1,0 +1,157 @@
+---
+title: Preference categories
+description: Commands for managing preference categories in the Knock CLI.
+---
+
+<Section path="/preference-category">
+<ContentColumn>
+
+Preference category commands enable you to manage your account's preference categories from the CLI. Preference categories are the [workflow categories](/concepts/workflows#workflow-categories) that users can set preferences for.
+
+Preference categories are account-wide and are not tied to an environment, so these commands take no `--environment`, `--branch`, or `--commit` flag. A push takes effect immediately in every environment, and Knock does not create a commit for it.
+
+`knock pull` and `knock push` include preference categories, and `knock push` pushes them before the workflows that use them. If the service token can't read or manage preference categories, those commands skip `preference_categories.json` and continue with the other resources.
+
+</ContentColumn>
+</Section>
+
+<Section title="Preference category file structure" path="/preference-category/file-structure">
+<ContentColumn>
+
+Preference categories are stored in one `preference_categories.json` file in the `config` directory of your knock directory, as an array of names. A preference category has no other fields to edit. Archived preference categories are left out when you pull.
+
+{/* prettier-ignore */}
+<PreTextDiagram description="Local preference category files structure">
+{`config/
+├── preference_categories.json
+├── tags.json
+└── variables.json`}
+</PreTextDiagram>
+
+```json title="Example preference_categories.json"
+["alerts", "billing"]
+```
+
+</ContentColumn>
+</Section>
+
+<Section title="knock preference-category list [flags]" path="/preference-category/list">
+<ContentColumn>
+
+Display all preference categories in the account, including archived ones.
+
+### Flags
+
+<Attributes>
+  <Attribute name="--json" type="string" description="Format output as json." />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock preference-category list
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock preference-category get <category_name> [flags]" path="/preference-category/get">
+<ContentColumn>
+
+Display a single preference category. An archived preference category shows the date it was archived.
+
+### Flags
+
+<Attributes>
+  <Attribute name="--json" type="string" description="Format output as json." />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Basic usage"
+knock preference-category get billing
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock preference-category pull <category_name> [flags]" path="/preference-category/pull">
+<ContentColumn>
+
+Pull one or all preference categories into `preference_categories.json` in the local file system. Pulling one preference category adds its name and keeps the others. With `--all`, the file is replaced with every active preference category in the account.
+
+By default this command resolves the `config` directory via your `knock.json` file. When not set, it uses the current working directory.
+
+Knock CLI asks to confirm before writing to the local file system.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--all"
+    type="boolean"
+    description="Whether to pull all active preference categories, replacing the contents of preference_categories.json. Defaults to false."
+  />
+  <Attribute
+    name="--config-dir"
+    type="directory"
+    description="The config directory to write preference_categories.json into. Defaults to the config directory from knock.json, or the current working directory."
+  />
+  <Attribute
+    name="--force"
+    type="boolean"
+    description="Removes the confirmation prompt. Defaults to false."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Pull one preference category"
+knock preference-category pull billing
+```
+
+```bash title="Pull all preference categories"
+knock preference-category pull --all --force
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock preference-category push <category_name> [flags]" path="/preference-category/push">
+<ContentColumn>
+
+Push one or all preference categories from `preference_categories.json` to Knock. A preference category that doesn't exist yet is created, including one whose earlier version was archived. Preference categories missing from the file are left as they are.
+
+The change takes effect immediately in every environment, including production.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--all"
+    type="boolean"
+    description="Whether to push every preference category in preference_categories.json. Defaults to false."
+  />
+  <Attribute
+    name="--config-dir"
+    type="directory"
+    description="The config directory to find preference_categories.json in. Defaults to the config directory from knock.json, or the current working directory."
+  />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Push one preference category"
+knock preference-category push billing
+```
+
+```bash title="Push all preference categories"
+knock preference-category push --all
+```
+
+</ExampleColumn>
+</Section>
