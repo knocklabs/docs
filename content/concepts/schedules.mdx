@@ -24,7 +24,7 @@ Some examples of where you might reach for a schedule:
 
 ## How schedules work
 
-1. [Create a workflow](/designing-workflows) that you wish to run in the future.
+1. [Create a workflow](/designing-workflows/overview) that you wish to run in the future.
 2. Using the API, [set a repeating schedule](#scheduling-workflows-with-recurring-schedules-for-recipients) or a [non-recurring schedule](#scheduling-workflows-with-one-off-non-recurring-schedules-for-recipients) for one or more recipients for the workflow.
 
 Knock will preemptively schedule workflow runs for the recipient(s) that you've provided, and execute those runs at the scheduled time. At the end of the workflow run (and in case of using a recurring schedule), a future scheduled workflow will be enqueued based on the recipient's next schedule.
@@ -203,13 +203,22 @@ To illustrate how to model a repeat rule, here are some common examples:
 
 Up to 100 recipient schedules can be updated in a single call. Keep in mind that the properties passed in will be applied to all schedules.
 
+Every update must include a non-empty `repeats` list, a `scheduled_at` timestamp, or both. Knock rejects an update that has neither. The `repeats` you pass replace the schedule's repeat rules, and an update without `repeats` removes them, so a recurring schedule becomes a one-off schedule that runs at `scheduled_at`. To keep a schedule recurring, pass its full `repeats` list in each update. Any `data` you pass replaces the schedule's existing data rather than merging with it. Properties you leave out, other than `repeats`, keep their current values.
+
 ```typescript title="Updating existing schedules"
 import Knock from "@knocklabs/node";
 const client = new Knock({ apiKey: process.env["KNOCK_API_KEY"] });
 
 const schedules = await client.schedules.update({
   schedule_ids: workflowScheduleIds,
-  ending_at: "2024-06-01T00:00:00Z", // Update when the schedule should end
+  repeats: [
+    {
+      frequency: "weekly",
+      days: ["mon"],
+      hours: 9,
+    },
+  ],
+  ending_at: "2030-06-01T00:00:00Z", // Update when the schedule should end
   data: { foo: "bar" },
 });
 ```
@@ -269,7 +278,7 @@ There are 2 ways in which to get data into each of your scheduled workflow runs:
 
 ## Executing schedules in a recipient's timezone
 
-Knock supports a `timezone` property on the recipient that automatically makes a scheduled workflow run timezone aware, meaning you can express recurring schedules like "every monday at 9am in the recipient's timezone." Recipient timezones must be a <a href="https://en.wikipedia.org/wiki/List_of_tz_database_time_zones" target="_blank" rel="noopener noreferrer">valid tz database time zone string</a>, like `America/New_York`.
+Knock supports a `timezone` property on the recipient that automatically makes a scheduled workflow run timezone aware, meaning you can express recurring schedules like "every monday at 9am in the recipient's timezone." Recipient timezones must be a <a href="https://en.wikipedia.org/wiki/List_of_tz_database_time_zones" target="_blank" rel="noopener">valid tz database time zone string</a>, like `America/New_York`.
 
 If a recipient does not have a timezone set, Knock falls back to the [account default timezone](/manage-your-account/account-timezone), or `Etc/UTC`.
 
