@@ -1,6 +1,6 @@
 ---
 title: Email templates
-description: Learn how to work with email templates in Knock.
+description: Build email templates in the visual or code editor, configure their settings, and preview them with their layout.
 tags:
   [
     "email",
@@ -21,57 +21,63 @@ Knock has full support for building rich email templates to power your transacti
 
 ## Layouts and templates
 
-When you use Knock to power your email notifications, you use two main concepts to build the notifications that will be sent to your users: layouts and templates.
+When you use Knock to power your email notifications, you work with two main concepts: [layouts](/integrations/email/layouts) and templates.
 
-The **layout** typically includes the header and footer of your email, as well as any other HTML or CSS that will be used across all (or multiple) templates. You can think of your email layout as the "frame" of your email notifications, where you define the shared structure and styles once for all your email notifications so they can look and feel consistently without having to repeat them in every template.
+The **layout** is the "frame" of your email: the header, footer, and any HTML or CSS shared across your templates. You define it once so all your emails look and feel consistent.
 
-The **template** is the actual body and content of your email. When you add an email step to a workflow, the content that you edit within the template editor is the template that will be wrapped by the layout mentioned above. Under the hood, Knock is injecting this template into the `{{content}}` variable of the email layout.
+The **template** is the body and content of a specific email. When you add an email step to a workflow, the content you edit in the template editor is the template, and Knock injects it into the layout's `{{ content }}` slot. To choose which layout a template uses, pick one from the "Email layout" dropdown in the template editor.
 
-Here's an example of a transactional email we send at Knock, complete with the template content merged into the layout. The area shaded in green is the template. The area shaded in blue is the layout.
+## Template settings
 
-<Image
-  src="/images/integrations/email/layouts/layout-template-example.png"
-  width={1132}
-  height={840}
-  className="rounded-md mx-auto border border-gray-200"
-  alt="An example of a layout and template within an email notification"
-/>
+The fields at the top of the template editor control how the email is built and sent:
 
-When working with email templates, you can select the email layout that will be used by navigating the the "Template settings" modal.
+- **Email layout.** The layout that wraps the template.
+- **Subject** and **Preview text.** The subject line, and the line that most email clients show immediately after it in the inbox. Preview text requires a [preview text slot](/integrations/email/layouts#preview-text) in the selected layout, which the default layout includes.
+- **From address**, **From name**, **Reply to**, **To address**, **Cc**, and **Bcc.** These fields let you override the values that are inherited from your email channel's configuration. See [email settings and overrides](/integrations/email/settings) for more information.
 
-[Learn more about working with layouts](/integrations/email/layouts).
+Click the gear icon (⚙️) to open the modal for advanced template settings:
 
-## Visual editing with drag-and-drop components
+- **Pre-content.** Liquid variables that the selected layout can use above the template content. See [defining pre-content variables](/integrations/email/layouts#defining-pre-content-variables).
+- **Attachment key.** Where Knock finds [attachment files](/integrations/email/attachments) in your workflow's trigger data.
+- **Payload overrides.** JSON that will be merged into the API request to your email provider. See [provider JSON overrides](/integrations/email/settings#provider-json-overrides).
 
-Knock's email template editor includes a visual editor you can use to compose your template with drag-and-drop components. By default, Knock comes with a number of prebuilt components that you can use to compose your template (e.g. buttons, dividers, text, images, etc.).
+## Visual template editor
 
-Using [HTML partials](/template-editor/partials/html-partials), you can extend the components available in the visual editor with your own custom components.
+Knock's email template editor includes a visual editor that lets you compose your template from drag-and-drop components, such as buttons, dividers, text, and images.
 
-## Working with templates in the code editor
+The template's layout controls how these components look. The default layout [styles buttons](/integrations/email/layouts#styling-buttons) with your branding colors, and you can override the [base component styles](/integrations/email/layouts#updating-base-component-styles) in any layout to match your design system.
+
+## Code editor
 
 In addition to the visual editor, you can also work with email templates in the code editor. This gives you full control over the HTML and CSS of your email templates, and is useful for more complex use cases.
 
-You can enter the code editor by clicking the "Code editor" button in the top right of the template editor. Note: when in code editor, switching to the visual editor will not preserve any changes you've made.
+Click **Code editor** in the top right of the template editor to edit the template's HTML directly. The switch is one way: you can't return to the visual editor without resetting the template, which discards your changes.
 
-## Working with partials in email templates
+<Callout
+  type="warning"
+  title="Leave head and body tags out of your templates."
+  text={
+    <>
+      Layouts already include <code>&lt;head&gt;</code> and{" "}
+      <code>&lt;body&gt;</code> tags, so your template shouldn't. If you're
+      porting email content from elsewhere, strip those tags before saving — or
+      select "No layout" in the "Email layout" dropdown to skip the layout
+      wrapper entirely.
+    </>
+  }
+/>
 
-[Partials](/template-editor/partials) are reusable pieces of content you can use across any of your templates, including email templates. Partials can be HTML blocks that can also be shown as blocks in the visual editor. This allows your team to create a library of "components" for an email design system.
+## Partials
 
-[Learn more about working with HTML partials](/template-editor/partials/html-partials).
+[Partials](/template-editor/partials/overview) are reusable pieces of content you can use across any of your templates, including email templates. In the code editor, you can insert one with the render tag: `{% render 'partial_key' %}`.
+
+[HTML partials](/template-editor/partials/html-partials) can be enabled as drag-and-drop blocks that appear alongside the built-in components in the visual editor, so your team can build a library of components for an email design system.
 
 ## Previewing email templates
 
-<Callout
-  type="info"
-  title="Note:"
-  text="The preview will show you an approximation of how your email template will look when sent to a recipient. It will not show you how the email will look in different email clients."
-/>
+The preview pane on the right of the template editor shows a rendered approximation of how your email will look to a recipient, wrapped in its layout. The preview supports [dark mode](/integrations/email/layouts#dark-mode-support); click the sun or moon icon to switch between light and dark.
 
-You can preview your email templates in the right hand preview pane in the template editor. This preview will show you how your email template will look when sent to a recipient.
-
-### Client-specific previews
-
-Knock provides client-specific previews of your email templates, powered by Litmus. This allows you to see how your email template will look in different email clients including Gmail, Outlook, and Apple Mail using our [Email client previews](/integrations/email/client-previews) feature.
+Individual email clients render HTML differently. To see how your email looks for users in clients such as Gmail, Outlook, and Apple Mail, including in dark mode, use the [email client previews](/integrations/email/client-previews) feature.
 
 ## Frequently asked questions
 
@@ -81,7 +87,7 @@ Knock provides client-specific previews of your email templates, powered by Litm
     anchorSlug="faq-mjml-email-templates"
   >
     Yes. Knock supports MJML for both email layouts and templates. You can use
-    MJML in the code editor or via the visual block editor. See the [MJML
+    MJML in the code editor or via the visual editor. See the [MJML
     support](/integrations/email/mjml) docs for details.
   </Accordion>
 </AccordionGroup>
