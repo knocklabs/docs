@@ -164,6 +164,29 @@ The following flags are supported for every command.
 
     If you need to specify a different target directory for a single command, you can use the `--knock-dir` flag on `knock pull` and `knock push`, or a resource-specific directory flag such as `--workflows-dir` on that resource's `pull`, `push`, and `validate` commands.
 
+    **Include or exclude resources by key**
+
+    To work with only some of your resources, add an `include` or `exclude` list of keys under a resource type's directory name in `knock.json`. Knock CLI 1.8.0 or later reads these lists.
+
+    - `include` is an allowlist. When it's set, the CLI keeps only the keys that match it.
+    - `exclude` drops the keys that match it, and wins over `include`.
+    - A `*` in a pattern matches any run of characters, so `onboarding-*` matches `onboarding-step-1`. Matching ignores case.
+
+    You can filter `audiences`, `partials`, `layouts`, `reusable-requests`, `goals`, `workflows`, `message-types`, and `guides`. Translations, tags, and preference categories can't be filtered.
+
+    The filters apply to `knock pull` and `knock push`, and to each resource's `pull`, `push`, and `validate` commands with `--all`. A pull with `--all` leaves the local directories of filtered-out resources as they are. A command that names a single resource key ignores the filters.
+
+{/* prettier-ignore */}
+```json title="knock.json with resource filters"
+{
+  "knockDir": ".knock",
+  "workflows": { "exclude": ["test-*"] },
+  "guides": { "include": ["onboarding-*"] }
+}
+```
+
+    If a filter in `knock.json` has a property other than `include` and `exclude`, or a list that isn't an array of strings, the CLI exits with an error that names the file and the problem.
+
   </ContentColumn>
 </Section>
 
@@ -180,6 +203,9 @@ When you use `knock pull`, resources will be grouped by resource type within sub
 <PreTextDiagram description="Recommended directory structure for Knock resources">
 {`.knock/
 ├── audiences/
+├── config/
+│   ├── preference_categories.json
+│   └── tags.json
 ├── goals/
 ├── guides/
 ├── layouts/
@@ -190,6 +216,8 @@ When you use `knock pull`, resources will be grouped by resource type within sub
 ├── translations/
 └── workflows/`}
 </PreTextDiagram>
+
+The `config/` directory holds the account-wide [tags](/cli/tag/file-structure) and [preference categories](/cli/preference-category/file-structure), one file each.
 
 Each resource type has its own directory structure, which is described in detail in the sections below for each resource type.
 
