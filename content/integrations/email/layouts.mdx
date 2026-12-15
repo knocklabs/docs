@@ -17,7 +17,7 @@ tags:
   ]
 ---
 
-Knock emails are built from two pieces: layouts and templates.
+Knock emails are built from two pieces: layouts and [templates](/template-editor/email-templates).
 
 The **layout** is the shared "frame" of your email: the header, footer, and any HTML or CSS you want applied across templates. You define it once so every email renders consistently.
 
@@ -28,41 +28,40 @@ Here's an example of a transactional email we send at Knock, with the template c
 <Image
   src="/images/integrations/email/layouts/layout-template-example.png"
   width={600}
-  height={400}
-  className="rounded-md mx-auto border border-gray-200"
+  height={445}
+  className="mx-auto"
   alt="An example of a layout and template within an email notification"
 />
 
 ## The Knock default layout
 
-Every Knock account starts with a default layout at <a href="https://dashboard.knock.app/~/layouts" target="_blank">**Content** > **Email layouts**</a>. New email templates use this layout by default, so update it to change the shared look and feel of all your emails.
+Every Knock account starts with a default layout at <a href="https://dashboard.knock.app/~/layouts" target="_blank">**Content** > **Email layouts**</a>. New email templates use this layout, so update it to change the shared look and feel of all your emails.
 
-Click the "Default" layout to open it. The **General** tab holds the layout's settings. To edit the HTML and CSS directly, open the **Editor** tab.
+The default layout includes:
 
-Each layout also includes a plaintext version. To edit it, open the **Editor** tab and click **Plaintext**. It works the same way: the plaintext body of your template is injected into `{{ content }}`.
+- **Your branding.** It uses your [branding](#branding) colors, logo, and icon, including on visual editor [buttons](#styling-buttons).
+- **Footer links.** It shows the layout's [footer links](#footer-links) in its footer.
+- **Preview text.** It has a slot for each template's [preview text](#including-preview-text).
+- **Dark mode.** It switches to dark colors when a recipient's email client is in dark mode. See [dark mode support](#dark-mode-support).
 
-### Preview text
+## Select a layout
 
-Preview text is the line most email clients show after the subject in the inbox. You can set it on each individual template in the **Preview text** field of the [email template editor](/template-editor/email-templates#template-settings), below **Subject**. The default layout supports it automatically.
-
-If a template sets preview text and its [selected layout](#select-a-layout) has no slot, the template editor shows "No preview text slot found in your layout." To add the slot to a custom layout, see [including preview text](#including-preview-text).
-
-### Dark mode support
-
-The default layout supports dark mode through the `prefers-color-scheme` CSS media query. When a recipient's email client is in dark mode, the layout switches to a dark background with light text, and uses the dark mode values from your [branding](#branding). Email clients that don't support `prefers-color-scheme` show the light mode version.
+New email templates use your `default` layout. To use a different layout on a specific step, open the template editor and pick one from the "Email layout" dropdown. To send a template without any layout wrapper, select "No layout".
 
 <Callout
-  type="alert"
-  title="Legacy default email layouts do not support dark mode."
+  type="warning"
+  title="Commit layouts before using them."
   text={
     <>
-      If your default layout was created before April 21, 2026, it does not
-      support dark mode. Either create a new layout (which starts from Knock's
-      latest default) or <a href="#adding-dark-mode">add dark mode support</a>{" "}
-      to your existing layout.
+      Email layouts follow the Knock{" "}
+      <a href="/version-control/commits">commit model</a>. You'll need to commit
+      them before they appear in dashboard previews and your email
+      notifications.
     </>
   }
 />
+
+## Layout settings
 
 ### Branding
 
@@ -118,7 +117,7 @@ Knock only adds the 1-click unsubscribe link to emails sent by a workflow or bro
 
 #### How footer links render
 
-Knock replaces the `{{ footer_links }}` tag in both the HTML and plaintext versions of a layout, putting each configured link on its own line:
+Knock replaces the `{{ footer_links }}` tag in both the HTML and [plaintext](#plaintext) versions of a layout, putting each configured link on its own line:
 
 | Version   | Each link renders as      |
 | --------- | ------------------------- |
@@ -128,22 +127,6 @@ Knock replaces the `{{ footer_links }}` tag in both the HTML and plaintext versi
 The default layout places `{{ footer_links }}` in its footer and styles the links there. To add them to a custom layout, see [including footer links](#including-footer-links).
 
 Knock swaps in the links before it renders the rest of a layout's Liquid variables, so the tag must be written as `{{ footer_links }}` with no filters. To style the links, target the `a` elements inside the element that wraps the tag. To write your own footer markup instead, add the links to your layout's HTML directly, as demonstrated in the [unsubscribe link](/preferences/commercial-unsubscribe#using-the-code-editor) example.
-
-## Select a layout
-
-New email templates use your `default` layout. To use a different layout on a specific step, open the template editor and pick one from the "Email layout" dropdown. To send a template without any layout wrapper, select "No layout".
-
-<Callout
-  type="warning"
-  title="Commit layouts before using them."
-  text={
-    <>
-      Email layouts follow the Knock{" "}
-      <a href="/version-control/commits">commit model</a>. You'll need to commit
-      them before they appear in your email notifications.
-    </>
-  }
-/>
 
 ## Custom layouts and styling
 
@@ -158,6 +141,10 @@ To create a custom layout, go to <a href="https://dashboard.knock.app/~/layouts"
 <br />
 
 An HTML layout must be a valid HTML document. Layouts can also use [MJML](/integrations/email/mjml). An MJML layout must be a valid MJML document with a root `<mjml>` tag, and any plain HTML inside must be wrapped in `<mj-raw>` tags.
+
+### Plaintext
+
+Each layout includes a plaintext version. To edit it, open the **Editor** tab and click **Plaintext**. Knock builds the plaintext email the same way as the HTML email: it injects the plaintext body of your template into the `{{ content }}` slot of the layout's plaintext version.
 
 ### Fonts
 
@@ -182,11 +169,13 @@ The [text colors](#branding) you set on a layout are available as `vars.branding
 color: {{ vars.branding.primary_text_color | default: "#51545E" }};
 ```
 
-### Adding dark mode
+### Dark mode support
 
-To opt a custom layout in to dark mode, add color scheme meta tags, set `color-scheme` on `:root`, and override colors inside a `@media (prefers-color-scheme: dark)` block:
+Layouts support dark mode through the `prefers-color-scheme` CSS media query. When a recipient's email client is in dark mode, a layout with dark mode styles switches to a dark background with light text, and uses the dark mode values from your [branding](#branding). Email clients that don't support `prefers-color-scheme` show the light mode version.
 
-```html title="Adding dark mode support to a custom layout"
+A layout must include color scheme meta tags, set `color-scheme` on `:root`, and override colors inside a `@media (prefers-color-scheme: dark)` block to support dark mode. New layouts support dark mode automatically. To add dark mode to a layout that doesn't support it, add the following to its `<head>`:
+
+```html title="Dark mode support in a layout"
 <meta name="color-scheme" content="light dark" />
 <meta name="supported-color-schemes" content="light dark" />
 
@@ -225,7 +214,7 @@ To opt a custom layout in to dark mode, add color scheme meta tags, set `color-s
 
 #### Swapping logos and icons in dark mode
 
-If your logo or icon doesn't render well on a dark background, set dark mode versions in your account branding or in the layout's [branding overrides](#branding) so that they're available as `vars.branding.dark_logo_url` and `vars.branding.dark_icon_url`. Render both images in your layout and toggle them with CSS:
+To customize the logo or icon used in dark mode, set dark mode versions of these assets in your account branding or in the layout's [branding overrides](#branding) so that they're available as `vars.branding.dark_logo_url` and `vars.branding.dark_icon_url`. Render both images in your layout and toggle them with CSS:
 
 ```html title="Rendering light and dark logos"
 {% assign dark_logo_url = vars.branding.dark_logo_url | default:
@@ -268,7 +257,7 @@ The `<!--[if !mso]>` conditional prevents Outlook, which doesn't support `prefer
 
 ### Including footer links
 
-To use [footer links](#footer-links) in a custom layout, add `{{ footer_links }}` wherever you want the links to appear in the HTML version, the plaintext version, or both:
+To use [footer links](#footer-links) in a custom layout, add `{{ footer_links }}` wherever you want the links to appear:
 
 ```html title="An email layout with a footer links slot"
 <html>
@@ -279,9 +268,11 @@ To use [footer links](#footer-links) in a custom layout, add `{{ footer_links }}
 </html>
 ```
 
+The HTML and plaintext versions of a layout each need their own `{{ footer_links }}` tag. To show the links in both, add the tag to each version.
+
 ### Including preview text
 
-To use [preview text](#preview-text) in a custom layout, add a `{{ preview_text }}` slot at the start of the layout's `<body>`, before any other content:
+Preview text is the line most email clients show after the subject in the inbox. You set it on each template, in the **Preview text** field of the [email template editor](/template-editor/email-templates#template-settings). To show it, a layout needs a `{{ preview_text }}` slot at the start of its `<body>`, before any other content:
 
 ```html title="An email layout with a preview text slot"
 <html>
@@ -295,9 +286,11 @@ To use [preview text](#preview-text) in a custom layout, add a `{{ preview_text 
 </html>
 ```
 
+If a template sets preview text and its [selected layout](#select-a-layout) has no slot, the template editor shows "No preview text slot found in your layout."
+
 ### Styling buttons
 
-The default layout colors visual editor buttons with your [branding](#branding), in both light and dark mode. Visual editor buttons use the `.block-button` class with `--solid` and `--outline` variants:
+The default layout styles visual editor buttons with your [branding](#branding) colors, in both light and dark mode. Visual editor buttons use the `.block-button` class with `--solid` and `--outline` variants:
 
 - **Solid buttons** (`.block-button--solid`) use `primary_color` as the background and `primary_color_contrast` as the text color. In dark mode, they use `dark_primary_color` and `dark_primary_color_contrast`.
 - **Outline buttons** (`.block-button--outline`) have a transparent background, with `primary_color` as the text and border color. In dark mode, they use `dark_primary_color`.
@@ -370,7 +363,7 @@ Pre-content variables are useful for:
 
 ## Layouts and the visual template editor
 
-You can use the [visual template editor](/template-editor/email-templates#visual-template-editor) to compose your template's `content` regardless of which layout the email step uses.
+A template's content lives in the email step of a workflow or broadcast, not in the layout. You build it in the [visual template editor](/template-editor/email-templates#visual-template-editor), where you also select the email's layout. The selected layout supplies the styles for every component in the content.
 
 When you insert components like buttons and dividers from the visual editor, Knock auto-generates CSS from a set of base component styles (see below), which you can override to match your design system.
 
