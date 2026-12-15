@@ -21,12 +21,34 @@ export const TUTORIALS_SIDEBAR: SidebarContent[] = [
     title: "Integrating into CI/CD",
   },
   {
+    slug: `${baseSlug}/multiple-regions`,
+    title: "Multiple regions",
+    pages: [
+      { slug: "/overview", title: "Overview" },
+      {
+        slug: "/syncing-accounts",
+        title: "Syncing accounts",
+        pages: [
+          { slug: "/overview", title: "Overview" },
+          { slug: "/seed-regional-accounts", title: "Seed regional accounts" },
+          { slug: "/sync-approved-changes", title: "Sync approved changes" },
+          { slug: "/two-environment-model", title: "Two-environment model" },
+        ],
+      },
+      { slug: "/managing-content", title: "Managing content" },
+    ],
+  },
+  {
     slug: `${baseSlug}/alerting`,
     title: "Alerting",
   },
   {
     slug: `${baseSlug}/customer-webhooks`,
     title: "Customer-facing webhooks",
+  },
+  {
+    slug: `${baseSlug}/archiving-message-content`,
+    title: "Archiving message content",
   },
   {
     slug: `${baseSlug}/building-recurring-digests`,
@@ -53,7 +75,7 @@ export const TUTORIALS_SIDEBAR: SidebarContent[] = [
     title: "Send web push with FCM",
   },
   {
-    slug: `${baseSlug}/migrate-email-with-mcp-server`,
+    slug: `${baseSlug}/migrate-email-with-ai-agent`,
     title: "Email template migration",
   },
   {
@@ -63,5 +85,9 @@ export const TUTORIALS_SIDEBAR: SidebarContent[] = [
   {
     slug: `${baseSlug}/guides-in-vue`,
     title: "Guides in Vue.js",
+  },
+  {
+    slug: `${baseSlug}/sending-whatsapp-messages-via-twilio`,
+    title: "WhatsApp via Twilio",
   },
 ];

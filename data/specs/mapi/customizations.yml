@@ -4,7 +4,7 @@ resources:
     description: |-
       To define a logical flow for your notifications, you create a workflow consisting of steps. Workflow steps can be functions or channels, and can have conditional logic that determines whether to execute that step when the workflow is triggered.
 
-      You can retrieve, update, or create a workflow as well as list all workflows in a given environment. Workflows are identified by their unique workflow key.
+      You can retrieve, update, create, archive, and unarchive workflows, discard their uncommitted changes, and list all workflows in a given environment. Workflows are identified by their unique workflow key. Archiving or unarchiving a workflow applies to every environment, while discarding changes applies only to the environment or branch in the request.
     subresources:
       steps:
         name: Steps
@@ -21,11 +21,16 @@ resources:
     description: |-
       [Email layouts](/integrations/email/layouts) wrap email message templates to share consistent design components between the email notifications that your recipients receive.
 
-      You can create and update email layouts in your `development` environment, as well as retrieve or list all layouts in a given environment.
+      You can retrieve, update, and create email layouts as well as list all layouts in a given environment.
   environments:
     name: Environments
     description: |-
-      Knock uses the concept of [environments](/concepts/environments) to ensure logical separation of your data. Dashboard resources are created in your `development` environment and promoted to higher environments.
+      Knock uses the concept of [environments](/version-control/environments) to ensure logical separation of your data. Your account starts with a single production environment. If you've enabled environments, you can create resources in your `development` environment and promote them to higher environments.
+
+      You can list, retrieve, and update environments. You can also create environments and delete the ones you created. These changes take effect immediately without a commit.
+    subresources:
+      defaults:
+        name: Preference defaults
   translations:
     name: Translations
     description: |-
@@ -45,13 +50,13 @@ resources:
     description: |-
       Partials are reusable pieces of content you can use across your channel templates.
 
-      You can retrieve, update, and create partials as well as list all partials in a given environment. Partials are identified by their unique partial key.
+      You can retrieve, update, create, archive, and unarchive partials, discard their uncommitted changes, and list all partials in a given environment. Partials are identified by their unique partial key. Archiving or unarchiving a partial applies to every environment, while discarding changes applies only to the environment or branch in the request.
   commits:
     name: Commits
     description: |-
-      To version the changes you make in your environments, Knock uses a commit model. When you make changes to a workflow, a layout, or a translation, you will need to commit them in your development environment, then promote to subsequent environments before those changes will appear in the respective environments.
+      To version the changes you make in your environments, Knock uses a commit model. When you make changes to a workflow, a layout, or a translation, you will need to commit them before those changes will appear in that environment. If you've enabled environments, you can then promote commits to subsequent environments.
 
-      You can retrieve all commits in a given environment, or show the details of one single commit based on the target commit id.
+      You can list the commits in a given environment, retrieve a single commit by its ID, commit changes, and revert a commit.
   message_types:
     name: Message types
     description: |-
@@ -72,6 +77,8 @@ resources:
     name: Broadcasts
     description: |-
       [Broadcasts](/concepts/broadcasts) are a way to send one-time, cross-channel notifications to your users through Knock. They use the Knock workflow engine, but are configured in the Knock dashboard to run once.
+
+      You can retrieve, create, update, validate, send, cancel, archive, and unarchive broadcasts, as well as list all broadcasts in a given environment. Broadcasts are identified by their unique broadcast key. A broadcast lives in one environment, so archiving or unarchiving it applies only to that environment.
   branches:
     name: Branches
     description: |-
@@ -88,6 +95,12 @@ resources:
     name: Members
     description: |-
       Members are the users who have access to the Knock account.
+  audit_logs:
+    name: Audit logs
+    description: |-
+      [Audit logs](/manage-your-account/audit-logs) record actions taken on your Knock account.
+
+      List entries across every environment and branch, including account-level entries that have no environment. The list includes user-visible changes and environment merges. Commits are returned by the commits endpoint.
   audiences:
     name: Audiences
     description: |-
@@ -103,6 +116,22 @@ resources:
     name: Data sources
     description: |-
       [Data sources](/integrations/sources/overview) are the external services that enable event ingestion into Knock.
+  warehouses:
+    name: Warehouses
+    description: |-
+      A [warehouse](/integrations/sources/syncs#manage-a-warehouse) is one database in your data warehouse that Knock reads from. Warehouses are shared by every environment.
+
+      You can list warehouses and retrieve one by its key. Add a warehouse and change its connection from the dashboard. Passwords and keys are never returned.
+  warehouse_syncs:
+    name: Warehouse syncs
+    description: |-
+      A [warehouse sync](/integrations/sources/syncs) reads rows from a warehouse on a schedule and writes them to Knock as users, tenants, objects, audience members, or subscriptions.
+
+      You can list, retrieve, upsert, and validate syncs, change their schedule, run them, and list their recent runs. Upserting a sync saves a draft. Pass `commit=true` to publish it. Syncs are identified by their key and belong to one environment. They aren't promoted between environments, and they aren't available in branch environments.
+  webhooks:
+    name: Webhooks
+    description: |-
+      [Outbound webhooks](/developer-tools/outbound-webhooks/overview) send event notifications from a Knock environment to an HTTP endpoint.
   assets:
     name: Assets
     description: |-

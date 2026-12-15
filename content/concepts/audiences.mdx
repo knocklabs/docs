@@ -20,7 +20,7 @@ tags:
 section: Concepts
 ---
 
-An Audience is a user segment that you can use to target users for [workflows](/concepts/workflows), [guides](/in-app-ui/guides/overview), and [broadcasts](/concepts/broadcasts). Knock supports two types of audiences: static and dynamic. Dynamic audiences are maintained in real-time based on a set of defined conditions. Static audiences are mained via direct updates, either via a reverse ETL source such as Hightouch or Census, a CSV upload, the API, or manually in the Knock dashboard.
+An audience is a user segment that you can use to target users for [workflows](/concepts/workflows), [guides](/in-app-ui/guides/overview), and [broadcasts](/concepts/broadcasts). Knock supports two types of audiences: static and dynamic. Dynamic audiences are maintained in real-time based on a set of defined conditions. Static audiences are maintained via direct updates, either via a reverse ETL source such as Hightouch or Fivetran, a CSV upload, the API, or manually in the Knock dashboard.
 
 Use audiences to:
 
@@ -41,7 +41,7 @@ Knock will automatically update the dynamic audience in real-time as the [user d
 
 When building a dynamic audience, you will see a real-time preview of the audience members that match the query rules you’ve created on the right side of the screen. Remember, these are **users in the current environment** that match the query rules you’ve created.
 
-Changes to dynamic audience are [versioned](/version-control/commits) and [promoted](/version-control/commits#promoting-commits) to environments. These changes must be made in your environment's `main` [branch](/version-control/branches).
+Changes to dynamic audiences are [versioned](/version-control/commits), so they take effect when you publish them. If you've enabled [environments](/version-control/environments), you [promote](/version-control/commits#promoting-commits) them between environments. In the development environment, changes must be made directly on the `main` [branch](/version-control/branches).
 
 <Callout
   type="roadmap"
@@ -63,10 +63,63 @@ Changes to dynamic audience are [versioned](/version-control/commits) and [promo
 Static audiences are populated by adding users directly. You can populate a static audience in a variety of ways:
 
 - **Workflows.** You can use the [update audience function](/designing-workflows/update-audience-function) in a workflow to add or remove users from a static audience.
-- **Reverse ETL support.** Audiences can easily be synced from [Hightouch](/integrations/sources/hightouch#syncing-audiences-into-knock-from-hightouch) Models and [Census](/integrations/sources/census) Segments by configuring Knock as a sync destination. Click through to the integration-specific documentation for more information.
+- **Reverse ETL support.** Audiences can be synced from [Hightouch](/integrations/sources/hightouch#sync-audiences) models and [Fivetran](/integrations/sources/fivetran#syncing-audiences-into-knock-from-fivetran) segments by configuring Knock as a sync destination. Click through to the integration-specific documentation for more information.
 - **Audiences API.** The Knock API can be used to sync audiences from any data warehouse or reverse ETL system. Create the audience in the Knock dashboard, then use the add and remove API operations to power your sync. The API is designed for batch processing and accepts payloads of up to 1,000 members at a time. For more information see the [audiences API docs](/api-reference/audiences).
-- **CSV upload.** You can upload a CSV of users to an audience. After uploading your CSV, you can map the CSV fields to the corresponding user fields in Knock. Knock will upsert the users as they are added to the audience and skip any users with malformed or missing IDs. The maximum size of a CSV upload is capped at 10MB.
+- **CSV upload.** You can upload a CSV of users to an audience. After uploading your CSV, you can map the CSV fields to the corresponding user fields in Knock. Knock will upsert the users as they are added to the audience and skip any users with malformed or missing IDs. The maximum size of a CSV upload is capped at 100MB.
 - **Manually.** You can manually add existing users to an audience in the dashboard.
+
+## Listing audience members with the API
+
+Use the [list members](/api-reference/audiences/list_members) API operation to page through the members of an audience in the current environment. The operation works for [dynamic](#dynamic-audiences) and [static](#static-audiences) audiences. Each member includes the full [user](/concepts/users) object. The `user` field is `null` when no user with that ID exists in Knock. For example, a [missing user](#faq-audience-missing-user-identified) in a static audience has a `null` user.
+
+For dynamic audiences, the `tenant` field is always `null`, and the `added_at` field is the time the user most recently entered the audience. The operation returns only members that match the published conditions of a dynamic audience, as an [export](#exporting-audience-members) does.
+
+<Callout
+  type="info"
+  title="Dynamic audience lists aren't a snapshot."
+  text={
+    <>
+      Membership can change while you page through the list. Each user who stays
+      in the audience for the whole pass appears exactly once. A user who enters
+      or leaves during the pass may or may not be in your results, but no user
+      appears twice. For a list from one point in time,{" "}
+      <a href="#exporting-audience-members">export the members</a>.
+    </>
+  }
+/>
+
+For pagination and page size limits for each audience type, see the [list members](/api-reference/audiences/list_members) API reference.
+
+## Exporting audience members
+
+You can export the members of an audience to a CSV file from the Knock dashboard. You can export both [dynamic](#dynamic-audiences) and [static](#static-audiences) audiences.
+
+Complete the following steps:
+
+1. Go to the **Audiences** page under the **Recipients** section of the dashboard sidebar, and open an audience.
+2. Click **Export members** at the top of the page.
+3. Keep the audience page open while Knock writes the file. When the file is ready, it downloads automatically.
+
+The file is named `audience-<audience-key>-<date>.csv`, where the date is the day the export started.
+
+### What the file holds
+
+An export holds the audience's members in the current environment. The columns depend on the audience type:
+
+- **Dynamic audiences.** One column, `id`, with one row for each member's user ID.
+- **Static audiences.** Two columns, `id` and `tenant`, with one row for each membership. A user who is in the audience with more than one [tenant](#audiences-and-tenants) has one row for each tenant. The `tenant` field is empty when a membership has no tenant.
+
+<Callout
+  type="warning"
+  title="Dynamic audience exports include only members that match the published conditions."
+  text={
+    <>
+      If you've saved condition changes but haven't published them, the members
+      list previews the saved conditions. The export doesn't include those
+      changes. Publish the changes first to export the members they match.
+    </>
+  }
+/>
 
 ## Audiences and workflows
 
@@ -100,7 +153,7 @@ A user can exist in an audience with multiple distinct tenants:
 When a tenant is provided as part of a user's audience membership record, it will be passed as the `tenant` context on any broadcast or workflow runs that are triggered for that audience:
 
 - For broadcasts, tenants that are mapped in your audience are included when the broadcast is sent. If a user is included in the audience with multiple distinct tenants, the broadcast will be sent once per tenant.
-- For workflows that are triggered from an audience entry event, the tenant ID provided for the member will be passed along to the workflow trigger. If the same user is added with multiple distinct tenants, the workflow will trigger each time by default. To configure this behavior use [trigger frequency](/send-notifications/triggering-workflows#controlling-workflow-trigger-frequency) controls.
+- For workflows that are triggered from an audience entry event, the tenant ID provided for the member will be passed along to the workflow trigger. If the same user is added with multiple distinct tenants, the workflow will trigger each time by default. To configure this behavior use [trigger frequency](/send-notifications/triggering-workflows/overview#controlling-workflow-trigger-frequency) controls.
 
 These runs will respect any tenant-specific [preferences](/multi-tenancy/per-tenant-preferences), [branding](/multi-tenancy/per-tenant-branding), and [translations](/multi-tenancy/per-tenant-translations) that have been configured for the tenant and recipient.
 
@@ -130,6 +183,9 @@ For more information about how audience membership is evaluated for guides eligi
   </Accordion>
   <Accordion title="How quickly are dynamic audiences updated?" anchorSlug="faq-dynamic-audience-update-speed">
     Dynamic audiences are updated in real-time. Any changes to the user data in Knock will be reflected in the dynamic audience immediately. That means if you have a property `plan_type` on the user object, and you build a dynamic audience for users on the `pro` plan, setting the `plan_type` to `pro` will immediately add the user to the dynamic audience.
+  </Accordion>
+  <Accordion title="Can I export more than user IDs from an audience?" anchorSlug="faq-export-more-than-ids">
+    Not yet. An [export](#exporting-audience-members) includes only user IDs, plus tenant IDs for static audiences. It doesn't include user properties or other user data. To get the full user object for each member, [list the audience members with the API](#listing-audience-members-with-the-api). Please [get in touch](mailto:support@knock.app) if you have a specific use case for exporting more user data.
   </Accordion>
   <Accordion title="Can I use audiences on a branch?" anchorSlug="faq-audiences-on-branch">
     While you can use an audience on a development [branch](/version-control/branches) to power workflows, broadcasts, and guides, you cannot make changes to an audience on a branch. You can only make changes to an audience on the main branch.

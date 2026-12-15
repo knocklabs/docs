@@ -1,0 +1,189 @@
+---
+title: Event streams
+description: Map events from webhooks and CDPs to actions in Knock, and debug and deduplicate the events Knock receives.
+metaTitle: Event stream sources
+metaDescription: Learn how Knock handles events from webhook and CDP sources, including event-to-action mapping, execution order, event and action logs, and idempotency.
+section: Integrations > Sources
+layout: integrations
+---
+
+An event stream source sends Knock an event each time something happens in another service, such as a Stripe invoice being paid or a Segment `identify` call. You choose which action Knock runs for each type of event.
+
+Incoming webhooks, CDPs, and [custom sources](/integrations/sources/custom) are event streams. See the [sources overview](/integrations/sources/overview) for the full list and how to add one.
+
+## Triggering actions from source events
+
+When a source event is received, you can configure Knock to execute any of the following actions:
+
+| Action                 | Description                                                            |
+| ---------------------- | ---------------------------------------------------------------------- |
+| Trigger workflow       | Start a [workflow](/concepts/workflows) run for one or more recipients |
+| Identify user          | Create or update a [user](/concepts/users) in Knock                    |
+| Subscribe user         | Add a user to an [object's subscribers list](/concepts/subscriptions)  |
+| Unsubscribe user       | Remove a user from an object's subscribers list                        |
+| Set object             | Create or update an [object](/concepts/objects)                        |
+| Delete object          | Remove an object                                                       |
+| Set tenant             | Create or update a [tenant](/multi-tenancy/overview)                   |
+| Delete tenant          | Remove a tenant                                                        |
+| Add audience member    | Add a member to an [audience](/concepts/audiences)                     |
+| Remove audience member | Remove a member from an audience                                       |
+
+### Event-to-action mapping
+
+After events start flowing into Knock you can configure mappings that tell Knock which action to run and how to populate its parameters. Mappings use dot-notation paths to extract values from the incoming payload and map them to the fields required by each action.
+
+<Image
+  src="/images/integrations/sources/event-action-mapping.png"
+  alt="The event-to-action mapping configuration in the Knock dashboard, showing how incoming event fields map to action parameters"
+  width={2912}
+  height={1448}
+
+/>
+
+For example, a Stripe `invoice.paid` event includes nested data about the invoice and customer:
+
+```json
+{
+  "type": "invoice.paid",
+  "data": {
+    "object": {
+      "id": "in_1abc123",
+      "customer": "cus_abc123",
+      "customer_email": "jane@example.com",
+      "amount_due": 4999,
+      "currency": "usd",
+      "subscription": "sub_xyz789"
+    }
+  }
+}
+```
+
+You could map `data.object.customer` to the `recipients` field and `data.object` to the `data` field when triggering a workflow, giving your templates access to the invoice amount, currency, and subscription details.
+
+### Execution order for multiple mappings
+
+If a single event type has multiple action mappings, Knock executes them in a fixed priority order based on action type, not the order in which you create mappings in the dashboard.
+
+1. `users_identify`
+2. `users_delete`
+3. `objects_set`
+4. `objects_delete`
+5. `tenants_set`
+6. `tenants_delete`
+7. `objects_subscribe`
+8. `objects_unsubscribe`
+9. `audiences_add_member`
+10. `audiences_remove_member`
+11. `workflows_trigger`
+
+This ordering is consistent across incoming webhook sources, including custom sources.
+
+For full details on configuring custom event types and field mappings, see the [custom source page](/integrations/sources/custom).
+
+## Canceling event-triggered workflows
+
+Source events can't be mapped directly to a cancel action. Use one of the following options to stop an in-flight workflow run that was triggered by a source event.
+
+### Wait for event step
+
+A [wait for event step](/designing-workflows/wait-for-event-function) pauses a workflow run at a specific point and stops it if a matching source event arrives during the wait. If the event doesn't arrive, the run continues once the wait ends. It's most useful when the event comes from a source and only matters at one point in the workflow, such as right before a reminder goes out.
+
+For example, a workflow triggered by a Stripe `invoice.created` event sends a payment reminder, and an `invoice.paid` event for the same customer should stop it. Add a wait for event step that listens for `invoice.paid` before the step that sends the reminder. See [wait for an external action](/designing-workflows/wait-for-event-function#wait-for-an-external-action-before-sending-a-follow-up) for how to configure the step.
+
+### Exit criteria
+
+Add [exit criteria](/designing-workflows/exit-criteria#source-event) to a workflow to stop a run if a matching source event arrives at any point while it's paused. Exit criteria are most useful when the event that should cancel the run comes from a source and should exit the workflow no matter which step it is paused on. In the Stripe example above, exit criteria on `invoice.paid` stop the reminder whether the run is paused at a delay, a batch, or a wait for event step.
+
+### Cancellation API
+
+Map a cancellation key from the event payload that triggers your workflow, then cancel the run by calling the [cancel workflow API](/api-reference/workflows/cancel) with that key. This option should be used when your application decides that the run should stop, or when the event that should stop it doesn't come from a source.
+
+1. In the trigger workflow mapping, set **Cancellation key** to the path of a value in the event payload that uniquely identifies the run. In the Stripe `invoice.paid` example above, `data.object.id` represents the invoice ID and can be mapped as the run's `cancellation_key`.
+2. When the run should stop, call the cancel workflow API with the workflow key and the same `cancellation_key` value.
+
+See [canceling workflows](/send-notifications/canceling-workflows) for more information.
+
+## Event size limits
+
+Knock limits each source event to 256 KiB, measured as the size of its JSON-encoded payload. Knock does not reject larger events. Instead, it truncates them on ingest, before parsing. Knock processes and logs only the truncated payload, so your event logs and [event-to-action mappings](#event-to-action-mapping) never see the original.
+
+Knock keeps every top-level key in the event and truncates the values beneath them. It first applies the caps in the first row below. If the event still exceeds 256 KiB, it applies the stricter caps in the second row instead.
+
+| Pass | Max string size | Max list items | Max map entries |
+| ---- | --------------- | -------------- | --------------- |
+| 1    | 1,024 bytes     | 25             | 50              |
+| 2    | 50 bytes        | 4              | 5               |
+
+Knock marks each value it truncates:
+
+- **Strings.** Knock shortens the string and appends `[TRUNCATED]`, keeping the result within the size cap. It never splits a UTF-8 character.
+- **Lists.** Knock keeps the first items and appends a string with the count it dropped, such as `"[3 items truncated]"`.
+- **Maps.** Knock keeps a subset of entries and adds `"__knock_truncated__": true`. Map entries have no guaranteed order, so you cannot control which entries Knock keeps.
+
+To avoid truncation, send only the data your mappings and workflows need. For large records, send an identifier instead and use a [fetch function](/designing-workflows/fetch-function) to load the full record during the workflow run.
+
+## Debugging source events
+
+In some cases, you may need to debug source event connections to ensure your integration is sending the correct payloads to Knock.
+
+<Callout
+  emoji="⚠️"
+  title="Data subject to retention policy enforcement."
+  text={
+    <>
+      See the{" "}
+      <a href="/manage-your-account/data-retention">data retention docs</a> for
+      more details on how Knock enforces this policy.
+    </>
+  }
+/>
+
+#### Event logs
+
+Event logs show the contents of each event sent into Knock.
+
+#### Action logs
+
+Action logs describe what (if any) action Knock took after receiving an event. Action logs are a helpful starting point when troubleshooting workflows or auditing actions Knock has taken for any given event.
+
+#### Filtered values
+
+Before Knock stores these logs, it replaces the value of any [filtered log key](/manage-your-account/data-obfuscation#filtered-log-keys) with `[filtered]`. This covers the event contents, [preprocessing script](/integrations/sources/custom#preprocessing) output, action payload, and action result. Some keys that Knock filters by default in other logs, such as `email`, stay visible here unless you add them.
+
+Knock only filters the logged copy, so your actions still receive the full values. Action logs keep your field mappings as they are, since those values are paths and not event data.
+
+## Source event idempotency
+
+By default, Knock processes every valid event received from your source. You can enable idempotency checks to deduplicate events that have already been received and processed. This is useful if you know your source may send duplicate events.
+
+<Callout
+  type="warning"
+  emoji="💡"
+  title="The default idempotency window for Knock sources is 24 hours."
+  text={
+    <>
+      If you're interested in configuring a different idempotency window for
+      your account, please contact us at{" "}
+      <a href="mailto:support@knock.app">support@knock.app</a>.
+    </>
+  }
+/>
+
+Idempotency configuration varies by source type. For pre-built webhook integrations, Knock auto-configures the idempotency key. For CDP sources and custom webhooks, you may need to enable idempotency and verify the key field. See your individual source page for setup details.
+
+### Key validation
+
+Your idempotency keys must be valid strings no more than 255 characters in length. If an invalid key is found, Knock still ingests your source event but will not attempt to execute your event idempotently. In addition, Knock drops the invalid idempotency key and you will not see it appear in your event logs.
+
+### How Knock handles idempotent events
+
+When Knock executes a source event with an idempotency key, it first checks whether a preceding execution should be replayed. Knock finds a preceding execution if it is recorded within the idempotency window with the same:
+
+- Idempotency key value
+- Event type
+- Integration source configuration
+- Knock environment in your account
+
+If no preceding execution is found, Knock executes your event normally and records that execution for future replay by the same idempotency key. However, if Knock fails to execute your source event, it will not record the execution. Knock only records successful event executions for idempotent replay.
+
+If Knock replays an event via an idempotency check, you will still see an event log for that execution. However, the log will not have any actions associated and Knock will label it as idempotent.

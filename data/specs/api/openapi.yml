@@ -2353,6 +2353,10 @@ components:
             seen_at: "1993-06-11T21:29:45Z"
             source:
               __typename: NotificationSource
+              branch_path:
+                - branch_id: 123e4567-e89b-12d3-a456-426614174000
+                  step_ref: experiment
+                  step_type: random_cohort
               categories:
                 - security
                 - emergency
@@ -6082,6 +6086,10 @@ components:
         seen_at: "1993-06-11T21:29:45Z"
         source:
           __typename: NotificationSource
+          branch_path:
+            - branch_id: 123e4567-e89b-12d3-a456-426614174000
+              step_ref: experiment
+              step_type: random_cohort
           categories:
             - security
             - emergency
@@ -6321,6 +6329,10 @@ components:
           description: The workflow or guide that triggered the message.
           example:
             __typename: NotificationSource
+            branch_path:
+              - branch_id: 123e4567-e89b-12d3-a456-426614174000
+                step_ref: experiment
+                step_type: random_cohort
             categories:
               - collaboration
             key: comment-created
@@ -6332,6 +6344,37 @@ components:
             __typename:
               example: NotificationSource
               type: string
+              x-struct: null
+              x-validate: null
+            branch_path:
+              description: The branch ancestry of the step that generated the message, outermost first. Each segment is the branching step and the branch taken. Omitted when the step is not nested under a branch.
+              items:
+                properties:
+                  branch_id:
+                    description: The ID of the branch taken.
+                    format: uuid
+                    type: string
+                    x-struct: null
+                    x-validate: null
+                  step_ref:
+                    description: The reference of the branching step.
+                    type: string
+                    x-struct: null
+                    x-validate: null
+                  step_type:
+                    description: The type of the branching step.
+                    type: string
+                    x-struct: null
+                    x-validate: null
+                required:
+                  - step_ref
+                  - step_type
+                  - branch_id
+                type: object
+                x-struct: null
+                x-validate: null
+              nullable: true
+              type: array
               x-struct: null
               x-validate: null
             categories:
@@ -6590,7 +6633,9 @@ components:
           __typename: PageInfo
           after: null
           before: null
+          limit: 25
           page_size: 25
+          total_count: 1
       properties:
         entries:
           description: A list of audience members.
@@ -6600,7 +6645,30 @@ components:
           x-struct: null
           x-validate: null
         page_info:
-          $ref: '#/components/schemas/PageInfo'
+          allOf:
+            - $ref: '#/components/schemas/PageInfo'
+            - properties:
+                limit:
+                  deprecated: true
+                  description: Same as `page_size`.
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+                total_count:
+                  description: The total number of members. `null` for dynamic audiences.
+                  nullable: true
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+              required:
+                - total_count
+                - limit
+              type: object
+              x-struct: null
+              x-validate: null
+          description: Pagination information for a list of resources.
+          x-struct: null
+          x-validate: null
       required:
         - entries
         - page_info
@@ -7677,6 +7745,7 @@ components:
             - paused
             - completed
             - cancelled
+            - exited
           example: completed
           type: string
           x-struct: null
@@ -12684,6 +12753,17 @@ paths:
             type: array
             x-struct: null
             x-validate: null
+        - description: Sort by insertion order. Pass `asc` for oldest first, or `desc` for newest first. Defaults to oldest first when omitted.
+          in: query
+          name: order
+          required: false
+          schema:
+            enum:
+              - asc
+              - desc
+            type: string
+            x-struct: null
+            x-validate: null
         - description: The cursor to fetch entries after.
           in: query
           name: after
@@ -13586,7 +13666,18 @@ paths:
           puts(result)
     get:
       callbacks: {}
-      description: Returns a paginated list of members for the specified audience.
+      description: |
+        Returns a paginated list of members for the specified audience.
+
+        Static audiences list members by the time they were added, newest first.
+
+        Dynamic audiences list their current members ordered by user ID. They support only
+        forward pagination with `after` and return a `null` `total_count`.
+
+        The rate limit depends on the audience type. Static audiences use tier 4, and dynamic
+        audiences use tier 2. Requests for static audiences and requests for dynamic audiences
+        count against separate limits. We plan to change this endpoint to tier 2 for all audience
+        types in a future release. Design your integration for tier 2 now.
       operationId: listAudienceMembers
       parameters:
         - description: The key of the audience.
@@ -13595,6 +13686,30 @@ paths:
           required: true
           schema:
             type: string
+            x-struct: null
+            x-validate: null
+        - description: The cursor to fetch entries after.
+          in: query
+          name: after
+          required: false
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The cursor to fetch entries before. Static audiences only.
+          in: query
+          name: before
+          required: false
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The number of members per page (defaults to 25). Static audiences return at most 25 members per page, and dynamic audiences return at most 1,000. A larger value returns the maximum. For dynamic audiences, set `page_size` up to 1,000 to list many members.
+          in: query
+          name: page_size
+          required: false
+          schema:
+            type: integer
             x-struct: null
             x-validate: null
       responses:
@@ -13608,6 +13723,11 @@ paths:
       tags:
         - Audiences
       x-ratelimit-tier: 4
+      x-ratelimit-tiers:
+        - label: Static audiences
+          tier: 4
+        - label: Dynamic audiences
+          tier: 2
       x-stainless-snippets:
         typescript: |-
           import Knock from '@knocklabs/node';
@@ -13627,7 +13747,7 @@ paths:
               api_key=os.environ.get("KNOCK_API_KEY"),  # This is the default and can be omitted
           )
           response = client.audiences.list_members(
-              "key",
+              key="key",
           )
           print(response.entries)
         go: |
@@ -13645,7 +13765,11 @@ paths:
           	client := knock.NewClient(
           		option.WithAPIKey("My API Key"),
           	)
-          	response, err := client.Audiences.ListMembers(context.TODO(), "key")
+          	response, err := client.Audiences.ListMembers(
+          		context.TODO(),
+          		"key",
+          		knock.AudienceListMembersParams{},
+          	)
           	if err != nil {
           		panic(err.Error())
           	}
@@ -18687,6 +18811,7 @@ paths:
                 - paused
                 - completed
                 - cancelled
+                - exited
               type: string
               x-struct: null
               x-validate: null
@@ -20588,7 +20713,11 @@ paths:
 security:
   - BearerAuth: []
 servers:
-  - url: https://api.knock.app
+  - description: US region
+    url: https://api.knock.app
+    variables: {}
+  - description: EU region
+    url: https://api.eu.knock.app
     variables: {}
 tags:
   - description: An Audience is a segment of users.

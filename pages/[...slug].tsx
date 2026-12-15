@@ -5,6 +5,7 @@ import { MDXRemote } from "next-mdx-remote";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeSlug from "rehype-slug";
 import rehypeMdxCodeProps from "rehype-mdx-code-props";
+import rehypeHighlightCode from "@/lib/rehypeHighlightCode";
 import remarkGfm from "remark-gfm";
 import type { Pluggable } from "unified";
 
@@ -14,7 +15,6 @@ import {
   CONTENT_DIR,
   DOCS_FILE_EXTENSIONS,
   makeIdFromPath,
-  generateAlgoliaIndex,
 } from "../lib/content.server";
 import eventPayload from "../data/code/sources/eventPayload";
 import datadogDashboardJson from "../content/integrations/extensions/datadog_dashboard.json";
@@ -22,7 +22,7 @@ import newRelicDashboardJson from "../content/integrations/extensions/new_relic_
 
 import { FrontMatter } from "../types";
 import { MDX_COMPONENTS } from "@/lib/mdxComponents";
-import { getAllTypedocs } from "@/lib/typedoc";
+import { getTypedocSlugs, getTypedocs } from "@/lib/typedoc";
 import { TypedocsProvider } from "@/components/Typedoc/Provider";
 import { Typedoc } from "@/components/Typedoc";
 
@@ -80,14 +80,20 @@ export async function getStaticProps({ params: { slug } }) {
     throw new Error("Unable to read page content.");
   }
 
-  const typedocs = await getAllTypedocs();
+  // Only the typedocs this page renders, so other pages don't carry them
+  const typedocs = await getTypedocs(getTypedocSlugs(source.toString()));
 
   // Serialize file contents into mdx, and parse frontmatter
   const mdxSource = await serialize<{}, FrontMatter>(source.toString(), {
     parseFrontmatter: true,
     mdxOptions: {
       remarkPlugins: [remarkGfm],
-      rehypePlugins: [rehypeSlug, rehypeMdxCodeProps, rehypeAutolinkHeadings],
+      rehypePlugins: [
+        rehypeSlug,
+        rehypeHighlightCode,
+        rehypeMdxCodeProps,
+        rehypeAutolinkHeadings,
+      ],
     },
     blockJS: false,
     blockDangerousJS: true,
@@ -95,9 +101,6 @@ export async function getStaticProps({ params: { slug } }) {
 
   // Extend frontmatter
   mdxSource.frontmatter.id = makeIdFromPath(slug.join(sep));
-
-  // Index page in algolia
-  await generateAlgoliaIndex(mdxSource.frontmatter);
 
   return { props: { source: mdxSource, sourcePath, typedocs } };
 }

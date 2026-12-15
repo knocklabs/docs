@@ -20,20 +20,20 @@ In this document you'll learn how to create a guide in the Knock dashboard.
 
 A guide is created in the Knock dashboard under the "Guides" page. Guides have:
 
-- **Content.** The template of the guide. When you create your template, you select a [message type](/in-app-ui/message-types) which defines the schema of the content to be authored in a guide.
+- **Content.** The template of the guide. When you create your template, you select a [message type](/in-app-ui/message-types/overview) which defines the schema of the content to be authored in a guide.
 - **Targeting rules.** Configuration rules for determining which users in your application are eligible to see a guide. Targeting rules are built with the standard Knock condition builder. You can target based on audience membership, user properties, tenant properties, and more. Defaults to "All users".
 - **Activation rules.** Configuration rules for determining where in your application the guide is rendered.
 
 Here are some other important things to know about guides:
 
-- **Guides are version controlled.** Just like workflows, guides follow our [versioning model](/version-control/commits). You can create a guide in any environment, and promote changes to higher environments. Learn more about [environments](/version-control/environments) and [version control](/version-control/commits) in Knock.
-- **Guides depend on message types.** A [message type](/in-app-ui/message-types) defines the _schema_ of the content to be authored in a guide. You can think of a message type as the structure of the component, defining which fields are available.
+- **Guides are version controlled.** Just like workflows, guides follow our [versioning model](/version-control/commits), so your changes go live when you publish them. If you've enabled [environments](/version-control/environments), you can create a guide in any environment and promote changes to higher environments.
+- **Guides depend on message types.** A [message type](/in-app-ui/message-types/overview) defines the _schema_ of the content to be authored in a guide. You can think of a message type as the structure of the component, defining which fields are available.
 - **Guides can have personalized content.** Just like workflow templates, you can personalize the contents of a guide message using Liquid.
 - **Guides can be managed by multiple roles.** Guides can be managed by anyone with the owner, admin, or member role.
 
 ## Personalization with runtime data
 
-Guides can receive runtime data from your application via the [guides API](/api-reference/users/guides/). You can use this data to personalize the guide's content and set its targeting rules.
+Guides can receive runtime data from your application via the [guides API](/api-reference/users/guides). You can use this data to personalize the guide's content and set its targeting rules.
 
 - `recipient`. The current user that is requesting the guide. The full user object, including any custom properties, is available in the rendering scope.
 - `data`. Any custom data provided from the client to the guides API.
@@ -72,7 +72,7 @@ It's also possible to specify targeting conditions which can further limit who i
 
 ## Working with tenants
 
-When your application uses [tenants](/concepts/tenants) to represent organizations, workspaces, or teams, you have additional options for controlling how and when guides appear to users. This section covers guide scoping and tenant-specific targeting behaviors.
+When your application uses [tenants](/multi-tenancy/overview) to represent organizations, workspaces, or teams, you have additional options for controlling how and when guides appear to users. This section covers guide scoping and tenant-specific targeting behaviors.
 
 ### Tenancy strict mode
 
@@ -176,4 +176,22 @@ If you do not provide any activation rules, the guide will activate when you cal
 
 ## Enabling and disabling guides
 
-You can stop serving a guide immediately to all your customers by toggling the "Active" status in each environment. Making the status "Inactive" will immediately stop any guides from being displayed to users.
+You can stop serving a guide immediately to all your customers by toggling its "Active" status. If you've enabled [environments](/version-control/environments), the status is environment-specific and only applies to the current environment. Making the status "Inactive" will immediately stop any guides from being displayed to users.
+
+## Archiving guides
+
+To archive a guide, open its "..." menu and select "Archive guide." Archiving removes the guide from **all environments**. It also drops the guide from your [guide order](/in-app-ui/guides/order-guides#guide-ordering), cancels its schedule, and detaches its [goal](/concepts/goals).
+
+You can't archive a guide while a workflow or broadcast uses it in an [in-app guide step](/designing-workflows/in-app-guide-step). The archive dialog lists those workflows and broadcasts. Remove the guide from each of them first.
+
+The <a href="https://dashboard.knock.app/~/guides?view=system.archived" target="_blank">**Archived** view</a> of your guides list shows each archived guide, its archive date, and who archived it.
+
+You can also archive and unarchive guides with the [Knock CLI](/cli/guide/archive).
+
+## Unarchiving guides
+
+You can unarchive a guide from the **Archived** view. A direct link to a guide that has been archived will also open a page where you can unarchive it. The unarchive dialog lists the environments where the guide will be restored.
+
+An unarchived guide has its status set to `inactive` and moves to the end of your guide order, so you'll need to activate it in each environment where it should show and reorder it if needed. If the audience it targets no longer exists, choose another audience, or the guide won't show to anyone. Schedules and goals are not restored, so set a new schedule if it needs one and reattach its goal if it had one.
+
+To unarchive a guide, you need permission to manage guides in each environment where it returns. If a live guide uses the archived guide's key, archive the live guide before restoring the archived one.

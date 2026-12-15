@@ -8,7 +8,10 @@ import {
 import { BASE_URL } from "../lib/constants";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const filePaths = getAllFilesInDir(CONTENT_DIR, [], DOCS_FILE_EXTENSIONS);
+  const filePaths = getAllFilesInDir(CONTENT_DIR, [], DOCS_FILE_EXTENSIONS)
+    // __api-reference and __mapi-reference back the API reference pages and
+    // 404 at their own paths
+    .filter((path) => !path.replace(CONTENT_DIR, "").startsWith("__"));
 
   const pages = filePaths.map((path) => {
     const slug = path.replace(CONTENT_DIR, "").replace(/\.mdx?$/, "");

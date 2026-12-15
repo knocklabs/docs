@@ -13,7 +13,19 @@ const nextConfig = {
     "/api/md/*": ["./public/**/*.md"],
   },
 
-  transpilePackages: ["next-mdx-remote", "streamdown"],
+  transpilePackages: ["next-mdx-remote"],
+
+  // @inkeep/cxkit-primitives imports solveChallenge from the altcha-lib
+  // package root and calls it as solveChallenge(challenge, salt, algorithm,
+  // maxnumber). altcha-lib 2.x keeps that function on altcha-lib/v1 and
+  // changes the package root to the v2 solver. The package.json resolution
+  // installs 2.10.0, which fixes GHSA-w59c-pxq6-rgch in the v1 verifier.
+  // This alias keeps the Inkeep captcha solver on that patched v1 entry.
+  turbopack: {
+    resolveAlias: {
+      "altcha-lib": "./node_modules/altcha-lib/dist/esm/v1/index.js",
+    },
+  },
 
   serverExternalPackages: [
     "remark-gfm",
@@ -124,6 +136,11 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: "/integrations/extensions/data-sync",
+        destination: "/integrations/extensions/warehouse-export",
+        permanent: true,
+      },
+      {
         source: "/designing-workflows/trigger-guide-step",
         destination: "/designing-workflows/in-app-guide-step",
         permanent: true,
@@ -141,6 +158,11 @@ const nextConfig = {
       {
         source: "/developer-tools/mcp-server",
         destination: "/ai/mcp-server",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/migrate-email-with-mcp-server",
+        destination: "/tutorials/migrate-email-with-ai-agent",
         permanent: true,
       },
       {
@@ -838,6 +860,11 @@ const nextConfig = {
       {
         source: "/integrations/sources/http",
         destination: "/integrations/sources/custom",
+        permanent: true,
+      },
+      {
+        source: "/integrations/sources/census",
+        destination: "/integrations/sources/fivetran",
         permanent: true,
       },
     ];
