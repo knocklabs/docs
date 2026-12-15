@@ -16,12 +16,6 @@ export const CLI_SIDEBAR: SidebarContent[] = [
   },
 
   {
-    title: "Agent",
-    slug: "/cli/agent",
-    pages: [{ slug: "/", title: "Run the Knock agent" }],
-  },
-
-  {
     title: "Assets",
     slug: "/cli/asset",
     pages: [
