@@ -1,0 +1,110 @@
+---
+title: Headless accounts
+description: Commands for creating a temporary Knock account from the CLI and handing it to a person to claim.
+---
+
+<Section path="/headless">
+<ContentColumn>
+
+Headless account commands enable an AI agent to create a temporary Knock account without a browser, build in it, and hand it to a person to claim. Knock deletes an account that nobody claims 24 hours after it is created. See [agent registration](/developer-tools/agent-registration) for how headless accounts work and what their service token can do.
+
+Headless account commands require Knock CLI 1.8.0 or later.
+
+</ContentColumn>
+</Section>
+
+<Section title="knock signup [flags]" path="/headless/signup">
+<ContentColumn>
+
+Create a temporary Knock account and wait until it's ready. The command prints the account's status, when it expires, and the next step.
+
+Knock returns the account's [service token](/developer-tools/service-tokens) only once. The CLI saves it to your Knock config, so the commands you run next use it, unless one of the following is true:
+
+- You passed a service token with `--service-token` or `KNOCK_SERVICE_TOKEN`.
+- You're logged in with a Knock user account, which takes precedence over a saved token.
+- Your Knock config already has a service token.
+
+In those cases the CLI prints the token instead. Copy it then, and pass it to each command with `KNOCK_SERVICE_TOKEN`.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--force"
+    type="boolean"
+    description="Skips the confirmation prompt. Defaults to false."
+  />
+  <Attribute name="--json" type="string" description="Format output as json." />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Create a temporary account"
+knock signup
+```
+
+```bash title="Create a temporary account without a prompt"
+knock signup --force --json
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock headless status [flags]" path="/headless/status">
+<ContentColumn>
+
+Show the status of the headless account that your service token belongs to. The command accepts one request per second.
+
+| Status         | Meaning                                                                            |
+| -------------- | ---------------------------------------------------------------------------------- |
+| `provisioning` | The account is still being set up. Check again in a moment.                        |
+| `unclaimed`    | The account is ready and waiting for a person to claim it.                         |
+| `claimed`      | A person claimed the account.                                                      |
+| `expired`      | The claim window closed or setup never finished. Run `knock signup` to start over. |
+
+### Flags
+
+<Attributes>
+  <Attribute name="--json" type="string" description="Format output as json." />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Check the account's status"
+knock headless status
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="knock headless claim [flags]" path="/headless/claim">
+<ContentColumn>
+
+Generate a claim that hands the headless account to a person. The command prints a link and a one-time code. The person who will own the account opens the link, signs in or signs up with the email you passed, and types the code to become the account's owner.
+
+- The link and code last 10 minutes. Generating a new claim replaces the previous one.
+- When you leave out `--email` in a terminal, the CLI prompts for it.
+- The account's service token keeps working after the claim. The owner can revoke it from the service tokens page in the dashboard.
+
+### Flags
+
+<Attributes>
+  <Attribute
+    name="--email"
+    type="string"
+    description="The email of the person who will own the account."
+  />
+  <Attribute name="--json" type="string" description="Format output as json." />
+</Attributes>
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Hand the account to a person"
+knock headless claim --email=person@example.com
+```
+
+</ExampleColumn>
+</Section>
