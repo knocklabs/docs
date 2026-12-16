@@ -16,6 +16,15 @@ export const CLI_SIDEBAR: SidebarContent[] = [
   },
 
   {
+    title: "Agent",
+    slug: "/cli/agent",
+    pages: [
+      { slug: "/", title: "Overview" },
+      { slug: "/run", title: "Run a prompt" },
+    ],
+  },
+
+  {
     title: "Assets",
     slug: "/cli/asset",
     pages: [
@@ -49,6 +58,7 @@ export const CLI_SIDEBAR: SidebarContent[] = [
     pages: [
       { slug: "/login", title: "Login" },
       { slug: "/logout", title: "Logout" },
+      { slug: "/whoami", title: "Check the current account" },
     ],
   },
 
@@ -179,6 +189,17 @@ export const CLI_SIDEBAR: SidebarContent[] = [
       { slug: "/archive", title: "Archive guide" },
       { slug: "/unarchive", title: "Unarchive guide" },
       { slug: "/discard", title: "Discard guide changes" },
+    ],
+  },
+
+  {
+    title: "Headless accounts",
+    slug: "/cli/headless",
+    pages: [
+      { slug: "/", title: "Overview" },
+      { slug: "/signup", title: "Create a temporary account" },
+      { slug: "/status", title: "Check account status" },
+      { slug: "/claim", title: "Hand off an account" },
     ],
   },
 

@@ -63,10 +63,32 @@ Changes to dynamic audiences are [versioned](/version-control/commits), so they 
 Static audiences are populated by adding users directly. You can populate a static audience in a variety of ways:
 
 - **Workflows.** You can use the [update audience function](/designing-workflows/update-audience-function) in a workflow to add or remove users from a static audience.
-- **Reverse ETL support.** Audiences can be synced from [Hightouch](/integrations/sources/hightouch#syncing-audiences-into-knock-from-hightouch) models and [Fivetran](/integrations/sources/fivetran#syncing-audiences-into-knock-from-fivetran) segments by configuring Knock as a sync destination. Click through to the integration-specific documentation for more information.
+- **Reverse ETL support.** Audiences can be synced from [Hightouch](/integrations/sources/hightouch#sync-audiences) models and [Fivetran](/integrations/sources/fivetran#syncing-audiences-into-knock-from-fivetran) segments by configuring Knock as a sync destination. Click through to the integration-specific documentation for more information.
 - **Audiences API.** The Knock API can be used to sync audiences from any data warehouse or reverse ETL system. Create the audience in the Knock dashboard, then use the add and remove API operations to power your sync. The API is designed for batch processing and accepts payloads of up to 1,000 members at a time. For more information see the [audiences API docs](/api-reference/audiences).
 - **CSV upload.** You can upload a CSV of users to an audience. After uploading your CSV, you can map the CSV fields to the corresponding user fields in Knock. Knock will upsert the users as they are added to the audience and skip any users with malformed or missing IDs. The maximum size of a CSV upload is capped at 100MB.
 - **Manually.** You can manually add existing users to an audience in the dashboard.
+
+## Listing audience members with the API
+
+Use the [list members](/api-reference/audiences/list_members) API operation to page through the members of an audience in the current environment. The operation works for [dynamic](#dynamic-audiences) and [static](#static-audiences) audiences. Each member includes the full [user](/concepts/users) object. The `user` field is `null` when no user with that ID exists in Knock. For example, a [missing user](#faq-audience-missing-user-identified) in a static audience has a `null` user.
+
+For dynamic audiences, the `tenant` field is always `null`, and the `added_at` field is the time the user most recently entered the audience. The operation returns only members that match the published conditions of a dynamic audience, as an [export](#exporting-audience-members) does.
+
+<Callout
+  type="info"
+  title="Dynamic audience lists aren't a snapshot."
+  text={
+    <>
+      Membership can change while you page through the list. Each user who stays
+      in the audience for the whole pass appears exactly once. A user who enters
+      or leaves during the pass may or may not be in your results, but no user
+      appears twice. For a list from one point in time,{" "}
+      <a href="#exporting-audience-members">export the members</a>.
+    </>
+  }
+/>
+
+For pagination and page size limits for each audience type, see the [list members](/api-reference/audiences/list_members) API reference.
 
 ## Exporting audience members
 
@@ -163,7 +185,7 @@ For more information about how audience membership is evaluated for guides eligi
     Dynamic audiences are updated in real-time. Any changes to the user data in Knock will be reflected in the dynamic audience immediately. That means if you have a property `plan_type` on the user object, and you build a dynamic audience for users on the `pro` plan, setting the `plan_type` to `pro` will immediately add the user to the dynamic audience.
   </Accordion>
   <Accordion title="Can I export more than user IDs from an audience?" anchorSlug="faq-export-more-than-ids">
-    Not yet. An [export](#exporting-audience-members) includes only user IDs, plus tenant IDs for static audiences. It doesn't include user properties or other user data. Please [get in touch](mailto:support@knock.app) if you have a specific use case for exporting more user data.
+    Not yet. An [export](#exporting-audience-members) includes only user IDs, plus tenant IDs for static audiences. It doesn't include user properties or other user data. To get the full user object for each member, [list the audience members with the API](#listing-audience-members-with-the-api). Please [get in touch](mailto:support@knock.app) if you have a specific use case for exporting more user data.
   </Accordion>
   <Accordion title="Can I use audiences on a branch?" anchorSlug="faq-audiences-on-branch">
     While you can use an audience on a development [branch](/version-control/branches) to power workflows, broadcasts, and guides, you cannot make changes to an audience on a branch. You can only make changes to an audience on the main branch.

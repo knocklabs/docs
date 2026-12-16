@@ -6,7 +6,7 @@ description: Commands for managing all Knock resources at once.
 <Section path="/resources">
 <ContentColumn>
 
-These commands enable you to manage all Knock resources (tags, preference categories, workflows, partials, email layouts, translations, guides, message-types, audiences, reusable requests, and goals) at once.
+These commands enable you to manage all Knock resources (workflows, partials, email layouts, translations, guides, message-types, audiences, reusable requests, goals, tags, and preference categories) at once.
 
 Broadcasts aren't included in these commands. Manage them with the [broadcast commands](/cli/broadcast) instead.
 
@@ -31,9 +31,13 @@ knock init
 <Section title="knock pull [flags]" path="/resources/pull">
 <ContentColumn>
 
-Pulls the contents of all Knock resources (tags, preference categories, workflows, partials, email layouts, translations, guides, message-types, audiences, reusable requests, and goals) from Knock into your local file system.
+Pulls the contents of all Knock resources (workflows, partials, email layouts, translations, guides, message-types, audiences, reusable requests, goals, tags, and preference categories) from Knock into your local file system.
 
-If goals are not enabled for the account, `knock pull` skips the goals directory and continues with the other resources. If the service token can't read [tags](/cli/tag) or [preference categories](/cli/preference-category), `knock pull` skips them the same way.
+If goals are not enabled for the account, `knock pull` skips the goals directory and continues with the other resources.
+
+With Knock CLI 1.8.0 or later, `knock pull` includes tags and preference categories. They're account-wide, so `knock pull` writes the same files whichever environment or branch you pull from. They go in the `config` directory. See [tag file structure](/cli/tag/file-structure) and [preference category file structure](/cli/preference-category/file-structure) for what each file holds.
+
+If your `knock.json` file sets [resource filters](/cli/overview/configuring-your-project), `knock pull` pulls only the resources they keep.
 
 Broadcasts aren't included in `knock pull`. [Pull broadcasts](/cli/broadcast/pull) with `knock broadcast pull` instead.
 
@@ -84,13 +88,15 @@ knock pull --knock-dir=./.knock
 <Section title="knock push [flags]" path="/resources/push">
 <ContentColumn>
 
-Pushes all local resource files (tags, preference categories, workflows, partials, email layouts, translations, guides, message-types, audiences, reusable requests, and goals) back to Knock and upserts them.
+Pushes all local resource files (workflows, partials, email layouts, translations, guides, message-types, audiences, reusable requests, goals, tags, and preference categories) back to Knock and upserts them.
 
 The `--commit`, `--allow-empty`, and `--force` flags apply to the resources that support them. A goal publishes on save, so `knock push` writes goals without a commit. Reusable requests are pushed before the workflows that reference them.
 
-Tags and preference categories live in the `config` directory and are pushed first, before the resources that use them. They are account-wide, so `knock push` writes them without a commit, and the push changes them immediately in every environment. On a [branch](/version-control/branches), `knock push` leaves the `config` directory out unless you pass `--include-config`. To copy resources into another account, run `knock pull` against the first account and `knock push` against the second.
-
 Broadcasts aren't included in `knock push`. [Push broadcasts](/cli/broadcast/push) with `knock broadcast push` instead.
+
+`knock push` pushes tags and preference categories first, since other resources refer to them by name. Tags and preference categories aren't committed, so the push changes them in every environment right away. When you pass `--branch`, `knock push` skips the `config` directory unless you also pass `--include-config`.
+
+If your `knock.json` file sets [resource filters](/cli/overview/configuring-your-project), `knock push` pushes only the resources they keep.
 
 If the guides directory has a `groups.json` file, `knock push` pushes it after the guides. Guide groups aren't committed, even when you pass `--commit`, so the push changes guide order and throttling in the target environment right away.
 
@@ -139,7 +145,7 @@ You can pass `--allow-empty` with `--commit` to create an empty commit when re-u
   <Attribute
     name="--include-config"
     type="boolean"
-    description="With a branch, also push the config directory (tags and preference categories). They are account-wide, so this changes them in every environment immediately. Defaults to false."
+    description="Only meaningful with `--branch`. Also push the `config` directory (tags and preference categories). They're account-wide, so this changes them in every environment right away. Defaults to false."
   />
 </Attributes>
 </ContentColumn>

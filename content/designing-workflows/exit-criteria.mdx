@@ -59,11 +59,42 @@ Audience exit criteria stop a run when the recipient's membership in a [dynamic 
 
 A workflow can have exit criteria for both **Enter** and **Exit** events for the same audience, so that a run exits when the recipient makes either transition.
 
-### Match conditions
+## Match conditions
 
-Source event exit criteria can take match conditions, which filter the events that exit the run. Each exit criteria matches when any of its condition groups match, and each condition group matches when all of its conditions match.
+Match conditions limit which source events end a run. Without them, every occurrence of the event ends all of the recipient's paused runs of the workflow.
 
-Match conditions use the [conditions builder](/concepts/conditions) and can reference only the incoming event, under `event.*`. See [wait for event match conditions](/designing-workflows/wait-for-event-function#match-conditions) for the `event.*` fields of source events. Knock rejects a condition on any other variable.
+Each condition is comprised of a `variable`, an `operator`, and an `argument`:
+
+| Field      | Description                                                                                                                                                                                                 |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variable` | A field on the incoming event, such as `event.data.booking_id`.                                                                                                                                             |
+| `operator` | How to compare the `variable` and the `argument`.                                                                                                                                                           |
+| `argument` | A static value, such as `pro`, or a path into the run's own data, such as `data.booking_id`. Liquid can reference only `event`, so write a path without it: `data.booking_id`, not `{{ data.booking_id }}`. |
+
+To end one specific run rather than all of the recipient's runs, compare the event to the run's data. For example, say a booking app triggers a reminder workflow for each booking, with the booking's ID in the trigger data. When a recipient cancels one booking, this condition ensures that the `Booking Canceled` event ends only the relevant booking's run:
+
+```json title="End only the run for the canceled booking"
+{
+  "variable": "event.data.booking_id",
+  "operator": "equal_to",
+  "argument": "data.booking_id"
+}
+```
+
+<Callout
+  type="info"
+  title="The dashboard adds the event.data prefix."
+  text={
+    <>
+      In the dashboard, enter only the field's name, such as{" "}
+      <code>booking_id</code>, and Knock saves it as{" "}
+      <code>event.data.booking_id</code>. In the Management API and the CLI,
+      write the full path.
+    </>
+  }
+/>
+
+Conditions are organized into condition groups. The run ends when every condition in a group matches. To end the run in more than one situation, add a group for each. For example, one group can end the run when `event.data.status` is `canceled`, and another when `event.data.status` is `refunded`.
 
 ## Add exit criteria to a workflow
 

@@ -69,7 +69,7 @@ This is the recommended way to gate the provider on a complete identity — for 
 </KnockProvider>
 ```
 
-Auto push-notification registration also waits for `enabled` to become `true`, so a user isn't shown the OS permission prompt until client authentication completes. When `enabled` becomes `true`, feed components remount and reload their data. To react to these transitions in your own components, use the [`useKnockAuthState`](#useknockauthstate) hook.
+Auto push-notification registration also waits for `enabled` to become `true`, so a user isn't shown the OS permission prompt until client authentication completes. When `enabled` becomes `true`, feed components remount and reload their data. To react to these transitions in your own components, use the `useKnockAuthState` [hook](#useknockauthstate).
 
 ### `KnockFeedProvider`
 
@@ -99,12 +99,9 @@ Accepts `KnockFeedProviderProps`:
 
 ### `KnockExpoPushNotificationProvider`
 
-A context provider designed to streamline the integration of Expo push notifications within your React Native application.
-It facilitates the registration of device push tokens with the Knock backend, enabling the delivery of notifications.
-Moreover, this provider empowers developers to define custom behavior for handling notifications when they are received or interacted with, either by tapping or performing another action.
-By default, it provides a basic notification handling strategy, but it also allows for custom logic to be easily implemented according to specific application needs.
+A context provider that registers device push tokens with Knock so your Expo app can receive push notifications. It must be a child of `KnockProvider`.
 
-**Note:** Must be a child of the `KnockProvider`.
+When a notification arrives while the app is in the foreground, the provider shows an alert, plays a sound, and sets the badge count. Pass `customNotificationHandler` to change that behavior. To run your own code when a notification is received or tapped, use the `useExpoPushNotifications` [hook](#useexpopushnotifications).
 
 #### Props
 
@@ -130,16 +127,16 @@ Accepts `KnockExpoPushNotificationProviderProps`:
 
 ## Hooks
 
-### `useKnock`
+### `useKnockClient`
 
-The `KnockProvider` exposes a `useKnock` hook for all child components.
+The `KnockProvider` exposes a `useKnockClient` hook for all child components.
 
 **Returns**: `Knock`, an instance of the Knock JS client.
 
 **Example**:
 
 ```jsx
-import { KnockProvider, useKnock } from "@knocklabs/react";
+import { KnockProvider, useKnockClient } from "@knocklabs/expo";
 
 const App = ({ authenticatedUser }) => (
   <KnockProvider
@@ -151,7 +148,7 @@ const App = ({ authenticatedUser }) => (
 );
 
 const MyComponent = () => {
-  const knock = useKnock();
+  const knock = useKnockClient();
 
   return null;
 };
@@ -254,7 +251,7 @@ const MyComponent = () => {
 
 ### `useKnockAuthState`
 
-Subscribes to a `Knock` client's authentication state, re-rendering when the authenticated user changes. Use it to react to the [`enabled` prop on `KnockProvider`](#knockprovider) flipping between states.
+Subscribes to a `Knock` client's authentication state, re-rendering when the authenticated user changes. Use it to react to the `enabled` [prop](#knockprovider) on `KnockProvider` flipping between states.
 
 **Returns**: `KnockAuthState`
 
@@ -279,10 +276,10 @@ Subscribes to a `Knock` client's authentication state, re-rendering when the aut
 **Example**:
 
 ```jsx
-import { useKnock, useKnockAuthState } from "@knocklabs/expo";
+import { useKnockClient, useKnockAuthState } from "@knocklabs/expo";
 
 const MyComponent = () => {
-  const knock = useKnock();
+  const knock = useKnockClient();
   const { status, userId } = useKnockAuthState(knock);
 
   return null;
@@ -460,7 +457,7 @@ User identification data to pass through to the `authenticate` method.
 
 Used to set translations available in the child components exposed under `KnockFeedProvider` and `KnockSlackProvider`. Used in the `useTranslations` hook.
 
-**Note:** `locale` must be a valid locale code.
+Set `locale` to the locale code of your translations, such as `de`. The `useTranslations` hook returns it as `locale`.
 
 ```typescript
 interface Translations {

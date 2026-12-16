@@ -39,7 +39,7 @@ It's possible to set multiple `to` addresses via an override. However, because K
 
 - You must always provide at least one `recipient` on your workflow trigger.
 - Although you may override the `to` email addresses to send an email to more than one address in a given workflow run, that run will reference only the original `recipient`'s properties and notification preferences.
-- Delivery and engagement metrics will also be associated with the original `recipient`, because all of the delivered emails will be related to a single <a href="/api-reference/messages/schemas/message" style={{textDecoration: 'none'}}><code>Message</code></a> record in Knock. This means that you won't be able to track per-recipient metrics for the list of email addresses in your override; they'll all be tracked by the workflow `recipient`.
+- Delivery and engagement metrics will also be associated with the original `recipient`, because all of the delivered emails will be related to a single `Message` [record](/api-reference/messages/schemas/message) in Knock. This means that you won't be able to track per-recipient metrics for the list of email addresses in your override; they'll all be tracked by the workflow `recipient`.
 - Knock does not currently support a comma-separated list of `to` addresses in the same way as we do for `cc` and `bcc` addresses (see section below). This means that you will need to provide a [JSON payload override](#provider-json-overrides) in your workflow step's configuration in order to format the `to` list according to your provider's API requirements. Please [reach out to our support team](mailto:support@knock.app) if you need help with this.
 
 ## Setting `cc` and `bcc` addresses
@@ -62,8 +62,8 @@ The `cc` and `bcc` fields can be used to support a single or multiple addresses.
 Sometimes you may want to customize the API call Knock sends to your email provider.
 A good example of this is passing custom arguments as part of the API payload.
 Take an example where we're using SendGrid as our email provider. SendGrid allows sending custom arguments under the
-`custom_args` key of the JSON payload of their API. By default, Knock sends some arguments using that key, such
-the Knock message id. If you want to add more arguments, you can add them in the **Payload overrides** field under
+`custom_args` key of the JSON payload of their API. By default, Knock sends some arguments using that key, such as
+the Knock message ID. If you want to add more arguments, you can add them in the **Payload overrides** field under
 **Advanced** in each environment's settings, as shown in the following image:
 
 <figure className="text-center">
@@ -81,3 +81,20 @@ In this example, we want to add two arguments to the `custom_args` attribute of 
 API call we send to SendGrid. In this case, the first argument will be hardcoded,
 and the second argument's value will be the value of `dynamic_value`, which we
 expect to be passed in the payload of the workflow trigger call.
+
+### How overrides combine with Knock's defaults
+
+Knock adds your overrides to the payload it builds for your provider. When your overrides set a key that Knock also sends, the result depends on the value:
+
+- **Objects merge with Knock's object.** Knock combines the two key by key. The `custom_args` override above adds two arguments and keeps the arguments Knock sends.
+- **Arrays, strings, numbers, and booleans replace Knock's value.** Knock doesn't add the items in your array to the items in its own.
+
+When Knock sends attributes to a provider by default, the provider's page lists them under "Additional data sent". Knock sends the workflow key in an array to SendGrid (`categories`), Mailgun (`o:tag`), Mandrill (`message.tags`), MailerSend (`tags`), and Amazon SES (`EmailTags`). If you override one of those arrays, Knock sends your array without the workflow key. To keep it, include `{{ workflow.key }}` in your array:
+
+```json title="Add a SendGrid category and keep the workflow key"
+{
+  "categories": ["{{ workflow.key }}", "my_extra_category"]
+}
+```
+
+An Amazon SES `EmailTags` override also replaces the `sender`, `knock_message_id`, and `knock_recipient_id` tags. Include any that you rely on in your override.

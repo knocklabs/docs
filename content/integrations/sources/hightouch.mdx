@@ -1,262 +1,287 @@
 ---
 title: How to integrate Hightouch with Knock
-description: Learn how to power your Knock product notifications using synced data from your data warehouse using Hightouch.
+description: Set up Hightouch's Knock, Embedded Destination, and HTTP Request destinations to sync warehouse data into Knock.
 metaTitle: Hightouch source integration
-metaDescription: Connect Hightouch to Knock to sync user, object, and tenant data from your data warehouse into Knock on a scheduled basis.
+metaDescription: Connect Hightouch to Knock to sync user, object, and audience data from your data warehouse into Knock on a scheduled basis.
 section: Integrations > Sources
 layout: integrations
+tags: ["reverse ETL", "audience sync"]
 ---
 
 ## Getting started
 
 Knock integrates with <a href="https://hightouch.com" target="_blank" rel="noopener">Hightouch</a> as a downstream destination to sync customer and event data from your data warehouse.
 
-## Use cases
+### Use cases
 
 You can use our Hightouch integration to:
 
-1. Sync customer data into Knock from your data warehouse (identify)
-2. Trigger workflows from records added, changed, or removed in your data warehouse
-3. Populate [Audiences](/concepts/audiences) with data from your data warehouse. Audiences can be used to trigger workflows or power conditional logic during workflow execution.
+1. Sync customer data into Knock from your data warehouse ([identify recipients](/managing-recipients/identifying-recipients)).
+2. [Trigger workflows](/send-notifications/triggering-workflows/overview) from records added, changed, or removed in your data warehouse.
+3. Populate [audiences](/concepts/audiences) with data from your data warehouse. Audiences can be used to trigger workflows or power conditional logic during workflow execution.
 
-## Syncing customer data into Knock from Hightouch
+## Choose a destination type
 
-You can use the <a href="https://hightouch.com/docs/destinations/http-request" target="_blank" rel="noopener">HTTP request destination</a> within Hightouch to sync your customer data from your data warehouse into Knock.
+Hightouch connects to Knock through one of three destination types. Each one is a separate destination in Hightouch, and you can create more than one.
 
-For this example, we're going to make a call to the [Knock API users identify endpoint](/api-reference/users/update).
+- **Knock (native destination).** Hightouch's own Knock integration, listed as "Knock" in its destination catalog. It's the simplest setup for syncing [users](/concepts/users), [objects](/concepts/objects), and audience membership without [tenants](/multi-tenancy/overview). Hightouch built and maintains this destination using Knock's public API, and documents its options in the <a href="https://docs.hightouch.com/destinations/knock" target="_blank" rel="noopener">Hightouch Knock destination docs</a>. It connects only to accounts in Knock's US [region](/manage-your-account/data-residency). For an account in another region, sync users and objects with an HTTP Request destination, and audiences with an Embedded Destination.
+- **Embedded Destination.** Knock's audience endpoint for Hightouch. Use it to sync audience membership that [includes a tenant](/concepts/audiences#audiences-and-tenants) for each member.
+- **HTTP Request.** A generic destination that calls any Knock API endpoint, such as [identifying users](/api-reference/users/update) or [triggering a workflow](/api-reference/workflows/trigger). Use it when you need to customize a request that the other destination types don't cover. See the <a href="https://docs.hightouch.com/destinations/http-request" target="_blank" rel="noopener">Hightouch HTTP Request docs</a> for templating, batching, and error handling.
 
 <Callout
-  type="alert"
-  title="Note:"
+  type="info"
+  title="All configuration happens in Hightouch."
   text={
     <>
-      you can also extend this technique to make other calls to the Knock API
-      from your Hightouch models to sync object data or trigger workflows.
-      Please{" "}
-      <a href="mailto:support@knock.app?subject=Hightouch help">get in touch</a>{" "}
-      if you'd like any additional help.
+      Once you've completed the setup steps below, you don't need to take any
+      additional steps in the Knock dashboard.
     </>
   }
 />
 
-1. Create a new HTTP request destination and select your model to query from
-2. Set an `Authorization` header, with the value set to `Bearer <your Knock secret API key>`. You can find your secret API key in [your dashboard](https://dashboard.knock.app) under **Platform** > **API keys**
-3. Name your destination "Knock API"
-4. Create a new sync with your Knock API destination
-5. Select the types of events that should trigger, the most common case here is "Rows added"
-6. Set the HTTP request method to `PUT` and the URL to `https://api.knock.app/v1/users/{{ row.user_id }}` where `{{ row.user_id }}` corresponds to the user identifier in the table. If your account isn't in the US [region](/manage-your-account/data-residency), use your region's API host, such as `api.eu.knock.app`
-7. Select a "JSON" payload and "Use the JSON editor" to craft the request
-8. Add at least a `name`, `email`, or `phone_number` field from your users table
-9. For the rate limit, you can specify 60 requests per second
-10. You'll likely want to "backfill" all of the available rows meaning that any existing data will also be synced to Knock
-11. Click "Continue"
-12. Select your sync frequency
-13. Click "Finish"
-
-An example configuration for your sync may look something like this:
-
-```json title="Example sync configuration"
-{
-  "add": {
-    "enabled": true,
-    "method": "PUT",
-    "url": "https://api.knock.app/v1/users/{{ row.user_id }}",
-    "timeout": 30,
-    "contentType": "application/json",
-    "hasRateLimit": true,
-    "bodyType": "template",
-    "body": "{\n \"name\": \"{{ row.first_name }} {{ row.last_name }}\",\n \"email\": \"{{ row.email_address }}\",\n \"phone_number\": \"{{ row.phone_number }}\"\n}",
-    "rateLimit": 60,
-    "rateLimitTime": "second",
-    "onError": "retryRequest",
-    "retries": 3
-  },
-  "change": {},
-  "remove": {},
-  "skipFirstRun": false
-}
-```
-
-## Syncing audiences into Knock from Hightouch
-
-Hightouch models can be synced to Knock [audiences](/concepts/audiences) by configuring Knock as an Embedded Destination in Hightouch. This integration does not require any additional configuration in the Knock dashboard once the following steps are completed in Hightouch.
-
 ### Prerequisites
 
-1. If you've enabled [environments](/version-control/environments), determine which Knock environment you want to sync your audience to. You most likely want to sync to your production environment, unless you’re configuring a test sync.
-2. Have your Knock environment’s secret API key ready. Each environment has its own unique set of API keys; you can find your secret API key in your dashboard under **Platform** > **API keys**. Be sure that the correct environment is selected in the switcher at the top of the page.
+1. If you've enabled [environments](/version-control/environments), determine which Knock environment you want to sync your data to. You most likely want to sync to your production environment, unless you're configuring a test sync. Each Hightouch destination writes to one environment, so create a separate destination for each environment you sync to.
+2. Have your Knock environment's secret [API key](/developer-tools/api-keys) ready. Each environment has its own set of API keys. You can find your secret API key under <a href="https://dashboard.knock.app/~/api-keys" target="_blank">**Platform** > **API keys**</a>. Be sure that the correct environment is selected in the switcher at the top of the page.
+3. If you'll sync audiences with the native Knock destination, have a [service token](/developer-tools/service-tokens) ready. Hightouch uses it to create audiences through the [Management API](/developer-tools/management-api). You can create one under <a href="https://dashboard.knock.app/~/settings/service-tokens" target="_blank">**Settings** > **Service tokens**</a>.
 
-### Configure Knock as a Hightouch Destination
+## Create a Knock destination in Hightouch
 
-Before you can sync audiences into Knock from Hightouch, you need to configure Knock as an Embedded Destination in Hightouch.
+<AccordionGroup>
+  <Accordion title="Knock (native destination)" description="For users, objects, and audiences without tenants.">
+    <Steps>
+      <Step title="Select the native Knock destination">
+        In Hightouch, go to **Integrations** > **Destinations** and click "Create destination." Search for and select "Knock," then click "Continue."
+      </Step>
+      <Step title="Enter your credentials">
+        Under "Knock API credentials," enter your secret API key in the "Secret API key" field.
 
-<Steps>
-  <Step title="Add destination">
-    Navigate to the **Integrations** > **Destinations** page in Hightouch’s
-    sidebar, then click "Add destination."
+        If you plan to sync audiences, enter your service token in the "Service token" field. User and object syncs don't need it.
 
-    <Image
-      src="/images/integrations/sources/hightouch/hightouch_audience_sync_1.png"
-      width={1000}
-      height={500}
+        Click "Test connection" to confirm that Hightouch can reach Knock, then click "Continue."
+      </Step>
+      <Step title="Finish the destination">
+        Configure alerts for the destination, or click "Continue" to skip them. Under "Destination name," enter a name and click "Finish." We recommend something like **Knock Production** so that it's clear which environment the destination writes to.
+      </Step>
+    </Steps>
 
-      alt="Add destination"
-    />
+  </Accordion>
+  <Accordion title="Embedded Destination" description="For audience membership that includes tenants.">
+    <Steps>
+      <Step title="Select the Embedded Destination">
+        In Hightouch, go to **Integrations** > **Destinations** and click "Create destination." Search for and select "Embedded Destination," then click "Continue."
+      </Step>
+      <Step title="Configure the destination URI">
+        Copy and paste the following into the "URI" field:
 
-  </Step>
-  <Step title='Select destination type'>
-    Under "Developer tools," select "Embedded Destination" and then click "Continue."
+        ```txt title="Knock Embedded Destination URI"
+        https://api.knock.app/v1/integrations/hightouch/embedded-destination
+        ```
 
-    <Image
-      src="/images/integrations/sources/hightouch/hightouch_audience_sync_2.png"
-      width={1000}
-      height={500}
+        If your Knock account isn't in the US [region](/manage-your-account/data-residency), replace `api.knock.app` with your region's API host, such as `api.eu.knock.app`.
+      </Step>
+      <Step title="Add the authorization header">
+        Under "Headers," enter `Authorization` as the key, turn on the "Secret" toggle, and click "Add key." Then enter the value in the field that appears:
 
-      alt="Select Embedded Destination"
-    />
+        | Header          | Value                                |
+        | --------------- | ------------------------------------ |
+        | `Authorization` | `Bearer <your Knock secret API key>` |
 
-  </Step>
-  <Step title="Configure the destination URI">
-    Copy and paste the following into the URI field: 
-    ```txt title="Knock Embedded Destination URI"
-    https://api.knock.app/v1/integrations/hightouch/embedded-destination
-    ```
+        Click "Continue."
+      </Step>
+      <Step title="Finish the embedded destination">
+        Configure alerts for the destination, or click "Continue" to skip them. Under "Destination name," enter a name and click "Finish." We recommend something like **Knock Production Audiences** so that it's clear which environment the destination writes to.
+      </Step>
+    </Steps>
 
-    If your Knock account isn't in the US [region](/manage-your-account/data-residency), replace `api.knock.app` with your region's API host, such as `api.eu.knock.app`.
-    <br/>
+  </Accordion>
+  <Accordion title="HTTP Request" description="For any other Knock API call.">
+    <Steps>
+      <Step title="Select the HTTP Request destination">
+        In Hightouch, go to **Integrations** > **Destinations** and click "Create destination." Search for and select "HTTP Request," then click "Continue."
+      </Step>
+      <Step title="Choose an authentication method">
+        Under "Authentication method," select "Basic Auth." Hightouch shows the connection fields only after you choose a method, and "Basic Auth" adds none of its own. Knock authenticates the header you add in the next step.
+      </Step>
+      <Step title="Configure the base URL and header">
+        Enter the following in the "Base URL" field. Each sync adds the path of the endpoint it calls.
 
-    Add the following under **Headers**. Be sure to toggle the "Secret" setting for the value:
+        ```txt title="Knock API base URL"
+        https://api.knock.app/v1/
+        ```
 
-    | Header | Value |
-    | ------ | ----- |
-    | `Authorization` | `Bearer <your Knock secret API key>` |
+        If your Knock account isn't in the US [region](/manage-your-account/data-residency), use your region's API host, such as `https://api.eu.knock.app/v1/`.
 
-    <br/>
+        Under "HTTP headers," enter `Authorization` as the key, turn on the "Secret" toggle, and click "Add key." Then enter the value in the field that appears:
 
-    Your completed URI configuration should look something like this:
-    <Image
-      src="/images/integrations/sources/hightouch/hightouch_audience_sync_3.png"
-      width={1000}
-      height={500}
+        | Header          | Value                                |
+        | --------------- | ------------------------------------ |
+        | `Authorization` | `Bearer <your Knock secret API key>` |
 
-      alt="Configure the destination URI"
-    />
+        Click "Test connection," then click "Continue."
+      </Step>
+      <Step title="Finish the HTTP Request destination">
+        Configure alerts for the destination, or click "Continue" to skip them. Under "Destination name," enter a name and click "Finish." We recommend something like **Knock Production API** so that it's clear which environment the destination writes to.
+      </Step>
+    </Steps>
 
-    <br/>
+  </Accordion>
+</AccordionGroup>
 
-    Click "Continue."
+## Sync customer data
 
-    You'll be given the opportunity to configure alerts for this destination; if you don't need alerts, you can click "Continue" again.
+Use the native Knock destination to sync rows from a Hightouch model to Knock users or objects. Use an HTTP Request destination to call an endpoint the native destination doesn't cover, or if your account isn't in the US region.
 
-  </Step>
-  <Step title="Name your destination">
-    Type in a name for your destination and click "Finish." 
-    
-    We recommend something like “Knock Production” so that its clear which environment the destination writes to.
-  </Step>
-</Steps>
+<AccordionGroup>
+  <Accordion title="Knock (native destination)">
+    <Steps>
+      <Step title="Add a sync">
+        In Hightouch, go to **Activation** > **Syncs** and click "Add sync." Select the model you want to sync from, then select your native Knock destination.
+      </Step>
+      <Step title="Choose what to sync">
+        Under "What would you like Hightouch to send to Knock?" select "Object." Then, under "Which Knock object would you like to sync data to?" select "Users" or "Objects."
 
-### Add a sync to your Knock destination
+        Hightouch upserts each row: it creates the user or object if it doesn't exist and updates it if it does.
+      </Step>
+      <Step title="Match rows to Knock records">
+        Under "How should rows in your data model and records in Knock be matched?" select the column that holds the Knock ID and map it to the "ID" field.
+      </Step>
+      <Step title="Map your columns">
+        Under "Which columns would you like to sync to Knock fields?" map your model's columns to Knock's fields. For users, these are "Name," "Email," "Phone number," "Avatar," "Timezone," "Locale," and "Created at." For objects, you must map the "Collection" field to the column, or value, that holds the object's collection.
 
-Once you have configured Knock as an Embedded Destination in Hightouch, you can add a sync to your destination.
+        Under "Which columns would you like to sync to custom fields in Knock?" map any other columns you want stored as properties on the user or object.
+      </Step>
+      <Step title="Choose how to handle removed rows">
+        Under "How would you like to handle records leaving the query result?" select "Do nothing" to keep the record in Knock, or select the option to delete the Knock record associated with the source record. Deleting a user or object can't be undone.
+      </Step>
+      <Step title="Finalize the sync">
+        Click "Continue." Choose a schedule type, such as "Manual" or "Interval," and click "Finish." See the <a href="https://docs.hightouch.com/syncs/schedule-sync-ui" target="_blank" rel="noopener">Hightouch scheduling docs</a> for the other options.
+      </Step>
+    </Steps>
 
-<Steps>
-  <Step title="Add a sync">
-    Navigate to **Activation** > **Syncs** in the Hightouch sidebar, then click "Add sync."
+  </Accordion>
+  <Accordion title="HTTP Request">
+    These steps call the [identify user](/api-reference/users/update) endpoint once for each row. You can adapt them to call any Knock API endpoint, such as [setting an object](/api-reference/objects/set) or [triggering a workflow](/api-reference/workflows/trigger) when rows are added.
 
-    <Image
-      src="/images/integrations/sources/hightouch/hightouch_audience_sync_4.png"
-      width={1000}
-      height={500}
+    <Steps>
+      <Step title="Add an HTTP Request sync">
+        In Hightouch, go to **Activation** > **Syncs** and click "Add sync." Select the model you want to sync from, then select your Knock HTTP Request destination.
+      </Step>
+      <Step title="Choose request triggers">
+        Under "Which events should trigger HTTP requests?" select "Rows added" and "Rows changed." Hightouch adds a section for each trigger, so set the method, URL, payload, and rate limit in both sections. With "Rows added" alone, updates to a user in your warehouse never reach Knock.
+      </Step>
+      <Step title="Set the request method and path">
+        Under "How many rows should be included in each HTTP request?" select "A single row." Under "Which HTTP request method should be used?" select `PUT`.
 
-      alt="Add a sync"
-    />
+        Under "What is the URL?" enter the following path, replacing `user_id` with the column that holds the Knock user ID. Hightouch appends it to the base URL.
 
-  </Step>
-  <Step title="Select your source data">
-    You'll be prompted to select a model for your source data. Select the model for the audience that you want to sync to Knock.
-  </Step>
-  <Step title="Select a destination">
-    Next, you'll select the Knock Embedded Destination that you created above.
+        ```txt title="Knock identify user path"
+        users/{{ row.user_id }}
+        ```
+      </Step>
+      <Step title="Define the payload">
+        Under "Which type of payload do you want to send?" select "JSON." Under "How do you want to construct the JSON payload?" select "Use JSON editor." Then, under "Define your JSON payload," enter a template that sets the user's properties. Replace the column names with your own. Column names are case-sensitive.
 
-    <Image
-      src="/images/integrations/sources/hightouch/hightouch_audience_sync_5.png"
-      width={1000}
-      height={500}
+        ```liquid title="Identify user payload template"
+        {
+          "name": "{{ row.first_name }} {{ row.last_name }}",
+          {% if row.email %}"email": "{{ row.email }}",{% endif %}
+          {% if row.phone_number %}"phone_number": "{{ row.phone_number }}",{% endif %}
+        }
+        ```
 
-      alt="Select a destination"
-    />
+        Wrap each optional column in an `if` tag, as `email` and `phone_number` are above. Hightouch removes the trailing comma that the last tag leaves behind. Click "Preview" to check the payload a row renders.
+      </Step>
+      <Step title="Configure the rate limit">
+        Under "Should this sync obey a specific rate limit?" select "Yes." Under "What is the desired rate limit?" set "Quantity" to 60 and "Unit" to requests per second, the rate limit for the identify user endpoint. Choose a lower limit if other syncs or services call the Knock API from the same environment.
+      </Step>
+      <Step title="Choose whether to backfill existing rows">
+        Under "Do you want to perform a full backfill during the initial sync run?" select "Yes, backfill all rows" to send every row in your model to Knock on the first run, as a "Rows added" request. Select "No, skip existing rows (most common)" to send only rows added or changed after the sync is created.
+      </Step>
+      <Step title="Finalize the HTTP Request sync">
+        Click "Continue." Choose a schedule type, such as "Manual" or "Interval," and click "Finish."
+      </Step>
+    </Steps>
 
-  </Step>
-  <Step title="Configure your sync">
-    Select “Audiences” in the “Which object would you like to sync data to?” dropdown.
+  </Accordion>
+</AccordionGroup>
 
-    <Image
-      src="/images/integrations/sources/hightouch/hightouch_audience_sync_6.png"
-      width={1000}
-      height={500}
+## Sync audiences
 
-      alt="Configure your sync"
-    />
+Hightouch models can be synced to Knock [static audiences](/concepts/audiences#static-audiences). An audience sync adds and removes members. To keep your users and their properties up to date in Knock, see [sync customer data](#sync-customer-data).
 
-    <br/>
+Before you add an audience sync:
 
-    Then, select a mode for the sync:
+1. Ensure that any Knock workflows that should be [triggered by a user's audience entry](/send-notifications/triggering-workflows/audiences) are configured and published before your first sync runs. If you've enabled environments, make sure they're promoted to the environment you're syncing to.
+2. Choose a static audience that isn't populated by a Knock [warehouse sync](/integrations/sources/syncs). Knock rejects changes from Hightouch to an audience that a warehouse sync manages.
 
-    - **Insert only:** Only new rows added to your model will be synced to Knock. Removing rows from your model will have no effect on your Knock audience.
-    - **Mirror:** New rows in your model will be added to your audience and removed rows in your model will be deleted from your audience.
+<AccordionGroup>
+  <Accordion title="Knock (native destination)" description="For audiences without tenants.">
+    <Steps>
+      <Step title="Add an audience sync">
+        In Hightouch, go to **Activation** > **Syncs** and click "Add sync." Select the model whose rows are the audience's members, then select your native Knock destination.
+      </Step>
+      <Step title="Choose a new or existing audience">
+        Under "What would you like Hightouch to send to Knock?" select "Segment."
 
-    <Callout
-    emoji="💡"
-    title="Note:"
-    text={
-      <>
-        Knock’s Embedded Destination only applies add and remove operations. It does not support update operations.
-      </>
-    }
-    />
+        Under "Would you like to use an existing audience or create a new one?" select "Use an existing audience" and choose the audience, or select "Create a new audience." For a new audience, you can set its name and key. Hightouch names it after your model and generates a key when you leave them blank, and it creates the audience in Knock during the first sync run.
+      </Step>
+      <Step title="Select the environment">
+        Under "Which environment should this audience be created in?" select the environment that your secret API key belongs to.
+      </Step>
+      <Step title="Map the user ID">
+        Under "Which columns would you like to sync to Knock ID fields?" map the column that holds the Knock user ID to the "User ID" field.
 
-  </Step>
-  <Step title="Configure your data mapping">
-    Map your model’s fields to the audience fields. 
-    
-    You must map a model field to the audience "User ID" field. This field should correspond to the ID of the user in Knock. 
-    
-    If you’d also like to map a `tenant` field, click "Add mapping" and select the appropriate field from your model.
+        Columns you map under "Which columns would you like to sync to custom fields in Knock?" are set as properties on each user.
+      </Step>
+      <Step title="Choose how to handle removed members">
+        Under "How would you like to handle records leaving the query result?" keep "Remove the Knock record from the specified audience." selected so that rows removed from your model are removed from the audience. The user stays in Knock.
+      </Step>
+      <Step title="Finalize the audience sync">
+        Click "Continue." Choose a schedule type, such as "Manual" or "Interval," and click "Finish."
+      </Step>
+    </Steps>
 
-    <Image
-      src="/images/integrations/sources/hightouch/hightouch_audience_sync_7.png"
-      width={1000}
-      height={500}
+  </Accordion>
+  <Accordion title="Embedded Destination" description="For audiences that include tenants.">
+    <Steps>
+      <Step title="Add an embedded audience sync">
+        In Hightouch, go to **Activation** > **Syncs** and click "Add sync." Select the model whose rows are the audience's members, then select your Knock Embedded Destination.
+      </Step>
+      <Step title="Select the audiences object and mode">
+        Under "Which object would you like to sync data to?" select "Audiences."
 
-      alt="Configure your data mapping"
-    />
+        Under "How do you want to update the destination?" select a mode:
 
-  </Step>
-  <Step title="Add the audience key">
-    Next, enter the key of the Knock audience you want to sync to. If an audience with this key doesn't exist in Knock yet, it will be created automatically when the sync runs for the first time. Click "Continue."
+        - **Insert only.** New rows in your model are added to the audience. Removing rows from your model has no effect on the audience.
+        - **Mirror.** New rows in your model are added to the audience, and rows removed from your model are removed from it.
+      </Step>
+      <Step title="Map the user ID and tenant">
+        Under "How should records between query results and destination be matched?" map the column that holds the Knock user ID to the "User ID" field.
 
-  </Step>
-  <Step title="Finalize your sync">
-    Finally, you'll set your sync to run manually, on a schedule, or with an automation.
+        Under "Which columns would you like to sync to destination fields?" map the same column to "User ID." To include a tenant with each member, click "Add mapping" and map the column that holds the tenant ID to "Tenant." Knock rejects a row whose tenant ID contains whitespace.
+      </Step>
+      <Step title="Add the audience key">
+        Enter the key of the Knock audience in the "Audience Key" field, then click "Continue."
 
-    You can now click "Finish" to add the sync and run it whenever you’d like.  Refer to <a href="https://hightouch.com/docs/syncs/overview" target="_blank" rel="noopener noreferrer">Hightouch’s documentation</a> for more information on syncs.
+        If no audience with this key exists, Knock creates a static audience on the first sync run and names it after the key. Knock doesn't create audiences in a [branch](/version-control/branches). To sync to a branch, create the audience there first.
 
-    <Callout
-    emoji="⚠️"
-    title="Publish workflows before you sync."
-    text={
-      <>
-        If you want to trigger any Knock workflows based on <a href="/send-notifications/triggering-workflows/audiences">audience entry</a>, ensure that the workflows are configured and published before starting the Hightouch sync. If you've enabled environments, make sure they're promoted to the environment you're syncing to.
-      </>
-    }
-    />
+        If the key belongs to an audience that a warehouse sync manages, Knock rejects every row with the reason "Audience is managed by a warehouse sync." If it belongs to a dynamic audience, the reason is "Cannot sync dynamic audiences."
+      </Step>
+      <Step title="Finalize the embedded audience sync">
+        Choose a schedule type, such as "Manual" or "Interval," and click "Finish." See the <a href="https://docs.hightouch.com/syncs/overview" target="_blank" rel="noopener">Hightouch syncs docs</a> for more on running syncs.
+      </Step>
+    </Steps>
 
-    You can verify that the sync is behaving as expected by:
+  </Accordion>
+</AccordionGroup>
 
-    - Comparing total user counts in your model and the audience in your Knock dashboard.
-    - Viewing the audience user list.
-    - Viewing workflow run logs for the audience (if you have workflow audience triggers configured).
+### Verify your audience sync
 
-  </Step>
-</Steps>
+After the first sync run, you can confirm that it behaved as expected by:
+
+- Comparing the row count of your model with the member count of the audience in the Knock dashboard.
+- Viewing the audience's members.
+- Viewing workflow run logs for the audience, if workflows are triggered by audience entry.
+
+Hightouch lists any rows Knock rejected, along with the reason, under the sync's **Runs** tab.
