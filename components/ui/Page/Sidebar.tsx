@@ -165,9 +165,13 @@ const ItemWithSubpages = ({
     isPageReady,
   ]);
 
+  // Depth-0 collapsibles use px="3" to match top-level NavItems (MenuItem
+  // defaults to px="2", which leaves non-dropdown labels ~4px further right).
   const depthAdjustedCollapsibleNavItemProps: Partial<CollapsibleNavItemProps> =
     depth === 0
-      ? {}
+      ? {
+          px: "3",
+        }
       : {
           pl: "1",
           color: "gray",
