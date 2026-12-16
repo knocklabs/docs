@@ -2852,12 +2852,13 @@ components:
           x-struct: null
           x-validate: null
         status:
-          description: The status of the run.
+          description: The status of the run. A run is `did_not_finish` when it never reported an end and a later run has started since. That status changes if the run ends later.
           enum:
             - running
             - completed
             - completed_with_errors
             - failed
+            - did_not_finish
           type: string
           x-struct: null
           x-validate: null
@@ -14370,6 +14371,7 @@ components:
           self_serve_allowed: true
           sso_allowed: false
           tenant_preferences_allowed: false
+          translation_integrations_allowed: false
           translations_allowed: false
         account_name: Acme, Inc.
         account_slug: acme
@@ -14472,6 +14474,11 @@ components:
               x-validate: null
             tenant_preferences_allowed:
               description: Whether tenant-level preferences are supported.
+              type: boolean
+              x-struct: null
+              x-validate: null
+            translation_integrations_allowed:
+              description: Whether translation management system integrations are available.
               type: boolean
               x-struct: null
               x-validate: null
@@ -26047,7 +26054,7 @@ paths:
   /v1/environments/{environment_slug}:
     delete:
       callbacks: {}
-      description: Deletes an environment you created (`owner` is `user`). Every API key in the environment is revoked first, so any integration still using those keys stops working. A deleted environment can't be restored from the API or the dashboard. Knock-defined environments, such as Development and Production, can't be deleted. To delete a branch, use the delete branch endpoint.
+      description: Deletes an environment you created (`owner` is `user`). Every API key in the environment is revoked first, so any integration still using those keys stops working. All of the environment's branches will be deleted. A deleted environment and its branches can't be restored from the API or the dashboard. Knock-defined environments, such as Development and Production, can't be deleted. To delete an individual branch, use the delete branch endpoint.
       operationId: deleteEnvironment
       parameters:
         - description: The slug of the environment.
