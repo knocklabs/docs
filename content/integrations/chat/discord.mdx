@@ -6,270 +6,297 @@ section: Integrations
 layout: integrations
 ---
 
-This page covers how to use Knock to send notifications to Discord. We'll cover the two methods for sending notifications to Discord, configuration requirements, and how to trigger a notification to your Discord channel.
+This page covers how to use Knock to send notifications to Discord. We'll walk through the two ways to connect Discord, how to configure each one, and how to trigger a notification to your Discord channel.
 
 ## Methods for sending notifications to Discord
 
-We support two main methods for sending notifications to Discord:
+Knock supports two methods for sending notifications to Discord:
 
-1. Discord incoming webhooks
-2. Discord bots
+1. [Incoming webhooks](#incoming-webhooks)
+2. [Bots](#bots)
 
-Incoming webhooks are simpler in terms of configuration and will probably serve best for most cases but
-if that's not enough, using bots should provide enough flexibility for all use cases.
+Incoming webhooks are simpler to configure and are a good fit for most use cases. If you need more than a webhook can offer, a bot gives you the flexibility to handle the rest.
 
-The main difference with both approaches is that for incoming webhooks, you need to create one per Discord channel. If you are planning to notify just a few Discord channels, this is probably the easiest, but if you need to notify multiple Discord channels the bot approach will work best. Additionally, <a href="https://discord.com/developers/docs/interactions/message-components" target="_blank" rel="noopener">Message Components</a> cannot be used with the incoming webhook approach, so if you're planning on leveraging those you should create a bot.
+The main difference is that you create one incoming webhook per Discord channel. If you only plan to notify a few Discord channels, webhooks are the quickest way to get started. If you need to notify many Discord channels, a single bot is easier to manage. Incoming webhooks also can't send interactive <a href="https://docs.discord.com/developers/components/reference" target="_blank" rel="noopener">message components</a>, such as buttons and select menus, so you'll want a bot if you plan to use those. Only bots can [reply to earlier messages](/integrations/chat/replying-to-chat-messages), too.
 
-Next we'll walk through how to configure each of these methods to send Discord notifications using Knock.
+Whichever method you choose, the setup ends the same way. You store the Discord connection as [channel data](/managing-recipients/setting-channel-data) on a Knock [object](/concepts/objects), then trigger a workflow with that object as a recipient.
 
-## Method 1: Incoming webhooks
+## Incoming webhooks
 
-### Configuring Discord
+Complete the following steps to send notifications to Discord with an incoming webhook.
 
-To create an incoming webhook for a Discord channel, hover over the channel name and you'll see a gear icon appear. Click the gear and you'll be taken to the channel's edit screen. Click on "Integrations."
+<Steps titleSize="h3">
+  <Step title="Create a Discord webhook">
+    In Discord, hover over the name of the channel you want to notify, and you'll see a gear icon appear. Click the gear to open the channel's settings, then click **Integrations**.
 
-Next, click on "Create Webhook," provide a name, image and a channel and copy the webhook url by clicking on "Copy Webhook URL." The channel you have just selected will be the one notified when a Knock workflow gets triggered. We'll use the URL you copied to set that data in Knock.
+    Click **Create Webhook**, give the webhook a name and an image, and choose a channel. This is the Discord channel Knock will post to when your workflow runs. Then click **Copy Webhook URL**. You'll add this URL to Knock in a later step.
 
-Here's an animation of where to find these details in Discord:
+    Here's where to find these settings in Discord:
 
-![Channel integrations screen](/images/integrations/chat/discord/create-discord-webhook.gif)
+    <Image
+      src="/images/integrations/chat/discord/create-discord-webhook.gif"
+      width={640}
+      height={458}
+      className="mx-auto"
+      alt="Creating an incoming webhook from a Discord channel's integration settings"
+    />
 
-### Configuring Knock
+  </Step>
+  <Step title="Create a Discord channel in Knock">
+    Next, create a channel in Knock to represent your Discord integration. Go to <a href="https://dashboard.knock.app/~/settings/integrations/channels" target="_blank">**Channels and sources**</a> in your Knock account settings, create a new chat channel, and select Discord as the provider. Incoming webhooks don't need a bot token, so you can leave the Discord settings empty.
 
-Set a new Object in Knock that will contain the Discord channel data ([Object documentation here](/api-reference/objects/set)). For this example, let's call our object "My project" and give it an id of `project-1`. Its collection will be `projects`. Then we set that in Knock:
+    Once the channel is created, copy its **Channel ID** from the channel's page. You'll need it in the next step.
 
-<MultiLangCodeBlock snippet="objects.set" title="Set project object in Knock" />
+  </Step>
+  <Step title="Store the webhook URL on an object">
+    Now you'll create an object in Knock to hold the Discord connection. An [object](/concepts/objects) represents a non-user resource in your product, such as a project, so it's a natural home for a connection to a shared Discord channel.
 
-If we check the **Objects** page under the **Recipients** section in our Knock dashboard, we can see the project exists there. Now we can give it specific channel information so it knows where to post in Discord.
+    For this example, we'll create a project called "My project" with an ID of `project-1` in the `projects` collection. See the [objects API reference](/api-reference/objects/set) for the full request.
 
-Take the URL you copied from the Discord webhook and set channel data on the Object we just set:
+    <MultiLangCodeBlock snippet="objects.set" title="Set project object in Knock" />
 
-<MultiLangCodeBlock
-  snippet="objects.setChannelData.discord.webhook"
-  title="Store Discord connection on object"
-/>
+    If you check the **Objects** page under **Recipients** in your Knock dashboard, you'll see the project there. Next, give it the channel data Knock needs to post to Discord, using the webhook URL you copied earlier:
 
-<br />
+    <MultiLangCodeBlock
+      snippet="objects.setChannelData.discord.webhook"
+      title="Store Discord connection on object"
+    />
 
-<Callout
-  type="alert"
-  title="Potential confusion alert."
-  text={
-    <>
-      In the example above, the <code>KNOCK_DISCORD_CHANNEL_ID</code> variable
-      is the id of the Knock channel you've created to represent your Discord
-      integration within the Knock dashboard. You can find it by going to{" "}
-      <span className="font-bold">Integrations</span> {">"}{" "}
-      <span className="font-bold">Channels</span> in the Knock dashboard and
-      then copying the ID of your Discord channel.
-    </>
-  }
-/>
-
-You can navigate back to your Objects dashboard and verify that `project-1` has the appropriate data set.
-
-Now you're ready to send notifications to Discord via incoming webhook! Jump to the [Triggering the workflow](/integrations/chat/discord#triggering-the-workflow) section to do so.
-
-## Method 2: Bots
-
-### Configuring Discord
-
-#### 1. Create an app and bot
-
-You'll need to set up a bot and app to handle incoming messages from Knock. You can learn more in the documentation for <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">creating Discord apps</a> and <a href="https://discord.com/developers/docs/topics/oauth2#bots" target="_blank" rel="noopener">creating Discord bots</a> (note: you'll need to be logged in to access the applications docs).
-
-#### 2. Set OAuth permissions for the bot
-
-Once you have a bot created for your app in Discord, you can set permissions and authorize it to join your Discord server.
-
-Within the Application you've created on Discord, find the URL Generator under `OAuth2`. You can access the URL generator using the URL below:
-`https://discord.com/developers/applications/<your application id>/oauth2/url-generator`.
-
-<Callout
-  title="Discord terminology clarification"
-  text={
-    <>
-      <br />
-      There are two types of permissions you'll be working with when using the Discord
-      API: Scopes and Bot permissions.
-      <ul>
-        <li>
-          A{" "}
+    <Callout
+      type="warning"
+      title="Use the Knock channel ID, not the Discord channel ID"
+      text={
+        <>
+          In the example above, <code>KNOCK_DISCORD_CHANNEL_ID</code> is the ID
+          of the Knock channel you created in the previous step to represent
+          your Discord integration. You can find it on the channel's page in{" "}
           <a
-            href="https://discord.com/developers/docs/game-sdk/applications#data-models"
+            href="https://dashboard.knock.app/~/settings/integrations/channels"
             target="_blank"
-            rel="noopener"
           >
-            scope
-          </a>{" "}
-          is a permission granted to a Discord app when it joins a Discord
-          server.
-        </li>
-        <li>
-          <a
-            href="https://discord.com/developers/docs/topics/oauth2#bot-authorization-flow"
-            target="_blank"
-            rel="noopener"
-          >
-            Bot permissions
-          </a>{" "}
-          dictate what the bot can do in the server.
-        </li>
-      </ul>
-    </>
-  }
-/>
+            Channels and sources
+          </a>
+          .
+        </>
+      }
+    />
 
-The URL Generator will build our bot invitation link for us. Under `Scopes` check "bot" and under `Bot permissions` check "Send Messages." If you have more advanced use cases, here's where you can set various permissions for your bot, but this is the minimum we need to give it the ability to pass along messages from Knock.
+    You can head back to the **Objects** page to confirm that `project-1` has the Discord channel data set.
 
-<Image
-  src="/images/integrations/chat/discord/discord-oauth1.png"
-  width={3015}
-  height={1679}
-  className="rounded-md mx-auto border border-gray-200"
-  alt="Accessing OAuth in Discord"
-/>
+  </Step>
+</Steps>
 
-<Image
-  src="/images/integrations/chat/discord/discord-oauth2.png"
-  width={3016}
-  height={1680}
-  className="rounded-md mx-auto border border-gray-200"
-  alt="Accessing OAuth in Discord 2"
-/>
+You're ready to send notifications to Discord through your incoming webhook. Jump to [triggering the workflow](#triggering-the-workflow) to send your first one.
 
-Scroll down and copy the generated URL, and **paste it into your browser**. You will see a prompt to allow it access to the Discord servers you are an administrator of. Select your desired server and proceed to authorize it.
+## Bots
 
-<Image
-  src="/images/integrations/chat/discord/copy-url.png"
-  width={3016}
-  height={1631}
-  className="rounded-md mx-auto border border-gray-200"
-  alt="Accessing OAuth in Discord 2"
-/>
+Complete the following steps to send notifications to Discord with a bot.
 
-Now you should see your new bot enter your Discord server! We can move on to configuring your channel in Knock.
+<Steps titleSize="h3">
+  <Step title="Create a Discord app and bot">
+    You'll need a Discord app with a bot to post the messages Knock sends. To learn how to set these up, see Discord's documentation on <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">creating Discord apps</a> and <a href="https://docs.discord.com/developers/topics/oauth2#bot-users" target="_blank" rel="noopener">bot users</a>. You'll need to be logged in to Discord to access your applications.
+  </Step>
+  <Step title="Invite the bot to your server">
+    Once your app has a bot, you can set its permissions and invite it to your Discord server. Discord uses two kinds of permissions for this:
 
-### Configuring Knock
+    - <a href="https://docs.discord.com/developers/topics/oauth2#shared-resources-oauth2-scopes" target="_blank" rel="noopener">Scopes</a> are granted to your app when it joins a Discord server.
+    - <a href="https://docs.discord.com/developers/topics/oauth2#bot-authorization-flow" target="_blank" rel="noopener">Bot permissions</a> control what the bot can do once it's in the server.
 
-#### 1. Add your Discord channel to Knock
+    In your application's settings, open the **URL Generator** under **OAuth2**. You can also go there directly at `https://discord.com/developers/applications/<your application id>/oauth2/url-generator`.
 
-For this, you'll need your bot's token. In your Discord account in the browser, navigate back to your bot's settings: `https://discord.com/developers/applications/<your application id>/bot`
+    The URL generator builds an invite link for your bot. Under **Scopes**, check **bot**, and under **Bot permissions**, check **Send Messages**. That's the minimum your bot needs to post messages from Knock. If you have more advanced use cases, this is also where you can grant additional permissions.
 
-If you don't see a token, click "Reset token" and copy the result.
+    <Image
+      src="/images/integrations/chat/discord/discord-oauth1.png"
+      width={3015}
+      height={1679}
+      className="mx-auto"
+      alt="The bot scope selected in the Discord OAuth2 URL generator"
+    />
 
-<Image
-  src="/images/integrations/chat/discord/reset-token.png"
-  width={3015}
-  height={1640}
-  className="rounded-md mx-auto border border-gray-200"
-  alt="Getting a token from the Discord bot"
-/>
+    <Image
+      src="/images/integrations/chat/discord/discord-oauth2.png"
+      width={3016}
+      height={1680}
+      className="mx-auto"
+      alt="The Send Messages bot permission selected in the Discord OAuth2 URL generator"
+    />
 
-Now you can go to your Knock channels and create a new `Chat` channel, selecting Discord as the type.
+    Scroll down, copy the generated URL, and paste it into your browser. Discord will ask you to choose one of the servers you administer. Select your server and authorize the bot.
 
-Next, add the Discord bot token you just created/copied above. You can enter it when you create the channel, or later by expanding an environment under **Environment configurations** on the channel's page. The **Discord bot token** field is under **Advanced**, in **Optional Discord settings**. Click "Save changes" to save.
+    <Image
+      src="/images/integrations/chat/discord/copy-url.png"
+      width={3016}
+      height={1631}
+      className="mx-auto"
+      alt="Copying the generated invite URL from the Discord OAuth2 URL generator"
+    />
 
-#### 2. Set a Discord channel's data on a Knock Object
+    You should now see your bot join your Discord server.
 
-Set a new Object in Knock that will contain the Discord channel data ([Object documentation here](/api-reference/objects)). For this example, let's call our object "My project" and give it an id of `project-1`. Its collection will be `projects`. Then we set that in Knock:
+  </Step>
+  <Step title="Add your bot token to Knock">
+    Next, you'll give Knock your bot's token so it can post as your bot. In Discord, go back to your bot's settings at `https://discord.com/developers/applications/<your application id>/bot`. If you don't see a token, click **Reset Token** and copy the result.
 
-<MultiLangCodeBlock snippet="objects.set" title="Set project object in Knock" />
+    <Image
+      src="/images/integrations/chat/discord/reset-token.png"
+      width={3015}
+      height={1640}
+      className="mx-auto"
+      alt="Resetting and copying a Discord bot token"
+    />
 
-For Knock to know what Discord channel should post when "My project" is a recipient of a workflow trigger action, we need to set that information on "My project"'s channel data.
+    Then go to <a href="https://dashboard.knock.app/~/settings/integrations/channels" target="_blank">**Channels and sources**</a> in your Knock account settings, create a new chat channel, and select Discord as the provider.
 
-To do this we need the channel ID from Discord. Open Discord, navigate to `Preferences` in the main menu, and go to the `Advanced` tab under `App Settings`. From here you'll see a toggle for Developer Mode. Make sure that's turned on, then navigate back to your Discord server. Now if you right-click on a channel, you'll see "Copy ID" as an option in the list. Copy the ID for the channel you want to post to. For clarity, we'll call this the `Discord channel ID`.
+    You can enter your bot token when you create the channel, or later by expanding an environment under **Environment configurations** on the channel's page. The **Discord bot token** field is under **Advanced**, in **Optional Discord settings**. If you've enabled [environments](/version-control/environments), add the token to each environment you plan to send from. Click **Save changes** to save.
 
-![Get discord channel ID](/images/integrations/chat/discord/discord-channel-id.gif)
+    Once the channel is saved, copy its **Channel ID** from the channel's page. You'll need it when you set channel data.
 
-<Callout
-  emoji="🌠"
-  title="Selecting Discord channels for publishing"
-  text={
-    <>
-      <div>
-        When you're ready to go to production with your integration you'll need
-        a way for your customers to select which Discord channel they want your
-        integration to publish to. You can learn more about{" "}
-        <a
-          href="https://discord.com/developers/docs/resources/guild#get-guild-channels"
-          target="_blank"
-          rel="noopener"
-        >
-          fetching Discord channels for display in your app here.
-        </a>
-      </div>
-    </>
-  }
-/>
+  </Step>
+  <Step title="Copy the Discord channel ID">
+    Knock also needs to know which Discord channel your bot should post to, so you'll need that channel's ID from Discord.
 
-We'll also need the ID for the Knock chat channel we set up in step 3. We'll refer to this as the `Knock chat channel ID`, which you can get by navigating to the <a href="https://dashboard.knock.app/~/settings/integrations/channels" target="_blank"><strong>Channels and sources</strong></a> page under the account settings section of your Knock dashboard. Now we can set channel data for our project:
+    To find it, turn on Developer Mode in Discord: open your Discord settings and go to the **Advanced** tab under **App Settings**. Then go back to your server, right-click the channel you want to post to, and click **Copy ID**.
 
-<MultiLangCodeBlock
-  snippet="objects.setChannelData.discord.bot"
-  title="Set channel data"
-/>
+    <Image
+      src="/images/integrations/chat/discord/discord-channel-id.gif"
+      width={640}
+      height={382}
+      className="mx-auto"
+      alt="Copying a Discord channel ID with Developer Mode turned on"
+    />
 
-You can navigate back to your Objects dashboard and verify that Project 1 has the appropriate data set.
+    When you go to production, your customers will need a way to choose which Discord channel your integration posts to. You can <a href="https://docs.discord.com/developers/resources/guild#get-guild-channels" target="_blank" rel="noopener">fetch a server's channels</a> from Discord's API to display them in your app.
 
-We've finished the Knock and Discord configurations and it's time to test triggering a workflow!
+  </Step>
+  <Step title="Store the Discord channel ID on an object">
+    Now you'll create an object in Knock to hold the Discord connection. For this example, we'll create a project called "My project" with an ID of `project-1` in the `projects` collection. See the [objects API reference](/api-reference/objects/set) for the full request.
+
+    <MultiLangCodeBlock snippet="objects.set" title="Set project object in Knock" />
+
+    For Knock to know which Discord channel to post to when "My project" is a workflow recipient, set that information as channel data on the object:
+
+    <MultiLangCodeBlock
+      snippet="objects.setChannelData.discord.bot"
+      title="Set channel data"
+    />
+
+    <Callout
+      type="warning"
+      title="Use the Knock channel ID, not the Discord channel ID"
+      text={
+        <>
+          This request uses both IDs. <code>KNOCK_DISCORD_CHANNEL_ID</code> is
+          the ID of the Knock channel you created in the bot token step, and{" "}
+          <code>channel_id</code> inside <code>connections</code> is the
+          Discord channel ID you copied from Discord.
+        </>
+      }
+    />
+
+    You can head to the **Objects** page under **Recipients** in your Knock dashboard to confirm that `project-1` has the Discord channel data set.
+
+  </Step>
+</Steps>
+
+You've finished configuring Discord and Knock, and you're ready to trigger a workflow.
 
 ## Triggering the workflow
 
-We'll navigate back to our example app which will notify Discord users when a new comment is made.
-We just need to make sure we include our project as one of the recipients for this notification by including its ID and collection, like in the example below:
+With either method set up, add a chat [channel step](/designing-workflows/channel-step) to the workflow you want to notify Discord, select your Discord channel, and write your message template. Publish the workflow so your changes take effect. If you've enabled [environments](/version-control/environments), you'll see **Commit** instead of **Publish** outside production.
+
+Then [trigger the workflow](/send-notifications/triggering-workflows), making sure to include your project as one of the recipients by passing its `id` and `collection`, like in the example below:
 
 <MultiLangCodeBlock
   snippet="workflows.trigger-with-object-as-recipient"
   title="Trigger your workflow"
 />
 
-Depending on how you have configured your integration you should be seeing either your Discord bot or an incoming webhook ping the appropriate Discord channel.
-
-## Route connections by tenant
-
-If the same user or object needs a different Discord destination for each tenant in your application, add the optional `knock_tenant_id` field to each `DiscordConnection`. Set it to the corresponding [Knock tenant ID](/multi-tenancy/overview), then include that tenant when you trigger the workflow.
-
-When the trigger includes a tenant, Knock uses matching tenant-scoped connections. If none match, Knock uses untagged connections as a fallback. You can scope bot-based connections and incoming webhooks. See [tenant-scoped chat connections](/managing-recipients/setting-channel-data#scope-chat-connections-by-tenant) for an example and the full selection behavior.
+Depending on which method you set up, you should see either your bot or your incoming webhook post in the Discord channel. If the message doesn't arrive, you can check the workflow run on the **Logs** page in your Knock dashboard.
 
 ## Channel data requirements
 
-In order to send a message to a recipient, you'll need to have the following [channel data](/managing-recipients/setting-channel-data) set for the recipient.
+To send a message to a recipient, you'll need to [set channel data](/managing-recipients/setting-channel-data) for Discord on that recipient. You can store it on a user or an object, and the connections live under the `connections` key.
 
-<Attributes>
-  <Attribute
-    name="connections"
-    type="DiscordConnection[]*"
-    description="One or more connections to Discord."
-  />
-</Attributes>
+| Property    | Type                  | Description                         |
+| ----------- | --------------------- | ----------------------------------- |
+| connections | `DiscordConnection[]` | One or more connections to Discord. |
 
-### `DiscordConnection` with incoming webhook URL
+Knock sends a separate message to every connection in the list, and the list can mix bot and incoming webhook connections. If a recipient has no Discord connections, Knock skips the Discord step for that recipient.
 
-<Attributes>
-  <Attribute
-    name="incoming_webhook.url"
-    type="string*"
-    description="The incoming webhook URL."
-  />
-  <Attribute
-    name="knock_tenant_id"
-    type="string"
-    description="The optional Knock tenant ID that scopes this connection."
-  />
-</Attributes>
+A `DiscordConnection` can have one of two schemas, depending on whether you're using a bot or an incoming webhook.
 
-### `DiscordConnection` with a bot token
+<AccordionGroup>
+  <Accordion title="DiscordConnection with a bot" anchorSlug="discordconnection-with-a-bot" description="For posting to many Discord channels">
+    If you're using a bot, your `DiscordConnection` stores the ID of the Discord channel to post to. The bot token isn't part of the connection, because it's stored on your Knock channel. If the Knock channel doesn't have a bot token, messages to these connections fail to send.
 
-<Attributes>
-  <Attribute
-    name="channel_id"
-    type="string*"
-    description="A Discord channel ID."
-  />
-  <Attribute
-    name="knock_tenant_id"
-    type="string"
-    description="The optional Knock tenant ID that scopes this connection."
-  />
-</Attributes>
+    | Property        | Type     | Description                                               |
+    | --------------- | -------- | --------------------------------------------------------- |
+    | channel_id      | `string` | A Discord channel ID. Required.                           |
+    | knock_tenant_id | `string` | The optional Knock tenant ID that scopes this connection. |
+
+    ```json title="Discord channel_data with a bot"
+    {
+      "connections": [
+        {
+          "channel_id": "DISCORD_CHANNEL_ID"
+        }
+      ]
+    }
+    ```
+
+  </Accordion>
+  <Accordion title="DiscordConnection with an incoming webhook URL" anchorSlug="discordconnection-with-an-incoming-webhook-url" description="For posting to a few Discord channels">
+    If you're using an incoming webhook, your `DiscordConnection` stores the webhook URL.
+
+    | Property             | Type     | Description                                               |
+    | -------------------- | -------- | --------------------------------------------------------- |
+    | incoming_webhook.url | `string` | The Discord incoming webhook URL. Required.               |
+    | knock_tenant_id      | `string` | The optional Knock tenant ID that scopes this connection. |
+
+    ```json title="Discord channel_data with an incoming webhook URL"
+    {
+      "connections": [
+        {
+          "incoming_webhook": {
+            "url": "https://discord.com/api/webhooks/WEBHOOK_ID/WEBHOOK_TOKEN"
+          }
+        }
+      ]
+    }
+    ```
+
+  </Accordion>
+</AccordionGroup>
+
+### Route connections by tenant
+
+In a multi-tenant application, the same user or object might need to post to a different Discord channel for each of your customers. For example, a project could post to one Discord channel for Acme and another for Globex.
+
+To set this up, add a `knock_tenant_id` to each connection. Set it to the ID of the [Knock tenant](/multi-tenancy/overview) that should use the connection. This is your Knock tenant ID, not a Discord server ID. Then include that tenant when you trigger the workflow.
+
+```json title="Tenant-scoped Discord connections on an object"
+{
+  "connections": [
+    {
+      "channel_id": "DISCORD_CHANNEL_ID_FOR_ACME",
+      "knock_tenant_id": "acme"
+    },
+    {
+      "channel_id": "DISCORD_CHANNEL_ID_FOR_GLOBEX",
+      "knock_tenant_id": "globex"
+    },
+    {
+      "channel_id": "DISCORD_CHANNEL_ID_DEFAULT"
+    }
+  ]
+}
+```
+
+When a trigger includes a tenant, Knock sends to the connections tagged with that tenant. If none match, Knock falls back to the untagged connections. A trigger without a tenant sends to every connection, tagged or not. You can scope bot connections and incoming webhooks the same way. See [tenant-scoped chat connections](/managing-recipients/setting-channel-data#scope-chat-connections-by-tenant) for the full selection rules.
+
+<Callout
+  type="warning"
+  title="Setting channel data replaces the existing connections"
+  text="Each request to set channel data overwrites the recipient's Discord connections. When you add a tenant-scoped connection, include every connection you want to keep in the same request."
+/>
