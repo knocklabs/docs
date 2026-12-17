@@ -36,6 +36,7 @@ export const TUTORIALS_SIDEBAR: SidebarContent[] = [
         ],
       },
       { slug: "/managing-content", title: "Managing content" },
+      { slug: "/migrating-regions", title: "Migrating regions" },
     ],
   },
   {
