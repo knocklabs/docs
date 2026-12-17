@@ -1,6 +1,6 @@
 const languages = {
   curl: `
-# Find the channel_id in your Knock dashboard under Integrations > Channels
+# The ID in the URL path is your Knock channel ID. Find it in your Knock dashboard under Channels and sources
 curl -X PUT https://api.knock.app/v1/objects/projects/project-1/channel_data/7f1b3d5a-9c8e-4f2d-b6a7-3e2c8d9f0e1b \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer sk_test_12345" \\
@@ -20,7 +20,7 @@ const knock = new Knock({
   apiKey: process.env.KNOCK_API_KEY
 });
 
-// Find this value in your Knock dashboard under Integrations > Channels
+// Find this value in your Knock dashboard under Channels and sources
 const KNOCK_DISCORD_CHANNEL_ID = "7f1b3d5a-9c8e-4f2d-b6a7-3e2c8d9f0e1b";
 
 await knock.objects.setChannelData(
@@ -41,7 +41,7 @@ await knock.objects.setChannelData(
   elixir: `
 knock_client = MyApp.Knock.client()
 
-# Find this value in your Knock dashboard under Integrations > Channels
+# Find this value in your Knock dashboard under Channels and sources
 knock_discord_channel_id = "7f1b3d5a-9c8e-4f2d-b6a7-3e2c8d9f0e1b"
 
 Knock.Objects.set_channel_data(knock_client, "projects", project.id, knock_discord_channel_id, %{
@@ -57,7 +57,7 @@ from knockapi import Knock
 
 client = Knock(api_key="sk_12345")
 
-# Find this value in your Knock dashboard under Integrations > Channels
+# Find this value in your Knock dashboard under Channels and sources
 knock_discord_channel_id = "7f1b3d5a-9c8e-4f2d-b6a7-3e2c8d9f0e1b"
 
 client.objects.set_channel_data(
@@ -78,7 +78,7 @@ require "knockapi"
 
 client = Knockapi::Client.new(api_key: "sk_12345")
 
-# Find this value in your Knock dashboard under Integrations > Channels
+# Find this value in your Knock dashboard under Channels and sources
 knock_discord_channel_id = "7f1b3d5a-9c8e-4f2d-b6a7-3e2c8d9f0e1b"
 
 Knock::Objects.set_channel_data(
@@ -98,7 +98,7 @@ Knock::Objects.set_channel_data(
 var knockClient = new KnockClient(
   new KnockOptions { ApiKey = "sk_12345" });
 
-// Find this value in your Knock dashboard under Integrations > Channels
+// Find this value in your Knock dashboard under Channels and sources
 var knockDiscordChannelId = "7f1b3d5a-9c8e-4f2d-b6a7-3e2c8d9f0e1b";
 
 var channelData = new Dictionary<string, object>{
@@ -123,7 +123,7 @@ use Knock\\KnockSdk\\Client;
 
 $client = new Client('sk_12345');
 
-// Find this value in your Knock dashboard under Integrations > Channels
+// Find this value in your Knock dashboard under Channels and sources
 $knockDiscordChannelId = '7f1b3d5a-9c8e-4f2d-b6a7-3e2c8d9f0e1b';
 
 $client->objects()->setChannelData('projects', 'project-1', $knockDiscordChannelId, [
@@ -147,7 +147,7 @@ import (
 ctx := context.Background()
 client := knock.NewClient(option.WithAPIKey("sk_12345"))
 
-// Find this value in your Knock dashboard under Integrations > Channels
+// Find this value in your Knock dashboard under Channels and sources
 knockDiscordChannelID := "7f1b3d5a-9c8e-4f2d-b6a7-3e2c8d9f0e1b"
 
 channelData, _ := client.Objects.SetChannelData(ctx, "projects", "project-1", knockDiscordChannelID, knock.ObjectSetChannelDataParams{
@@ -176,7 +176,7 @@ KnockClient client = KnockOkHttpClient.builder()
     .apiKey("sk_12345")
     .build();
 
-// Find this value in your Knock dashboard under Integrations > Channels
+// Find this value in your Knock dashboard under Channels and sources
 String knockDiscordChannelId = "7f1b3d5a-9c8e-4f2d-b6a7-3e2c8d9f0e1b";
 
 ObjectSetChannelDataParams params = ObjectSetChannelDataParams.builder()
