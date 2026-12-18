@@ -1,6 +1,6 @@
 ---
 title: Ordering guides
-description: How to prioritize guides by ordering them in the Knock dashboard.
+description: How to set the order and throttle window for guides in an environment.
 tags:
   [
     "guides",
@@ -27,33 +27,33 @@ Guide ordering and throttling are essential for:
 - **Managing content sequence.** Control the sequence of educational content or feature announcements.
 - **Creating better user experiences.** Deliver content in a logical order and at a pace that makes sense for your users.
 
-You can set guide order and throttling in the dashboard, or manage them as code with the Knock CLI, which pulls and pushes them in a [groups.json file](/cli/guide/file-structure).
+You can set guide order and throttling in the dashboard, update them with the [Management API](#using-the-management-api), or manage them as code with the Knock CLI, which pulls and pushes them in a [groups.json file](/cli/guide/file-structure).
+
+<Callout
+  type="warning"
+  title="Guide order and throttle changes take effect immediately."
+  text={
+    <>
+      Guide order and throttle settings are set in each environment and aren't
+      part of Knock's <a href="/version-control/commits">version control</a>. A
+      change from the dashboard, the Management API, or the CLI applies to that
+      environment as soon as you save it, including production. It isn't
+      committed or promoted.
+    </>
+  }
+/>
 
 ## Guide ordering
 
 The default behavior of the guide provider and the `useGuide` and `useGuides` hooks is to return eligible guides in chronological order, with the oldest created guides returned before more recently created guides.
 
-You can change this behavior by manually ordering your guides in the Knock dashboard. This order overrides the default behavior and determines the order in which guides will be returned.
-
-{" "}
-
-<Callout
-  type="warning"
-  title="Note:"
-  text={
-    <>
-      Guide order is set in each environment independently and is not subject to
-      Knock's version control system. Therefore, changing the order will take
-      effect immediately upon saving it.
-    </>
-  }
-/>
+You can change this behavior by manually ordering your guides. This order overrides the default behavior and determines the order in which guides will be returned.
 
 ### Setting guide order
 
 You can set the order of a guide in the Knock dashboard:
 
-1. Navigate to the **Guides** page in your Knock dashboard sidebar.
+1. Go to <a href="https://dashboard.knock.app/~/guides" target="_blank">**Guides**</a>.
 2. Click on the "Edit order" button in the top right corner.
 3. While in "Edit order" mode, drag and drop guides to re-order them. Guides positioned higher on the page will be prioritized over guides below it.
 4. Click the "Save order" button to apply the new order.
@@ -63,7 +63,7 @@ You can set the order of a guide in the Knock dashboard:
   alt="Setting guide order in the Knock dashboard"
   width={1356}
   height={1452}
-  className="rounded-md mx-auto border border-gray-200"
+  className="mx-auto"
 />
 
 ## Guide throttling
@@ -72,20 +72,9 @@ Configure a guide throttle window to control how much time elapses between two g
 
 You can change this behavior by configuring throttle settings to delay the next guide for a set duration (e.g., "show 1 guide every X minutes/hours/days").
 
-<Callout
-  title="Note:"
-  text={
-    <>
-      As with guide ordering, throttle settings is set in each environment
-      independently and not subject to Knock's version control system. Saved
-      throttle setting changes will take effect immediately.
-    </>
-  }
-/>
-
 ### Configuring throttle settings
 
-1. Navigate to the **Guides** page in your Knock dashboard sidebar.
+1. Go to <a href="https://dashboard.knock.app/~/guides" target="_blank">**Guides**</a>.
 2. Click on the "Throttle: .." button in the top right corner to open the throttle settings modal.
 3. Set a display interval by its value and unit. Clear out the inputs to unset it.
 4. Click the "Save changes" button to apply the new throttle settings.
@@ -95,7 +84,7 @@ You can change this behavior by configuring throttle settings to delay the next 
   alt="Setting guide order in the Knock dashboard"
   width={1356}
   height={1452}
-  className="rounded-md mx-auto border border-gray-200"
+  className="mx-auto"
 />
 
 ### Opting guides out of throttling
@@ -111,5 +100,47 @@ Note that unthrottled guides still have a priority order. These guides will igno
   alt="Setting guide order in the Knock dashboard"
   width={1356}
   height={1452}
-  className="rounded-md mx-auto border border-gray-200"
+  className="mx-auto"
 />
+
+## Using the Management API
+
+You can also set guide order and throttling through the [Management API](/developer-tools/management-api). Each environment has one guide group with the key `default` that stores both settings. To view them, your [service token](/developer-tools/service-tokens#environment-access) needs permission to read guides. To change them, it needs permission to manage guides.
+
+[Get the default guide group](/mapi-reference/guide_groups/retrieve) to see the current settings. The response lists every guide in the environment that isn't archived. If your account doesn't have an [in-app guide channel](/integrations/in-app/guides) yet, there's no guide group, so this request returns a 404 and [listing guide groups](/mapi-reference/guide_groups/list) returns an empty list.
+
+| Setting             | API field          | Description                                                                                                                                      |
+| ------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Guide order         | `display_sequence` | `unthrottled` lists the guide keys above the throttle bar. `throttled` lists the ones below it. Both lists follow priority order.                |
+| Throttle window     | `display_interval` | How long to wait between guides. Set `value` to a positive integer and `unit` to `minutes`, `hours`, or `days`. Pass `null` to remove the delay. |
+| Default preview URL | `preview_url`      | The `http` or `https` URL Knock opens when a guide doesn't have its own preview URL. Pass `null` to clear the default.                           |
+
+To [update the group](/mapi-reference/guide_groups/update), send only the fields you want to change under `guide_group`. To change the throttle window without reordering guides, send `display_interval` on its own. If you've enabled [environments](/version-control/environments), pass the `branch` parameter to read or update a [branch](/version-control/branches) instead.
+
+<Callout
+  type="warning"
+  title="Updating the guide order replaces both lists."
+  text={
+    <>
+      If you send <code>display_sequence</code>, include both lists, even if one
+      is empty. Knock moves any guides you leave out to the end of{" "}
+      <code>throttled</code> in their original order.
+    </>
+  }
+/>
+
+In the example below, `changelog-card` skips throttling. When a user dismisses `card-one`, Knock waits five minutes before showing `modal-one`.
+
+```json title="Update guide order and throttling"
+{
+  "guide_group": {
+    "display_sequence": {
+      "unthrottled": ["changelog-card"],
+      "throttled": ["card-one", "modal-one"]
+    },
+    "display_interval": { "unit": "minutes", "value": 5 }
+  }
+}
+```
+
+Knock checks the whole request before saving anything. If a field is invalid, it returns a 422 that names the field, and your settings stay as they were. In `display_sequence`, each key must belong to a guide in the environment that isn't archived, and can appear only once across both lists.
