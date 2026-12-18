@@ -6,7 +6,7 @@ Documentation, tutorials, and the API reference for Knock. Built with Next.js an
 
 ### System requirements
 
-- Node.js 26.13.0
+- Node.js 26.15.1
 - Yarn 1.22.10
 
 See `.tool-versions` for the exact versions.
