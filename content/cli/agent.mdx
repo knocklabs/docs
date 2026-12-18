@@ -10,7 +10,7 @@ The `knock agent` command starts a session with the [Knock agent](/ai/agent) in 
 
 The command prints a link to the session in the dashboard and follows the run until it finishes. The session keeps what the agent learned, so a later prompt can continue in that same session.
 
-The Knock agent must be enabled for the account. Workspace admins turn it on under [**Settings** > **AI settings**](/ai/agent#configuration). When the agent is unavailable on the account, the command asks you to contact support. The agent uses the permissions of the signed-in user or [service token](/developer-tools/service-tokens).
+The Knock agent must be enabled for the account. Workspace admins turn it on under <a href="https://dashboard.knock.app/~/settings/ai" target="_blank">**Settings** > **AI & Agents**</a>. When the agent is unavailable on the account, the command asks you to contact support. The agent uses the permissions of the signed-in user or [service token](/developer-tools/service-tokens).
 
 <Callout
   type="warning"
@@ -31,25 +31,22 @@ The Knock agent must be enabled for the account. Workspace admins turn it on und
 <Section title="knock agent [prompt] [flags]" path="/agent/run">
 <ContentColumn>
 
-Pass the prompt as an argument to run it once. The command shows the agent's activity as the run happens, then lists each resource the agent changed, with the action, type, and key.
-
-Pass `-` to read the prompt from stdin. Put `--` before the prompt when the prompt itself starts with a dash. The prompt has to contain text. Passing `-` in a terminal with nothing piped in exits with an error.
-
-Run `knock agent` with no prompt in a terminal to chat. The command waits for a prompt, runs it, then waits for the next one in the same session and environment. The session starts when you send the first prompt, so leaving before that creates nothing.
+Run `knock agent` with no prompt in a terminal to chat with the Knock agent. The command waits for a prompt, runs it, then waits for the next one. The session starts when you send the first prompt.
 
 In the chat:
 
-- **Stop the current run.** Press Esc or Ctrl-C. The chat stays open. Press Ctrl-C again while the run is stopping to exit. The chat ignores other input until the run ends.
-- **Leave the chat.** Press Ctrl-D, or submit `/exit` or `/quit`. At the prompt, Ctrl-C clears the line you are typing, and quits when the line is empty. Once a session has started, the command prints how to resume it.
-- **Continue a line.** End a line with `\` to keep typing on the next line. A paste is sent as one prompt.
+- **Wait for each response.** The chat doesn't accept input while the agent is running. Send your next prompt once the run finishes.
+- **Stop the current run.** Press Esc or Ctrl-C. Press Ctrl-C again while the run is stopping to quit.
+- **Leave the chat.** Press Ctrl-D, submit `/exit`, or press Ctrl-C on an empty line. Closing your terminal also stops the agent.
+- **Write a multi-line prompt.** End a line with `\` to continue on the next line. Pasted text with line breaks is sent as a single prompt.
 
-A chat needs a terminal. `--json` and `--response-only` need a prompt as well. Without a terminal, pass the prompt as an argument or with `-`. Closing the terminal stops the agent.
+Chat mode is for running the command yourself in a terminal. From a script, CI, or another agent, pass a prompt as an argument to run it once. The command shows the agent's activity as the run happens, then lists each resource the agent changed, with the action, type, and key.
 
-To continue a session, pass `--session` with the session ID or with the session's dashboard URL. With a prompt, this runs one follow-up. With no prompt, in a terminal, this resumes the chat. The agent keeps what it knows from that session.
+Pass `-` to read a prompt from stdin. Put `--` before the prompt when the prompt itself starts with a dash. A prompt must contain text; passing `-` in a terminal with nothing piped in exits with an error.
 
-A follow-up keeps the session's environment or branch. Pass `--environment` or `--branch` on that command to move the session. You can follow up after a run finishes, including a run that failed. When a session is still running, wait for that run to finish before you send another prompt.
+To resume a session, pass `--session` with the session ID or the session's dashboard URL. With no prompt, this resumes the chat. When you provide a prompt, this runs one follow-up. A follow-up runs in the session's existing environment or branch unless you pass `--environment` or `--branch`. Sessions run one prompt at a time, so follow-ups that are sent while a run is in progress will fail. This can happen when a run takes longer than `--timeout`: the command stops waiting, but the agent keeps working in the session.
 
-Pass `--branch` to run on a [branch](/version-control/branches) in the development environment. When a `.knockbranch` file is present, a new session uses that branch. [Switching to a branch](/cli/branch/switch) writes this file. Pass `--environment` to select an environment when no branch applies. Omitting both uses the account's default environment. A branch can only be used with the development environment, so when the branch comes from `.knockbranch`, [exit the branch](/cli/branch/exit) with `knock branch exit` before you target another environment. A follow-up leaves the session where it is, including when `.knockbranch` names a branch.
+Pass `--branch` to run on a [branch](/version-control/branches) in the development environment. When a `.knockbranch` file is present, a new session uses that branch, but a follow-up ignores it. [Switching to a branch](/cli/branch/switch) writes this file. Pass `--environment` to select an environment when no branch applies. Omitting both uses the account's default environment. A branch can only be used with the development environment, so when the branch comes from `.knockbranch`, [exit the branch](/cli/branch/exit) with `knock branch exit` before you target another environment.
 
 `--response-only` waits until the run finishes, then prints the response and the list of changed resources. `--json` prints one JSON object and no activity. That object includes:
 
@@ -62,8 +59,6 @@ Pass `--branch` to run on a [branch](/version-control/branches) in the developme
 - **`modified_resources`.** Each resource the agent changed, with `type`, `key`, and `action`.
 
 A run that did not complete includes `error`. When the prompt fails before a session starts, `--json` prints an `error.message` instead of a result.
-
-The command waits 1800 seconds by default. Pass `--timeout` to wait a different number of seconds. When the wait ends first, the agent keeps running in the session. For a single prompt, the command exits 0 when the run completes, 130 when the run is interrupted, and 2 when the run fails, times out, or the command loses the connection. In a chat, a failed or interrupted run returns to the prompt.
 
 ### Flags
 
@@ -86,14 +81,18 @@ The command waits 1800 seconds by default. Pass `--timeout` to wait a different 
   <Attribute
     name="--response-only"
     type="boolean"
-    description="Print only the agent's response, once the run finishes, instead of its activity as it happens."
+    description="Print only the agent's response, once the run finishes, instead of its activity as it happens. Requires a prompt."
   />
   <Attribute
     name="--timeout"
     type="number"
-    description="Seconds to wait for the agent to finish. Defaults to 1800. The agent keeps running after the command stops waiting."
+    description="Seconds to wait for the agent to finish. Defaults to 1800 (30 minutes). The agent keeps running after the command stops waiting."
   />
-  <Attribute name="--json" type="string" description="Format output as json." />
+  <Attribute
+    name="--json"
+    type="string"
+    description="Format output as json. Requires a prompt."
+  />
 </Attributes>
 
 </ContentColumn>
