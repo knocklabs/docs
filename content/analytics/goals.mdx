@@ -1,0 +1,183 @@
+---
+title: Goals
+description: Learn how to define measurable outcomes, attach them to resources, and track completions in Knock.
+tags:
+  [
+    "goals",
+    "attribution",
+    "completions",
+    "outcomes",
+    "analytics",
+    "workflows",
+    "broadcasts",
+    "guides",
+  ]
+section: Analytics and goals
+---
+
+A goal is a reusable, [environment](/version-control/environments)-scoped outcome with special business meaning that you want to measure. For example, you might define a "Customer activated" goal that completes when a user enters a paid-customers audience, or when Knock receives an `order.completed` event from a connected integration source.
+
+Each goal has a condition that defines when the goal is met. When a recipient meets the goal condition, Knock records a [completion](#completions). When that completion can be credited to a [workflow](/workflows/overview), [broadcast](/broadcasts/overview), or [guide](/guides/overview) that has the goal attached, Knock also records an [attribution](#attribution) to that resource on the completion.
+
+Use goals to:
+
+- Track outcome-based engagement with customer messaging, beyond opens and clicks.
+- Measure how often an outcome happens and which messaging resource it should be attributed to.
+- End in-flight workflow runs when the recipient meets the goal, using [exit criteria](/workflows/exit-criteria#goal-completion).
+- Give the [Knock agent](/ai/agent) context about intent so it can propose messaging improvements against those outcomes.
+
+## Goal conditions
+
+A goal condition defines what outcome must happen for the goal to be completed. Knock evaluates goal conditions globally for a recipient when events happen in an environment, outside of a workflow or broadcast run. When a goal condition is met, Knock records a completion.
+
+Supported event types include:
+
+| Event type                | Description                                                                                                                        |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Integration source**    | An event from a connected [source](/integrations/sources/overview), such as Segment, Stripe, PostHog, or a custom source.          |
+| **Audience entry / exit** | A recipient entering or leaving a [dynamic audience](/recipients/audiences#dynamic-audiences). Static audiences are not supported. |
+
+<br />
+For an integration source condition, you can add additional match filters based on
+`event` or `recipient` properties to refine the goal's completion criteria. Goals
+with audience conditions can be refined by adding additional conditions directly
+to the dynamic audience's definition. For supported operators, see the [conditions
+docs](/workflows/conditions).
+
+## Completions
+
+Knock records a goal completion when it sees a recipient event that matches the goal's condition. The event must meet the following criteria to record a successful completion:
+
+| Event type                | Completion criteria                                                                                                                                       |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Integration source**    | The configured source ingests an event that is associated with a recipient already stored in your Knock environment, and any optional match filters pass. |
+| **Audience entry / exit** | The configured dynamic audience exists in the same environment, and the recipient entered or exited it.                                                   |
+
+## Attribution
+
+When a goal is [attached to a messaging resource](#attaching-a-goal-to-messaging) like a workflow, broadcast, or guide, Knock attributes the goal's completion to the most recent message sent to the recipient from that attached resource.
+
+If multiple resources are attached to a goal, Knock attributes a goal's completion to the resource that sent the most recent message. After an attributed completion, if a recipient meets the goal condition again before any additional messages have been sent, a new completion will be recorded without attribution. Subsequent messages from an attached resource make the next completion eligible for attribution again.
+
+### Attribution window
+
+When you connect a goal to a messaging resource, you'll configure an attribution window. The window defines the number of days after a message is sent during which a completion can be credited to the resource; completions that occur after the window has elapsed will not be attributed. The attribution window defaults to 7 days, and can be set to any value between 1 and 30 days.
+
+A goal's attribution window opens when one of its attached resources sends a message to a recipient. If the resource sends the recipient another message, a new window begins from that `sent` event. Messages sent before the goal was attached will not open a window, so the goal can't attribute completions to them.
+
+### Examples
+
+The following scenarios use a "Project created" goal, which completes when Knock receives a `project.created` event for a recipient. The goal is attached to two resources: an onboarding email workflow with a 7-day attribution window, and a "create your first project" guide with a 30-day attribution window.
+
+1. **A new message opens a new attribution window.** The onboarding workflow emailed a user 8 days ago and again yesterday. Knock recorded the guide's `sent` event for the user 6 days ago. When the user creates a project today, the first email's window has closed, but yesterday's email started a new one, so both resources are within their windows. The workflow sent the most recent message, so Knock attributes the completion to the workflow.
+
+2. **The most recent message's attribution window has expired.** The onboarding workflow emailed a user 8 days ago, and Knock recorded the guide's `sent` event for the user 10 days ago. Although the workflow sent the most recent message, its 7-day window has closed. The guide is still within its 30-day window, so Knock attributes the completion to the guide.
+
+3. **A message can only be attributed once.** The onboarding workflow emails a user, and the user then creates two projects. Knock records two completions but attributes only the first one. The user's next completion can be attributed only after the workflow sends a new message.
+
+## Creating a goal
+
+To create a goal, navigate to the <a href="https://dashboard.knock.app/~/goals" target="_blank">**Goals**</a> page in the Knock dashboard and click "Create goal." Each goal has the following properties:
+
+- **Key.** An immutable, environment-unique identifier for the goal.
+- **Name.** A human-readable name for the goal.
+- **Description.** Optional context about what the goal means for your business.
+- **Condition.** The event that must occur for Knock to record a completion. See [Goal conditions](#goal-conditions) for more information.
+
+Goals are scoped to an [environment](/version-control/environments) and cannot be created, updated, or attached to a messaging resource from a [branch](/version-control/branches). Since goals aren't promoted, you can create, edit, and clone them in any environment.
+
+When you save a goal, Knock publishes it and measurement starts immediately.
+
+### Configuring a recipient path
+
+Integration source conditions require a **recipient path** to associate a completion with a recipient. The recipient path is the path on the incoming event that contains the Knock user ID. Source events contain a `body` and `headers`, so the path usually starts with `body` — for example, `body.userId`. Legacy [Segment](/integrations/sources/legacy/segment), [RudderStack](/integrations/sources/legacy/rudderstack), and [HTTP](/integrations/sources/legacy/http) sources use the top-level `userId` instead.
+
+### Versioning
+
+Goals have a version history but do not use the full [commit-and-promote model](/version-control/commits) that other versioned resources use. Changes to a goal's title, description, or condition create a new version of the goal as soon as you save them.
+
+Resources that are attached to a goal reference it by its `key` instead of a pinned version, so new completions are always evaluated against the current published version of a goal. Completions that have already occurred will continue to be associated with a goal after it is updated.
+
+### Cloning a goal
+
+You can [clone](/version-control/environments#clone-resources-across-environments) a goal into the current environment or another environment. The cloned goal's key and title default to `{key}-copy` and `{name} (Copy)`, but you can update these values before completing the clone. Cloning copies the goal definition, but it does **not** copy which workflows, broadcasts, or guides reference the goal.
+
+Goals are not promotable between environments. To use the same goal definition elsewhere, clone it to the desired environment.
+
+### Attaching a goal to messaging
+
+To attach a goal to a messaging resource, open a workflow, broadcast, or guide in the dashboard. On the **Overview** tab, select your goal and set an attribution window. You can also attach resources from the goal's page.
+
+Goal attachments aren't versioned. An attachment goes live when you save it, without a commit. Attachments belong to an environment and aren't promoted, so attach the goal in each environment where you want to measure it.
+
+A goal can be attached to any workflow or guide that has been committed in (or promoted to) the goal's environment. A goal can be attached to a broadcast up until it's been sent.
+
+While there is no limit to the number of resources that can be attached to a single goal, each messaging resource can have at most one attached goal. Attaching a different goal replaces the one already attached. Archiving a resource also removes its goal attachment.
+
+### Archiving a goal
+
+Archiving a goal removes it from the current environment only. A goal with the same key in another environment is not affected. Knock stops calculating new completions and attributions for the archived goal, but retains its historical versions and completions. This action is permanent.
+
+You should detach a goal from every resource in the current environment before you archive it. Knock will refuse the archive while the goal remains attached to a resource.
+
+## Reporting
+
+Open a goal on the <a href="https://dashboard.knock.app/~/goals" target="_blank">**Goals**</a> page to see:
+
+- **Overview.** A time series of completions for a selected range, including how many of those completions are attributed to an attached resource, with totals and a completion rate. Knock calculates the completion rate by dividing attributed completions by the count of unique recipients in that range.
+- **Completions log.** A paginated list of individual completions for the same range as the overview. Each row includes the recipient, completion time, triggering event, and (when attributed) the winning messaging resource.
+
+## Goals and the Knock agent
+
+The [Knock agent](/ai/agent) can propose, create, update, and reuse goals when building or improving messaging. It can also attach a goal to a workflow, broadcast, or guide. The agent cannot archive or clone a goal. Goal context helps the agent reason about what your messaging is trying to accomplish so that it can help you make improvements.
+
+## Managing goals programmatically
+
+You can create, update, clone, and archive goals with the [Management API](/mapi-reference/goals) or the [Knock CLI](/cli/goal).
+
+Goal upserts publish on save. Unlike workflows and guides, the goals upsert endpoint does not accept a commit parameter, and `knock goal push` publishes the goal in the target environment.
+
+To attach and detach goals, use the Management API's goal attachment endpoints. Like the dashboard, they take effect without a commit:
+
+- `GET /v1/goals/{goal_key}/attachments` lists the resources a goal is attached to in an environment.
+- `PUT /v1/goals/{goal_key}/attachments/{resource_type}/{resource_key}` attaches the goal to a `workflow`, `guide`, or `broadcast`, or updates its attribution window.
+- `DELETE /v1/goals/{goal_key}/attachments/{resource_type}/{resource_key}` detaches a goal.
+
+## Limitations
+
+The following are not currently supported by the goals feature:
+
+- Goal conditions based on updates to recipient properties.
+- Goal conditions based on tenant properties.
+- Attaching more than one goal to a single messaging resource.
+- Promoting goals between environments (clone a goal instead).
+- Creating, editing, or attaching goals on a branch.
+
+## Frequently asked questions
+
+<AccordionGroup>
+  <Accordion
+    title="Why does my goal show completions but no attributed completions?"
+    anchorSlug="faq-completions-without-attributions"
+  >
+    Knock attributes completions only to messages sent after the goal was
+    attached to a resource. A recipient who received a message from the resource
+    before you attached the goal can still complete it, but Knock can't
+    attribute those completions to the resource until it sends them a new
+    message. To test attribution, we recommend using a recipient who hasn't
+    received a message from the resource yet.
+  </Accordion>
+  <Accordion
+    title="How do attribution windows work for guides?"
+    anchorSlug="faq-guide-attribution-window"
+  >
+    Knock records a guide's `sent` event when your application first marks the
+    guide as seen, interacted, or archived for a recipient. Each recipient gets
+    one `sent` event for that guide message, regardless of how many times it is
+    rendered for them. If a recipient's `sent` event came before you attached
+    the goal, the goal's attribution window will not be opened and their
+    completions can't be attributed to the guide. To measure a guide's impact,
+    attach the goal before the guide goes live, and test attribution with a
+    recipient who hasn't engaged with the guide yet.
+  </Accordion>
+</AccordionGroup>

@@ -1,0 +1,61 @@
+---
+title: Modals and paywalls
+description: Use modals for welcome messages, upgrade prompts, and paywalls, targeted by plan and usage data your app passes at runtime.
+tags:
+  ["use cases", "in-product", "guides", "modal", "paywall", "upgrade", "recipe"]
+section: Use cases
+---
+
+Modals interrupt, so they work best for moments that deserve full attention: a welcome message on a user's first visit, a "what's new" summary after a big release, or a paywall when a user on the free plan reaches a limit. This recipe builds an upgrade paywall that shows when a user hits a usage limit, using data your app already has.
+
+## What you'll build
+
+- A modal slot in your app, rendered with Knock's pre-built modal component.
+- A paywall guide targeted at free-plan users whose usage passes a threshold, using runtime data.
+- A goal that measures upgrades from the paywall.
+
+## Steps
+
+### 1. Add a modal slot
+
+Set up the guide provider as described in [rendering guides](/in-app-ui/guides/render-guides), then render the pre-built [modal component](/in-app-ui/react/modal) in your main layout. For full control, build your own with the `useGuide` hook; the modal docs include an example.
+
+### 2. Pass runtime data for targeting
+
+Guides can target on data your app passes at runtime, not only on what's stored in Knock. Pass the values the paywall depends on, such as the current plan and usage, to the guide provider's `targetParams`, and set `readyToTarget` once they're loaded:
+
+```jsx title="Pass usage data to guides for targeting"
+<KnockGuideProvider
+  channelId={process.env.KNOCK_GUIDE_CHANNEL_ID}
+  readyToTarget={Boolean(workspace)}
+  targetParams={{
+    data: { plan: workspace?.plan, project_count: workspace?.projectCount },
+    tenant: workspace?.id,
+  }}
+>
+  {children}
+</KnockGuideProvider>
+```
+
+### 3. Create the paywall guide
+
+[Create a guide](/guides/creating-guides) with the modal [message type](/guides/message-types/overview). Write a title that names the limit, a body with what the paid plan unlocks, and a primary button that links to your billing page. You can use the runtime data in the content, such as `You've created {{ data.project_count }} projects`.
+
+### 4. Target the right users
+
+Add [targeting conditions](/guides/creating-guides#targeting) on the runtime data, such as `data.plan` equals `free` and `data.project_count` is greater than or equal to 3. Add an [activation rule](/guides/creating-guides#activation) for the pages where the limit applies.
+
+### 5. Measure upgrades
+
+Attach a [goal](/analytics/goals) for upgrades, such as a `subscription_created` event from your [Stripe source](/integrations/sources/stripe). Clicks on the button are recorded as interactions in [guide analytics](/guides/analytics).
+
+## Variations
+
+- **Welcome modal.** Target users with no projects yet and show the modal on the dashboard home. Make it part of a journey with the [in-app guide step](/guides/in-app-guide-step), as in [onboarding journeys](/use-cases/lifecycle/onboarding-journeys).
+- **Release notes.** Target all users after a major release, and archive the step when they close it so it doesn't return.
+- **Avoid stacking.** If several modals could apply at once, use [ordering and throttling](/guides/ordering-guides) to show one at a time.
+
+## Related
+
+- [Banners and announcements](/use-cases/in-product/banners-and-announcements)
+- [Trial ending and conversion](/use-cases/lifecycle/trial-ending-and-conversion)

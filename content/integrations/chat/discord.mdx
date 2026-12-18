@@ -19,7 +19,7 @@ Incoming webhooks are simpler to configure and are a good fit for most use cases
 
 The main difference is that you create one incoming webhook per Discord channel. If you only plan to notify a few Discord channels, webhooks are the quickest way to get started. If you need to notify many Discord channels, a single bot is easier to manage. Incoming webhooks also can't send interactive <a href="https://docs.discord.com/developers/components/reference" target="_blank" rel="noopener">message components</a>, such as buttons and select menus, so you'll want a bot if you plan to use those. Only bots can [reply to earlier messages](/integrations/chat/replying-to-chat-messages), too.
 
-Whichever method you choose, the setup ends the same way. You store the Discord connection as [channel data](/managing-recipients/setting-channel-data) on a Knock [object](/concepts/objects), then trigger a workflow with that object as a recipient.
+Whichever method you choose, the setup ends the same way. You store the Discord connection as [channel data](/recipients/setting-channel-data) on a Knock [object](/recipients/objects), then trigger a workflow with that object as a recipient.
 
 ## Incoming webhooks
 
@@ -49,7 +49,7 @@ Complete the following steps to send notifications to Discord with an incoming w
 
   </Step>
   <Step title="Store the webhook URL on an object">
-    Now you'll create an object in Knock to hold the Discord connection. An [object](/concepts/objects) represents a non-user resource in your product, such as a project, so it's a natural home for a connection to a shared Discord channel.
+    Now you'll create an object in Knock to hold the Discord connection. An [object](/recipients/objects) represents a non-user resource in your product, such as a project, so it's a natural home for a connection to a shared Discord channel.
 
     For this example, we'll create a project called "My project" with an ID of `project-1` in the `projects` collection. See the [objects API reference](/api-reference/objects/set) for the full request.
 
@@ -203,9 +203,9 @@ You've finished configuring Discord and Knock, and you're ready to trigger a wor
 
 ## Triggering the workflow
 
-With either method set up, add a chat [channel step](/designing-workflows/channel-step) to the workflow you want to notify Discord, select your Discord channel, and write your message template. Publish the workflow so your changes take effect. If you've enabled [environments](/version-control/environments), you'll see **Commit** instead of **Publish** outside production.
+With either method set up, add a chat [channel step](/workflows/channel-step) to the workflow you want to notify Discord, select your Discord channel, and write your message template. Publish the workflow so your changes take effect. If you've enabled [environments](/version-control/environments), you'll see **Commit** instead of **Publish** outside production.
 
-Then [trigger the workflow](/send-notifications/triggering-workflows), making sure to include your project as one of the recipients by passing its `id` and `collection`, like in the example below:
+Then [trigger the workflow](/workflows/triggering/overview), making sure to include your project as one of the recipients by passing its `id` and `collection`, like in the example below:
 
 <MultiLangCodeBlock
   snippet="workflows.trigger-with-object-as-recipient"
@@ -216,7 +216,7 @@ Depending on which method you set up, you should see either your bot or your inc
 
 ## Channel data requirements
 
-To send a message to a recipient, you'll need to [set channel data](/managing-recipients/setting-channel-data) for Discord on that recipient. You can store it on a user or an object, and the connections live under the `connections` key.
+To send a message to a recipient, you'll need to [set channel data](/recipients/setting-channel-data) for Discord on that recipient. You can store it on a user or an object, and the connections live under the `connections` key.
 
 | Property    | Type                  | Description                         |
 | ----------- | --------------------- | ----------------------------------- |
@@ -273,7 +273,7 @@ A `DiscordConnection` can have one of two schemas, depending on whether you're u
 
 In a multi-tenant application, the same user or object might need to post to a different Discord channel for each of your customers. For example, a project could post to one Discord channel for Acme and another for Globex.
 
-To set this up, add a `knock_tenant_id` to each connection. Set it to the ID of the [Knock tenant](/multi-tenancy/overview) that should use the connection. This is your Knock tenant ID, not a Discord server ID. Then include that tenant when you trigger the workflow.
+To set this up, add a `knock_tenant_id` to each connection. Set it to the ID of the [Knock tenant](/recipients/tenants/overview) that should use the connection. This is your Knock tenant ID, not a Discord server ID. Then include that tenant when you trigger the workflow.
 
 ```json title="Tenant-scoped Discord connections on an object"
 {
@@ -293,7 +293,7 @@ To set this up, add a `knock_tenant_id` to each connection. Set it to the ID of 
 }
 ```
 
-When a trigger includes a tenant, Knock sends to the connections tagged with that tenant. If none match, Knock falls back to the untagged connections. A trigger without a tenant sends to every connection, tagged or not. You can scope bot connections and incoming webhooks the same way. See [tenant-scoped chat connections](/managing-recipients/setting-channel-data#scope-chat-connections-by-tenant) for the full selection rules.
+When a trigger includes a tenant, Knock sends to the connections tagged with that tenant. If none match, Knock falls back to the untagged connections. A trigger without a tenant sends to every connection, tagged or not. You can scope bot connections and incoming webhooks the same way. See [tenant-scoped chat connections](/recipients/setting-channel-data#scope-chat-connections-by-tenant) for the full selection rules.
 
 <Callout
   type="warning"

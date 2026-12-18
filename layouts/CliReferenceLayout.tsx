@@ -5,6 +5,7 @@ import Meta from "../components/Meta";
 import { useRouter } from "next/router";
 import { useInitialScrollState } from "../components/ui/Page/helpers";
 import { CLI_SIDEBAR } from "../data/sidebars/cliSidebar";
+import { ReferenceSwitcher } from "../components/ui/Page/ReferenceSwitcher";
 import { ContentActions } from "../components/ui/ContentActions";
 import { useScrollToTop } from "../hooks/useScrollToTop";
 
@@ -50,7 +51,11 @@ export const CliReferenceLayout = ({
         }
       />
       <Page.Wrapper>
-        <Page.FullSidebar content={CLI_SIDEBAR} samePageRouting />
+        <Page.FullSidebar
+          content={CLI_SIDEBAR}
+          samePageRouting
+          header={<ReferenceSwitcher />}
+        />
         <Page.Content fullWidth>
           <Page.ContentHeader
             title={frontMatter.title}

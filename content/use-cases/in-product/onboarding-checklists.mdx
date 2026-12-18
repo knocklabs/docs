@@ -1,0 +1,92 @@
+---
+title: Onboarding checklists
+description: Build a setup checklist with a custom message type, check off items from your app's data, and let your team edit the steps in the dashboard.
+tags: ["use cases", "in-product", "guides", "onboarding", "checklist", "recipe"]
+section: Use cases
+---
+
+A setup checklist shows new users what to do next and how far they've come. Your app knows which steps each user has finished. Guides let your product team own the list itself, including the wording, the order, and who sees it, without a deploy.
+
+## What you'll build
+
+- A custom message type for a checklist, with a field for each item.
+- A checklist component in your app that marks items done from your own data.
+- A guide targeted at new users that disappears once setup is complete.
+
+## Steps
+
+### 1. Create a checklist message type
+
+Create a [message type](/guides/message-types/creating-message-types) with the key `setup-checklist`. Add fields for a title and for each item, such as a text field for the label and a [button field](/guides/message-types/schema-reference#button) for the action. If you want the number of items to vary, use a [JSON field](/guides/message-types/schema-reference#json) that holds a list of items, each with an ID, a label, and a URL.
+
+### 2. Render the checklist
+
+Build a component that reads the guide with `useGuide` and compares each item's ID with the progress your app already tracks:
+
+```tsx title="Render a setup checklist from a guide"
+import { useEffect } from "react";
+import { useGuide } from "@knocklabs/react";
+
+export const SetupChecklist = ({ completedSteps }) => {
+  const { step } = useGuide({ type: "setup-checklist" });
+
+  useEffect(() => {
+    if (step) step.markAsSeen();
+  }, [step]);
+
+  if (!step) return null;
+
+  const items = step.content.items ?? [];
+  const allDone = items.every((item) => completedSteps.includes(item.id));
+
+  return (
+    <aside>
+      <h3>{step.content.title}</h3>
+      <ul>
+        {items.map((item) => (
+          <li key={item.id}>
+            <input
+              type="checkbox"
+              readOnly
+              checked={completedSteps.includes(item.id)}
+            />
+            <a
+              href={item.url}
+              onClick={() =>
+                step.markAsInteracted({ metadata: { item: item.id } })
+              }
+            >
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+      {allDone && <button onClick={() => step.markAsArchived()}>Done</button>}
+    </aside>
+  );
+};
+```
+
+Passing the item ID to `markAsInteracted` records which steps users click. See [engagement tracking](/in-app-ui/guides/handling-engagement).
+
+### 3. Create and target the guide
+
+[Create a guide](/guides/creating-guides) with the `setup-checklist` message type and write the items. Target it at new users, for example with a [dynamic audience](/recipients/audiences#dynamic-audiences) of users who signed up in the last 14 days, and activate it on your dashboard pages.
+
+### 4. Hide it when setup is done
+
+Pass a value such as `setup_complete` to the guide provider's `targetParams`, and add a [targeting condition](/guides/creating-guides#targeting) so the guide only shows while it's false. Users who finish setup stop seeing the checklist, even if they never dismissed it.
+
+### 5. Measure completion
+
+Attach a [goal](/analytics/goals) for the last step, such as inviting a teammate, and watch interactions per item in [guide analytics](/guides/analytics).
+
+## Variations
+
+- **Pair with email.** Send reminders for unfinished steps from an [onboarding journey](/use-cases/lifecycle/onboarding-journeys).
+- **Role-based checklists.** Create one guide per role and target each with a condition on the user's role.
+
+## Related
+
+- [Contextual tips](/use-cases/in-product/contextual-tips)
+- [Message types](/guides/message-types/overview)

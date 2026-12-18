@@ -10,9 +10,12 @@ type BreadcrumbsProps = {
 };
 
 const Breadcrumbs = ({ pages }: BreadcrumbsProps) => {
-  if (!pages) return null;
+  // A single crumb only repeats the page's own title, so skip it.
+  if (!pages || pages.length < 2) return null;
   return (
     <Stack
+      as="nav"
+      aria-label="Breadcrumb"
       direction="row"
       alignItems="center"
       gap="1"

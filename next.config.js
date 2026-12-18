@@ -128,6 +128,592 @@ const nextConfig = {
 
   async redirects() {
     return [
+      // Docs reorganization (December 2026): pages moved into product pillars and use cases
+      {
+        source: "/developer-tools/agent-toolkit/human-in-the-loop-flows",
+        destination: "/use-cases/agentic/human-in-the-loop",
+        permanent: true,
+      },
+      {
+        source: "/use-cases/transactional/customer-webhooks",
+        destination: "/use-cases/product-notifications/customer-webhooks",
+        permanent: true,
+      },
+      {
+        source: "/guides",
+        destination: "/guides/overview",
+        permanent: true,
+      },
+      {
+        source: "/workflows",
+        destination: "/workflows/overview",
+        permanent: true,
+      },
+      {
+        source: "/workflows/triggering",
+        destination: "/workflows/triggering/overview",
+        permanent: true,
+      },
+      {
+        source: "/broadcasts",
+        destination: "/broadcasts/overview",
+        permanent: true,
+      },
+      {
+        source: "/guides/message-types",
+        destination: "/guides/message-types/overview",
+        permanent: true,
+      },
+      {
+        source: "/recipients",
+        destination: "/recipients/overview",
+        permanent: true,
+      },
+      {
+        source: "/recipients/tenants",
+        destination: "/recipients/tenants/overview",
+        permanent: true,
+      },
+      {
+        source: "/messages",
+        destination: "/messages/overview",
+        permanent: true,
+      },
+      {
+        source: "/analytics",
+        destination: "/analytics/overview",
+        permanent: true,
+      },
+      {
+        source: "/use-cases/migrations",
+        destination: "/use-cases/overview#moving-to-knock",
+        permanent: true,
+      },
+      {
+        source: "/concepts/overview",
+        destination: "/getting-started/key-concepts",
+        permanent: true,
+      },
+      {
+        source: "/concepts/channels",
+        destination: "/getting-started/channels",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/implementation-guide",
+        destination: "/getting-started/implementation-guide",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/modeling-users-objects-and-tenants",
+        destination: "/getting-started/modeling-users-objects-and-tenants",
+        permanent: true,
+      },
+      {
+        source: "/concepts/workflows",
+        destination: "/workflows/overview",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/overview",
+        destination: "/workflows/designing-workflows",
+        permanent: true,
+      },
+      {
+        source: "/send-notifications/triggering-workflows/overview",
+        destination: "/workflows/triggering/overview",
+        permanent: true,
+      },
+      {
+        source: "/send-notifications/triggering-workflows/api",
+        destination: "/workflows/triggering/api",
+        permanent: true,
+      },
+      {
+        source: "/send-notifications/triggering-workflows/events",
+        destination: "/workflows/triggering/events",
+        permanent: true,
+      },
+      {
+        source: "/send-notifications/triggering-workflows/audiences",
+        destination: "/workflows/triggering/audiences",
+        permanent: true,
+      },
+      {
+        source: "/send-notifications/triggering-workflows/schedules",
+        destination: "/workflows/triggering/schedules",
+        permanent: true,
+      },
+      {
+        source: "/concepts/schedules",
+        destination: "/workflows/schedules",
+        permanent: true,
+      },
+      {
+        source: "/concepts/conditions",
+        destination: "/workflows/conditions",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/exit-criteria",
+        destination: "/workflows/exit-criteria",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/step-conditions",
+        destination: "/workflows/step-conditions",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/channel-step",
+        destination: "/workflows/channel-step",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/send-windows",
+        destination: "/workflows/send-windows",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/validating-trigger-data",
+        destination: "/workflows/validating-trigger-data",
+        permanent: true,
+      },
+      {
+        source: "/send-notifications/canceling-workflows",
+        destination: "/workflows/canceling-workflows",
+        permanent: true,
+      },
+      {
+        source: "/send-notifications/testing-workflows",
+        destination: "/workflows/testing-workflows",
+        permanent: true,
+      },
+      {
+        source: "/send-notifications/debugging-workflows",
+        destination: "/workflows/debugging-workflows",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/delay-function",
+        destination: "/workflows/functions/delay",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/wait-for-event-function",
+        destination: "/workflows/functions/wait-for-event",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/batch-function",
+        destination: "/workflows/functions/batch",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/branch-function",
+        destination: "/workflows/functions/branch",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/experiment-function",
+        destination: "/workflows/functions/experiment",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/fetch-function",
+        destination: "/workflows/functions/fetch",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/ai-agent-function",
+        destination: "/workflows/functions/agent",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/throttle-function",
+        destination: "/workflows/functions/throttle",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/trigger-workflow-function",
+        destination: "/workflows/functions/trigger-workflow",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/update-user-function",
+        destination: "/workflows/data-steps/update-user",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/update-tenant-function",
+        destination: "/workflows/data-steps/update-tenant",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/update-object-function",
+        destination: "/workflows/data-steps/update-object",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/update-data-function",
+        destination: "/workflows/data-steps/update-data",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/update-audience-function",
+        destination: "/workflows/data-steps/update-audience",
+        permanent: true,
+      },
+      {
+        source: "/concepts/broadcasts",
+        destination: "/broadcasts/overview",
+        permanent: true,
+      },
+      {
+        source: "/in-app-ui/guides/overview",
+        destination: "/guides/overview",
+        permanent: true,
+      },
+      {
+        source: "/in-app-ui/guides/create-guides",
+        destination: "/guides/creating-guides",
+        permanent: true,
+      },
+      {
+        source: "/in-app-ui/guides/order-guides",
+        destination: "/guides/ordering-guides",
+        permanent: true,
+      },
+      {
+        source: "/in-app-ui/guides/debugging-guides",
+        destination: "/guides/debugging-guides",
+        permanent: true,
+      },
+      {
+        source: "/in-app-ui/guides/analytics-and-observability",
+        destination: "/guides/analytics",
+        permanent: true,
+      },
+      {
+        source: "/in-app-ui/message-types/overview",
+        destination: "/guides/message-types/overview",
+        permanent: true,
+      },
+      {
+        source: "/in-app-ui/message-types/create-message-types",
+        destination: "/guides/message-types/creating-message-types",
+        permanent: true,
+      },
+      {
+        source: "/in-app-ui/message-types/schema-reference",
+        destination: "/guides/message-types/schema-reference",
+        permanent: true,
+      },
+      {
+        source: "/designing-workflows/in-app-guide-step",
+        destination: "/guides/in-app-guide-step",
+        permanent: true,
+      },
+      {
+        source: "/concepts/recipients",
+        destination: "/recipients/overview",
+        permanent: true,
+      },
+      {
+        source: "/managing-recipients/overview",
+        destination: "/recipients/managing-recipients",
+        permanent: true,
+      },
+      {
+        source: "/managing-recipients/identifying-recipients",
+        destination: "/recipients/identifying-recipients",
+        permanent: true,
+      },
+      {
+        source: "/managing-recipients/setting-channel-data",
+        destination: "/recipients/setting-channel-data",
+        permanent: true,
+      },
+      {
+        source: "/managing-recipients/schemas",
+        destination: "/recipients/schemas",
+        permanent: true,
+      },
+      {
+        source: "/managing-recipients/merging-users",
+        destination: "/recipients/merging-users",
+        permanent: true,
+      },
+      {
+        source: "/managing-recipients/deleting-users",
+        destination: "/recipients/deleting-users",
+        permanent: true,
+      },
+      {
+        source: "/concepts/users",
+        destination: "/recipients/users",
+        permanent: true,
+      },
+      {
+        source: "/concepts/objects",
+        destination: "/recipients/objects",
+        permanent: true,
+      },
+      {
+        source: "/concepts/subscriptions",
+        destination: "/recipients/subscriptions",
+        permanent: true,
+      },
+      {
+        source: "/concepts/audiences",
+        destination: "/recipients/audiences",
+        permanent: true,
+      },
+      {
+        source: "/multi-tenancy/overview",
+        destination: "/recipients/tenants/overview",
+        permanent: true,
+      },
+      {
+        source: "/multi-tenancy/tenant-scoping",
+        destination: "/recipients/tenants/tenant-scoping",
+        permanent: true,
+      },
+      {
+        source: "/multi-tenancy/per-tenant-branding",
+        destination: "/recipients/tenants/per-tenant-branding",
+        permanent: true,
+      },
+      {
+        source: "/multi-tenancy/per-tenant-translations",
+        destination: "/recipients/tenants/per-tenant-translations",
+        permanent: true,
+      },
+      {
+        source: "/multi-tenancy/per-tenant-preferences",
+        destination: "/recipients/tenants/per-tenant-preferences",
+        permanent: true,
+      },
+      {
+        source: "/concepts/variables",
+        destination: "/template-editor/shared-variables",
+        permanent: true,
+      },
+      {
+        source: "/concepts/messages",
+        destination: "/messages/overview",
+        permanent: true,
+      },
+      {
+        source: "/send-notifications/delivering-notifications",
+        destination: "/messages/delivery",
+        permanent: true,
+      },
+      {
+        source: "/send-notifications/message-statuses",
+        destination: "/messages/statuses",
+        permanent: true,
+      },
+      {
+        source: "/send-notifications/tracking",
+        destination: "/messages/tracking",
+        permanent: true,
+      },
+      {
+        source: "/send-notifications/analytics",
+        destination: "/analytics/overview",
+        permanent: true,
+      },
+      {
+        source: "/concepts/goals",
+        destination: "/analytics/goals",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/multiple-regions/:path*",
+        destination: "/version-control/multiple-regions/:path*",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/integrating-into-cicd",
+        destination: "/version-control/integrating-into-cicd",
+        permanent: true,
+      },
+      {
+        source: "/use-cases/transactional",
+        destination: "/use-cases/transactional/overview",
+        permanent: true,
+      },
+      {
+        source: "/use-cases/product-notifications",
+        destination: "/use-cases/product-notifications/overview",
+        permanent: true,
+      },
+      {
+        source: "/use-cases/lifecycle",
+        destination: "/use-cases/lifecycle/overview",
+        permanent: true,
+      },
+      {
+        source: "/use-cases/promotional",
+        destination: "/use-cases/promotional/overview",
+        permanent: true,
+      },
+      {
+        source: "/use-cases/in-product",
+        destination: "/use-cases/in-product/overview",
+        permanent: true,
+      },
+      {
+        source: "/use-cases/agentic",
+        destination: "/use-cases/agentic/overview",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/archiving-message-content",
+        destination: "/use-cases/transactional/archiving-message-content",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/customer-webhooks",
+        destination: "/use-cases/product-notifications/customer-webhooks",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/sending-whatsapp-messages-via-twilio",
+        destination: "/use-cases/transactional/whatsapp-via-twilio",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/alerting",
+        destination: "/use-cases/product-notifications/alerting",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/building-recurring-digests",
+        destination: "/use-cases/product-notifications/recurring-digests",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/sending-web-push-notifications-with-fcm",
+        destination: "/use-cases/product-notifications/web-push-with-fcm",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/launchdarkly-knock",
+        destination: "/use-cases/lifecycle/ab-testing-with-launchdarkly",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/guides-in-vue",
+        destination: "/use-cases/in-product/guides-in-vue",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/migrate-from-braze",
+        destination: "/use-cases/migrations/migrate-from-braze",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/migrate-from-courier",
+        destination: "/use-cases/migrations/migrate-from-courier",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/migrate-email-with-ai-agent",
+        destination: "/use-cases/migrations/email-templates-with-ai",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/sender-domain-migration",
+        destination: "/use-cases/migrations/sender-domain",
+        permanent: true,
+      },
+      {
+        source: "/concepts/preferences",
+        destination: "/preferences/overview",
+        permanent: true,
+      },
+      {
+        source: "/concepts/guides",
+        destination: "/guides/overview",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/overview",
+        destination: "/use-cases/overview",
+        permanent: true,
+      },
+      {
+        source: "/guides/implementation-guide",
+        destination: "/getting-started/implementation-guide",
+        permanent: true,
+      },
+      {
+        source: "/guides/modeling-users-objects-and-tenants",
+        destination: "/getting-started/modeling-users-objects-and-tenants",
+        permanent: true,
+      },
+      {
+        source: "/guides/integrating-into-cicd",
+        destination: "/version-control/integrating-into-cicd",
+        permanent: true,
+      },
+      {
+        source: "/guides/customer-webhooks",
+        destination: "/use-cases/product-notifications/customer-webhooks",
+        permanent: true,
+      },
+      {
+        source: "/guides/sending-whatsapp-messages-via-twilio",
+        destination: "/use-cases/transactional/whatsapp-via-twilio",
+        permanent: true,
+      },
+      {
+        source: "/guides/alerting",
+        destination: "/use-cases/product-notifications/alerting",
+        permanent: true,
+      },
+      {
+        source: "/guides/building-recurring-digests",
+        destination: "/use-cases/product-notifications/recurring-digests",
+        permanent: true,
+      },
+      {
+        source: "/guides/sending-web-push-notifications-with-fcm",
+        destination: "/use-cases/product-notifications/web-push-with-fcm",
+        permanent: true,
+      },
+      {
+        source: "/guides/launchdarkly-knock",
+        destination: "/use-cases/lifecycle/ab-testing-with-launchdarkly",
+        permanent: true,
+      },
+      {
+        source: "/guides/guides-in-vue",
+        destination: "/use-cases/in-product/guides-in-vue",
+        permanent: true,
+      },
+      {
+        source: "/guides/migrate-from-braze",
+        destination: "/use-cases/migrations/migrate-from-braze",
+        permanent: true,
+      },
+      {
+        source: "/guides/migrate-from-courier",
+        destination: "/use-cases/migrations/migrate-from-courier",
+        permanent: true,
+      },
+      {
+        source: "/guides/migrate-email-with-ai-agent",
+        destination: "/use-cases/migrations/email-templates-with-ai",
+        permanent: true,
+      },
+      {
+        source: "/guides/sender-domain-migration",
+        destination: "/use-cases/migrations/sender-domain",
+        permanent: true,
+      },
       // RFC 9727: docs is a discovery host; canonical API catalog lives on knock.app.
       // Permanent redirect (308) keeps a single source of truth for the catalog.
       {
@@ -142,7 +728,7 @@ const nextConfig = {
       },
       {
         source: "/designing-workflows/trigger-guide-step",
-        destination: "/designing-workflows/in-app-guide-step",
+        destination: "/guides/in-app-guide-step",
         permanent: true,
       },
       {
@@ -152,7 +738,7 @@ const nextConfig = {
       },
       {
         source: "/developer-tools/integrating-into-cicd",
-        destination: "/tutorials/integrating-into-cicd",
+        destination: "/version-control/integrating-into-cicd",
         permanent: true,
       },
       {
@@ -162,7 +748,7 @@ const nextConfig = {
       },
       {
         source: "/tutorials/migrate-email-with-mcp-server",
-        destination: "/tutorials/migrate-email-with-ai-agent",
+        destination: "/use-cases/migrations/email-templates-with-ai",
         permanent: true,
       },
       {
@@ -298,17 +884,17 @@ const nextConfig = {
       },
       {
         source: "/concepts/tenants",
-        destination: "/multi-tenancy/overview",
+        destination: "/recipients/tenants/overview",
         permanent: true,
       },
       {
         source: "/preferences/tenant-preferences",
-        destination: "/multi-tenancy/per-tenant-preferences",
+        destination: "/recipients/tenants/per-tenant-preferences",
         permanent: true,
       },
       {
         source: "/send-notifications/workflow-functions",
-        destination: "/designing-workflows/overview",
+        destination: "/workflows/designing-workflows",
         permanent: true,
       },
       {
@@ -449,7 +1035,7 @@ const nextConfig = {
       },
       {
         source: "/send-and-manage-data/concepts",
-        destination: "/concepts/overview",
+        destination: "/getting-started/key-concepts",
         permanent: true,
       },
       {
@@ -469,12 +1055,12 @@ const nextConfig = {
       },
       {
         source: "/send-notifications/setting-channel-data",
-        destination: "/managing-recipients/setting-channel-data",
+        destination: "/recipients/setting-channel-data",
         permanent: true,
       },
       {
         source: "/designing-workflows",
-        destination: "/designing-workflows/overview",
+        destination: "/workflows/designing-workflows",
         permanent: true,
       },
       {
@@ -510,7 +1096,8 @@ const nextConfig = {
       },
       {
         source: "/getting-started/going-to-production",
-        destination: "/tutorials/implementation-guide#going-to-production",
+        destination:
+          "/getting-started/implementation-guide#going-to-production",
         permanent: true,
       },
       {
@@ -535,7 +1122,7 @@ const nextConfig = {
       },
       {
         source: "/concepts",
-        destination: "/concepts/overview",
+        destination: "/getting-started/key-concepts",
         permanent: true,
       },
       {
@@ -555,7 +1142,8 @@ const nextConfig = {
       },
       {
         source: "/guides/going-to-production",
-        destination: "/tutorials/implementation-guide#going-to-production",
+        destination:
+          "/getting-started/implementation-guide#going-to-production",
         permanent: true,
       },
       //SlackKit redirects
@@ -624,7 +1212,7 @@ const nextConfig = {
       },
       {
         source: "/send-notifications/triggering-workflows",
-        destination: "/send-notifications/triggering-workflows/overview",
+        destination: "/workflows/triggering/overview",
         permanent: true,
       },
       {
@@ -639,22 +1227,17 @@ const nextConfig = {
       },
       {
         source: "/tutorials",
-        destination: "/tutorials/overview",
+        destination: "/use-cases/overview",
+        permanent: true,
+      },
+      {
+        source: "/use-cases",
+        destination: "/use-cases/overview",
         permanent: true,
       },
       {
         source: "/in-app-ui",
         destination: "/in-app-ui/overview",
-        permanent: true,
-      },
-      {
-        source: "/guides",
-        destination: "/tutorials/overview",
-        permanent: true,
-      },
-      {
-        source: "/guides/:guide",
-        destination: "/tutorials/:guide",
         permanent: true,
       },
       {
@@ -699,7 +1282,7 @@ const nextConfig = {
       },
       {
         source: "/developer-tools/validating-trigger-data",
-        destination: "/designing-workflows/validating-trigger-data",
+        destination: "/workflows/validating-trigger-data",
         permanent: true,
       },
       {
@@ -734,17 +1317,17 @@ const nextConfig = {
       },
       {
         source: "/http-fetch-function",
-        destination: "/designing-workflows/fetch-function",
+        destination: "/workflows/functions/fetch",
         permanent: true,
       },
       {
         source: "/in-app-ui/message-types",
-        destination: "/in-app-ui/message-types/overview",
+        destination: "/guides/message-types/overview",
         permanent: true,
       },
       {
         source: "/in-app-ui/guides/message-types",
-        destination: "/in-app-ui/message-types/overview",
+        destination: "/guides/message-types/overview",
         permanent: true,
       },
       // {

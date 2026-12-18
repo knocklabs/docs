@@ -110,7 +110,7 @@ async function main() {
     "https://docs.knock.app/api/md/does-not-exist",
   );
   const html = proxy(
-    new NextRequest("https://docs.knock.app/concepts/workflows", {
+    new NextRequest("https://docs.knock.app/workflows/overview", {
       headers: { accept: "text/markdown;q=0, text/html" },
     }),
   );
