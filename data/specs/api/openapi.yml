@@ -6876,6 +6876,7 @@ components:
       description: A request to set preferences for a set of users in bulk.
       example:
         preferences:
+          __persistence_strategy__: merge
           categories:
             marketing: false
             transactional:
@@ -6920,8 +6921,9 @@ components:
       x-struct: Elixir.SwitchboardWeb.V1.Specs.BulkSetUserPreferencesRequest
       x-validate: null
     BulkPreferenceSetRequest:
-      description: A preference set to apply in a bulk operation. Always replaces existing preferences for the specified set.
+      description: A preference set to apply in a bulk operation. Replaces the specified set by default. Set `__persistence_strategy__` to `merge` to preserve unspecified preferences.
       example:
+        __persistence_strategy__: merge
         categories:
           marketing: false
           transactional:
@@ -6943,6 +6945,14 @@ components:
             channel_types:
               email: false
       properties:
+        __persistence_strategy__:
+          description: Controls how the preference set is persisted. 'replace' will completely replace the preference set, 'merge' will merge with existing preferences.
+          enum:
+            - merge
+            - replace
+          type: string
+          x-struct: null
+          x-validate: null
         categories:
           anyOf:
             - additionalProperties:
@@ -19103,7 +19113,7 @@ paths:
   /v1/users/bulk/preferences:
     post:
       callbacks: {}
-      description: Bulk sets the preferences for up to 1,000 users at a time. The preference set `:id` can be either `default` or a `tenant.id`. Learn more about [per-tenant preferences](/preferences/tenant-preferences). Note that this is a destructive operation and will replace any existing users' preferences with the preferences sent.
+      description: Bulk sets the preferences for up to 1,000 users at a time. The preference set `:id` can be either `default` or a `tenant.id`. Learn more about [per-tenant preferences](/preferences/tenant-preferences). By default, this replaces each user's specified preference set. Set `__persistence_strategy__` to `merge` inside `preferences` to update only the supplied preferences.
       operationId: bulkSetUserPreferences
       parameters: []
       requestBody:
@@ -19111,6 +19121,7 @@ paths:
           application/json:
             example:
               preferences:
+                __persistence_strategy__: merge
                 categories:
                   marketing: false
                   transactional:
@@ -19160,6 +19171,7 @@ paths:
 
           const bulkOperation = await client.users.bulk.setPreferences({
             preferences: {
+              __persistence_strategy__: 'merge',
               categories: {
                 marketing: false,
                 transactional: { channel_types: { email: false } },
@@ -19194,6 +19206,7 @@ paths:
           )
           bulk_operation = client.users.bulk.set_preferences(
               preferences={
+                  "_persistence_strategy": "merge",
                   "categories": {
                       "marketing": False,
                       "transactional": {
@@ -19246,6 +19259,7 @@ paths:
           	)
           	bulkOperation, err := client.Users.Bulk.SetPreferences(context.TODO(), knock.UserBulkSetPreferencesParams{
           		Preferences: knock.F(knock.UserBulkSetPreferencesParamsPreferences{
+          			PersistenceStrategy: knock.F(knock.UserBulkSetPreferencesParamsPreferencesPersistenceStrategyMerge),
           			Categories: knock.F(map[string]knock.UserBulkSetPreferencesParamsPreferencesCategoriesUnion{
           				"marketing": shared.UnionBool(false),
           				"transactional": knock.UserBulkSetPreferencesParamsPreferencesCategoriesPreferenceSetWorkflowCategorySettingObject{
