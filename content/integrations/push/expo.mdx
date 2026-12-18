@@ -131,18 +131,12 @@ Overrides are merged into the notification payload sent to Expo. See the <a href
 
 ### Accessing custom data client-side with `expo-notifications`
 
-When using the `expo-notifications` SDK, the device's platform determines where custom payload data lands in the notification object. Your Knock payload overrides should account for both iOS and Android to ensure that the data is accessible under the same `notification.request.content.data` key on both platforms.
+When using the `expo-notifications` SDK, custom data under the `data` key of the request Knock sends to Expo is available at `notification.request.content.data` on both iOS and Android. That key already holds the [data Knock passes to Expo](#data-passed-to-expo), and an override can add properties to it.
 
-- **iOS (APNs):** Nest custom data under the `body` key. The `expo-notifications` SDK maps `request.trigger.payload.body` properties to `request.content.data` in <a href="https://docs.expo.dev/push-notifications/receiving-notifications/#ios-notification-object-example-from-addnotificationreceivedlistener" target="_blank" rel="noopener">the notification object</a> received by the Expo iOS event listeners.
-- **Android (FCM):** Nest custom data under the `data` key. Note that FCM <a href="https://firebase.google.com/docs/reference/fcm/rest/v1/projects.messages" target="_blank" rel="noopener">requires</a> `data` to be a flat dictionary with string values.
-
-You can include both keys in the same override; each platform will use its own key and ignore the other.
+On iOS, Expo delivers `data` in the APNs payload's `body` key, so it also appears under `request.trigger.payload.body` in <a href="https://docs.expo.dev/push-notifications/receiving-notifications/#ios-notification-object-example-from-addnotificationreceivedlistener" target="_blank" rel="noopener">the notification object</a>. Put custom data under `data` in your override, not `body`. The top-level `body` key in the Expo request is the notification's visible text, and an override that sets it replaces that text.
 
 ```json title="A payload override to send a custom URL property to both iOS and Android"
 {
-  "body": {
-    "url": "{{ data.url }}"
-  },
   "data": {
     "url": "{{ data.url }}"
   }
