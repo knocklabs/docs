@@ -49,14 +49,14 @@ Knock uses [workflows](/concepts/workflows) to power human-in-the-loop messaging
 
 The Knock Agent Toolkit exposes a set of helper methods that you can use to power human-in-the-loop flows for common cases, as well as low-level primitives should you need to implement a custom flow.
 
-### `toolkit.requiresHumanInput`
+### `toolkit.requireHumanInput`
 
-The `requiresHumanInput` helper method allows you to wrap a tool in requiring human input to proceed. When a tool is wrapped with this method, when the LLM tries to invoke the call it will instead delegate the tool call to Knock, passing the tool execution context to the Knock workflow.
+The `requireHumanInput` helper method lets you wrap a tool in requiring human input to proceed. When a tool is wrapped with this method, when the LLM tries to invoke the call it will instead delegate the tool call to Knock, passing the tool execution context to the Knock workflow.
 
 ```typescript title="Wrap tool in requiring input"
 import { createKnockToolkit } from "@knocklabs/agent-toolkit/ai-sdk";
 
-const toolkit = await createKnockToolkit();
+const toolkit = await createKnockToolkit({ permissions: {} });
 
 const { classifyWork: classifyToolRequiringInput } = toolkit.requireHumanInput(
   { classifyWork },
@@ -65,8 +65,8 @@ const { classifyWork: classifyToolRequiringInput } = toolkit.requireHumanInput(
     workflow: "approve-classification",
     // (required) The list of recipients to trigger the workflow for
     recipients: ["user_123"],
-    // (optional) Any additional data to pass along with the request
-    data: {},
+    // (optional) Any additional metadata to pass along with the request
+    metadata: {},
   },
 );
 ```
@@ -82,17 +82,17 @@ Calling `requireHumanInput` will return a new tool that you pass in place of the
     </>
   }
 />
-### `toolkit.handleMessageInteracted`
+### `toolkit.handleMessageInteraction`
 
-The `handleMessageInteracted` helper method allows you to handle an incoming `message.interacted` event from Knock and determine if there's an interaction with the message that should be handled by your agent workflow.
+The `handleMessageInteraction` helper method lets you handle an incoming `message.interacted` event from Knock and determine if there's an interaction with the message that should be handled by your agent workflow.
 
 ```typescript title="Handling an incoming interaction"
 import { createKnockToolkit } from "@knocklabs/agent-toolkit/ai-sdk";
 
-const toolkit = await createKnockToolkit();
+const toolkit = await createKnockToolkit({ permissions: {} });
 
 function handleIncomingInteraction(event) {
-  const interactionEvent = toolkit.handleMessageInteracted(event);
+  const interactionEvent = toolkit.handleMessageInteraction(event);
 
   if (
     interactionEvent &&
@@ -108,24 +108,26 @@ function handleIncomingInteraction(event) {
 
 The `resumeToolExecution` helper method allows you to resume tool execution after a human has interacted with the message and you have received an affirmative response to proceed.
 
-You pass the `resumeToolExecution` method the `DeferredToolCallInteractionResult` that you've received from Knock via the `handleMessageInteracted` method. Here's an example of how you might use this method:
+You pass the `resumeToolExecution` method the `toolCall` from the `DeferredToolCallInteractionResult` that the `handleMessageInteraction` method returns. The `handleMessageInteraction` method returns `null` for any event that doesn't contain a deferred tool call. Here's an example of how you might use this method:
 
 ```typescript title="Resuming tool execution"
 import { createKnockToolkit } from "@knocklabs/agent-toolkit/ai-sdk";
 
-const toolkit = await createKnockToolkit();
+const toolkit = await createKnockToolkit({ permissions: {} });
 
-function handleIncomingInteraction(event) {
-  const interactionEvent = toolkit.handleMessageInteracted(event);
+async function handleIncomingInteraction(event) {
+  const interactionEvent = toolkit.handleMessageInteraction(event);
 
-  if (interactionEvent && interactionEvent.hasToolCall) {
-    const toolResult = await toolkit.resumeToolExecution(interactionEvent);
+  if (interactionEvent) {
+    const toolResult = await toolkit.resumeToolExecution(
+      interactionEvent.toolCall,
+    );
     // Do something with the tool result
   }
 }
 ```
 
-When using the `resumeToolExecution` method, you must have first registered any tools that require human input using the `requiresHumanInput` method. This ensures that the toolkit has access to the necessary information to resume the tool execution.
+When using the `resumeToolExecution` method, you must have first registered any tools that require human input using the `requireHumanInput` method on the same toolkit instance. This ensures that the toolkit has access to the necessary information to resume the tool execution.
 
 In the AI SDK, the `resumeToolExecution` method will return a tool status object where you can access the result under the `result` property. The original `toolCallId` is also included.
 
@@ -147,21 +149,21 @@ This example shows you how to set up an approval flow that sends an in-app notif
 
   </Step>
   <Step title="Wrapping a tool as requiring human input">
-    The Agent Toolkit exposes a `requiresHumanInput` helper that you can use to wrap a tool call as one that requires human input to proceed.
+    The Agent Toolkit exposes a `requireHumanInput` helper that you can use to wrap a tool call as one that requires human input to proceed.
  
     ```typescript title="Wrap a tool as requiring human input"
     import { createKnockToolkit } from "@knocklabs/agent-toolkit/ai-sdk";
 
-    const toolkit = await createKnockToolkit();
+    const toolkit = await createKnockToolkit({ permissions: {} });
 
-    const { classificationTool: wrappedClassificationTool } = toolkit.requiresHumanInput({ classificationTool }, {
+    const { classificationTool: wrappedClassificationTool } = toolkit.requireHumanInput({ classificationTool }, {
       // The workflow to use to send the approval request
       workflow: "approve-tool-call",
       // A list of users who should be notified about this request
       recipients: ["user_123", "user_456"],
-      data: {
-        // (optional) any additional data to send with the request that helps identify it
-        // this data will then be made available to you when receiving the webhook
+      metadata: {
+        // (optional) any additional metadata to send with the request that helps identify it
+        // this metadata will then be made available to you when receiving the webhook
       }
     });
     ```
@@ -175,17 +177,14 @@ This example shows you how to set up an approval flow that sends an in-app notif
     You'll use this method to handle the incoming interaction event and to resume your agent's execution. Depending on which agent framework you're using, you'll need to implement this handler differently. We've left this example fairly abstract as a result.
 
     ```typescript title="Handling the response and resuming tool execution"
-    import { createKnockToolkit, handleMessageInteracted } from "@knocklabs/agent-toolkit/ai-sdk";
-
-    const handleMessageInteracted = async (event: MessageInteractedEvent) => {
+    // Use the same `toolkit` instance that wrapped your tool with `requireHumanInput`
+    const handleMessageInteracted = async (event) => {
       const agent = await getAgentInstance();
 
-      const toolkit = await createKnockToolkit();
-
-      const interactionEvent = toolkit.handleMessageInteracted(event);
+      const interactionEvent = toolkit.handleMessageInteraction(event);
 
       if (interactionEvent && interactionEvent.interaction.action === "approved") {
-        const toolResult = await toolkit.resumeToolExecution(interactionEvent);
+        const toolResult = await toolkit.resumeToolExecution(interactionEvent.toolCall);
         // Resume my agent's execution
         await agent.resumeLoopWithToolResult(toolResult);
       }
