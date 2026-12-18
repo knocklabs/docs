@@ -754,6 +754,7 @@ components:
                 - user
                 - variable
                 - view
+                - warehouse
                 - webhook
                 - workflow
                 - unknown
@@ -3784,6 +3785,7 @@ components:
         - $ref: '#/components/schemas/WorkflowWaitForEventStep'
         - $ref: '#/components/schemas/WorkflowBatchStep'
         - $ref: '#/components/schemas/WorkflowFetchStep'
+        - $ref: '#/components/schemas/WorkflowUpdateAudienceStep'
         - $ref: '#/components/schemas/WorkflowUpdateDataStep'
         - $ref: '#/components/schemas/WorkflowUpdateObjectStep'
         - $ref: '#/components/schemas/WorkflowUpdateTenantStep'
@@ -5468,6 +5470,89 @@ components:
       title: MessageTypeUrlField
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.MessageTypes.UrlField
+      x-validate: null
+    WorkflowUpdateAudienceStep:
+      description: An update audience function step. Adds the workflow recipient to a static audience, or removes them from one.
+      example:
+        description: Update audience step description.
+        name: Add to beta users
+        ref: update_audience_1
+        settings:
+          action: add_to
+          audience_key: beta-users
+        type: update_audience
+      properties:
+        conditions:
+          anyOf:
+            - $ref: '#/components/schemas/ConditionGroup'
+            - nullable: true
+              x-struct: null
+              x-validate: null
+          description: A conditions object that describes one or more conditions to be met in order for the step to be executed.
+          type: object
+          x-struct: null
+          x-validate: null
+        description:
+          description: An arbitrary string attached to a workflow step. Useful for adding notes about the workflow for internal purposes.
+          example: Update audience step description.
+          nullable: true
+          type: string
+          x-struct: null
+          x-validate: null
+        name:
+          description: A name for the workflow step.
+          example: Add to beta users
+          nullable: true
+          type: string
+          x-struct: null
+          x-validate: null
+        ref:
+          description: The reference key of the workflow step. Must be unique per workflow.
+          example: update_audience_1
+          type: string
+          x-struct: null
+          x-validate: null
+        settings:
+          description: The settings for the update audience step.
+          example:
+            action: add_to
+            audience_key: beta-users
+          properties:
+            action:
+              description: Whether to add the recipient to the audience (`add_to`) or remove them from it (`remove_from`). Omitted or null on a draft step.
+              enum:
+                - add_to
+                - remove_from
+              example: add_to
+              nullable: true
+              type: string
+              x-struct: null
+              x-validate: null
+            audience_key:
+              description: The key of the static audience to update. Omitted or null on a draft step that has no audience yet.
+              example: beta-users
+              nullable: true
+              type: string
+              x-struct: null
+              x-validate: null
+          type: object
+          x-struct: null
+          x-validate: null
+        type:
+          description: The type of the workflow step.
+          enum:
+            - update_audience
+          example: update_audience
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - type
+        - ref
+        - settings
+      title: WorkflowUpdateAudienceStep
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.WorkflowUpdateAudienceStep
       x-validate: null
     RequestTemplateHeadersArray:
       description: A list of key-value pairs for the request headers. Each object should contain key and value fields with string values.
@@ -9760,7 +9845,7 @@ components:
       x-struct: Elixir.ControlWeb.V1.Specs.Broadcast
       x-validate: null
     WorkflowFetchStep:
-      description: A fetch function step. Retrieves data from an external source and merges it into the workflow's `data` scope for use in later steps. Read more in the [docs](https://docs.knock.app/workflows/functions/fetch).
+      description: A fetch function step. Retrieves data from an external source and merges it into the workflow's `data` scope for use in later steps. A fetch step can define its own request in `settings`, or link to a reusable request with `reusable_step_key`. Read more in the [docs](https://docs.knock.app/workflows/functions/fetch).
       example:
         name: Fetch step
         ref: fetch_1
@@ -9773,6 +9858,8 @@ components:
           query_params:
             - key: key
               value: value
+          response_path: null
+          signing_key: null
           url: https://example.com
         type: http_fetch
       properties:
@@ -9806,8 +9893,15 @@ components:
           type: string
           x-struct: null
           x-validate: null
+        reusable_step_key:
+          description: The key of a reusable request in this environment for the step to link to. A linked step runs the reusable request's published request, so on write `settings.method` is still required but only `settings.data_input_values_str` is saved. On read, `settings` holds the reusable request's request. Omit for a fetch step that defines its own request.
+          example: fetch-user-profile
+          nullable: true
+          type: string
+          x-struct: null
+          x-validate: null
         settings:
-          $ref: '#/components/schemas/RequestTemplate'
+          $ref: '#/components/schemas/ReusableRequestSettings'
         type:
           description: The type of the workflow step.
           enum:
@@ -10255,7 +10349,7 @@ components:
       x-struct: Elixir.ControlWeb.V1.Specs.WorkflowWaitForEventIntegrationSourceEvent
       x-validate: null
     ReusableRequestSettings:
-      description: The HTTP request a reusable request runs.
+      description: The HTTP request a fetch step or reusable request runs. A fetch step linked to a reusable request takes its request from the reusable request.
       example:
         body: null
         headers:
@@ -13200,6 +13294,7 @@ components:
             - user
             - variable
             - view
+            - warehouse
             - webhook
             - workflow
             - unknown
@@ -30837,6 +30932,7 @@ paths:
                   - user
                   - variable
                   - view
+                  - warehouse
                   - webhook
                   - workflow
                 type: string
@@ -30879,6 +30975,7 @@ paths:
                     - user
                     - variable
                     - view
+                    - warehouse
                     - webhook
                     - workflow
                   type: string
