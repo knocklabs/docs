@@ -18,6 +18,7 @@ import { PropertyRow } from "../SchemaProperties/PropertyRow";
 import {
   augmentSnippetsWithCurlRequest,
   formatResponseStatusCodes,
+  resolveErrorResponses,
   resolveResponseSchemas,
 } from "../helpers";
 
@@ -55,6 +56,7 @@ function ApiReferenceMethod({
 
   const responseSchemas: OpenAPIV3.SchemaObject[] =
     resolveResponseSchemas(method);
+  const errorResponses = resolveErrorResponses(method);
 
   const requestBody: OpenAPIV3.SchemaObject | undefined =
     method.requestBody?.content?.["application/json"]?.schema;
@@ -231,6 +233,26 @@ function ApiReferenceMethod({
               </Box>
             )}
           </Stack>
+
+          {errorResponses.length > 0 && (
+            <Stack direction="column" gap="1">
+              <Heading as="h3" size="2" weight="medium">
+                Errors
+              </Heading>
+              {errorResponses.map(({ statusCode, description }) => (
+                <PropertyRow.Wrapper key={statusCode}>
+                  <PropertyRow.Container>
+                    <PropertyRow.Header>
+                      <PropertyRow.Type>{statusCode}</PropertyRow.Type>
+                    </PropertyRow.Header>
+                    <PropertyRow.Description>
+                      {description}
+                    </PropertyRow.Description>
+                  </PropertyRow.Container>
+                </PropertyRow.Wrapper>
+              ))}
+            </Stack>
+          )}
         </Stack>
       </ContentColumn>
       <ExampleColumn>
