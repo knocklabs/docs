@@ -1,0 +1,351 @@
+---
+title: Migrating Knock accounts
+description: Learn how to migrate a Knock implementation from one account to another, such as to an account in a different region.
+tags: ["regional accounts", "data residency", "migration"]
+section: Tutorials
+---
+
+This tutorial covers a one-time migration from one Knock account to another. The most common reason to migrate is moving to a different region, such as from a US account to an EU account, because Knock can't change an account's [region](/manage-your-account/data-residency) or move account data between regions. The same steps also migrate an implementation to a new account in the same region.
+
+The migration involves copying workflows and other configurations, recreating users and their data, pointing the integration at the new account, and closing the old one. It uses the dashboard, the Knock CLI, and the API. To keep accounts in several regions in sync instead, see [using Knock in multiple regions](/tutorials/multiple-regions/overview).
+
+<Callout
+  type="warning"
+  title="This tutorial is written for accounts with environments enabled."
+  text={
+    <>
+      If your account only has a production environment, you can still follow
+      this tutorial with a few adjustments. There are no environments to set up
+      or promote between, so every command reads from and writes to production.
+    </>
+  }
+/>
+
+## Prerequisites
+
+The migration reads from the old account and writes to the new one. Before starting, make sure you have the following:
+
+- Freeze dates for the old account: one for content changes, and one for new workflow runs. They can differ, such as freezing content when the migration starts and stopping new runs at cutover.
+- The [Knock CLI](/cli/overview/installation) v1.7.1 or higher.
+- A command-line JSON processor, such as `jq`. The Management API commands below use `jq` to transform data before pushing it to the new account.
+- A [service token](/developer-tools/service-tokens) from the old account. The examples read it from `OLD_TOKEN`.
+- `OLD_REGION` and `NEW_REGION` set to each account's region code, such as `us` and `eu`. A service token doesn't carry its account's region, so the examples pass `--region` on every command.
+
+## Set up the new account
+
+Setting up the new account includes copying the old account's channels, configuration, and content. Most of it copies with the Knock CLI and the Management API, and the rest is set up in the dashboard.
+
+Once you begin the migration, you should freeze edits in the old account to prevent drift.
+
+<Steps titleSize="p">
+  <Step title="Create an account in the new region">
+    Create an account in the target region, such as at <a href="https://dashboard.eu.knock.app" target="_blank">dashboard.eu.knock.app</a> for the EU. A [Knock plan](/manage-your-account/knock-plans) belongs to one account, so the new account needs its own.
+
+    For continuity, we recommend creating the new account with the same slug you used for the original account. You can find your account slug in the dashboard URL, such as `acme` in `dashboard.knock.app/acme/production/workflows`.
+
+    Create a [service token](/developer-tools/service-tokens) in the new account. The examples read it from `NEW_TOKEN`. Give it the **Read and write** preset under **Account access** and in each environment, so the commands can write to the new account.
+
+  </Step>
+  <Step title="Set up environments">
+    [Enable environments](/version-control/environments#enable-environments) in the new account, and create the same environments as the old account, in the same order. Versioned resources are pushed to the development environment and promoted to production. Resources that aren't promoted are copied from each environment in the old account to the environment with the same name in the new one.
+  </Step>
+  <Step title="Create channels">
+    Workflows reference channels by key, so create each [channel](/concepts/channels) and [channel group](/integrations/channel-groups) with the same key it has in the old account. Enter the provider credentials for each channel in each environment. Slack and Microsoft Teams apps also need the new region's redirect URL, listed in the [Slack](/integrations/chat/slack/overview#add-redirect-url) and [Microsoft Teams](/integrations/chat/microsoft-teams/overview#configure-oauth) docs.
+  </Step>
+  <Step title="Copy variables">
+    Copy [variables](/concepts/variables) with `knock variable pull` and `knock variable push`. Knock never returns secret values, so set each secret's default value with `knock variable set --value-stdin`, and each environment's override with `--environment-value-file`.
+  </Step>
+  <Step title="Create sources">
+    For every active source in the old account, create a [source](/integrations/sources/overview) in the new account with the same key. When workflows are migrated in a later step, any workflow triggered by a source event will be connected to the new source automatically.
+  </Step>
+  <Step title="Set up outbound webhooks and extensions">
+    Set up any [outbound webhooks](/developer-tools/outbound-webhooks/overview) in each environment that needs them, and any [extensions](/integrations/extensions/overview) the new account needs.
+  </Step>
+  <Step title="Upload assets">
+    Review the [assets](/manage-your-account/managing-assets) in the old account, and use `knock asset upload` to upload any that are still needed. Copied templates keep the old account's asset URLs, which stop loading when the old account is deleted, so update each template to use the new URLs.
+  </Step>
+  <Step title="Configure account settings and access">
+    Set the new account's [branding](/template-editor/branding) to match the old account. If the old account uses translations, set the same [default locale](/template-editor/translations#get-started).
+
+    Invite the [members](/manage-your-account/managing-members) who need access to the new account, and assign their [roles](/manage-your-account/roles-and-permissions). Set up [SAML SSO](/manage-your-account/saml-sso) and [directory sync](/manage-your-account/directory-sync) if needed.
+
+  </Step>
+  <Step title="Pull resources from the old account">
+    Pull each of the old account's environments and their broadcasts into an empty directory. Set `ENVIRONMENTS` to the old account's environment slugs. The later steps use it to copy each environment's resources that aren't promoted. The loop also moves each environment's goals into a separate directory, because goals will be pushed to each environment on their own. The pull includes workflows, email layouts, partials, translations, guides, message types, audiences, reusable requests, goals, tags, and preference categories.
+
+    ```bash title="Pull each of the old account's environments"
+    MIGRATION_ROOT="./knock-migration"
+    ENVIRONMENTS="development production"
+
+    for env in $ENVIRONMENTS; do
+      mkdir -p "$MIGRATION_ROOT/$env"
+
+      knock pull --environment="$env" --knock-dir="$MIGRATION_ROOT/$env" \
+        --hide-uncommitted-changes --force \
+        --service-token="$OLD_TOKEN" --region="$OLD_REGION"
+
+      if [ -d "$MIGRATION_ROOT/$env/goals" ]; then
+        mkdir -p "$MIGRATION_ROOT/goals"
+        mv "$MIGRATION_ROOT/$env/goals" "$MIGRATION_ROOT/goals/$env"
+      fi
+
+      knock broadcast pull --all --broadcasts-dir="$MIGRATION_ROOT/broadcasts/$env" \
+        --environment="$env" --force \
+        --service-token="$OLD_TOKEN" --region="$OLD_REGION"
+    done
+    ```
+
+  </Step>
+  <Step title="Copy tags and categories">
+    Workflows and guides refer to [tags and preference categories](/concepts/workflows#workflow-categories) by name. `knock push` creates any that are missing, but message types are pushed on their own first, so push the tags and preference categories that `knock pull` saved to the `config` directory before pushing message types.
+
+    ```bash title="Copy tags and preference categories"
+    knock tag push --all --config-dir="$MIGRATION_ROOT/production/config" \
+      --service-token="$NEW_TOKEN" --region="$NEW_REGION"
+
+    knock preference-category push --all \
+      --config-dir="$MIGRATION_ROOT/production/config" \
+      --service-token="$NEW_TOKEN" --region="$NEW_REGION"
+    ```
+
+  </Step>
+  <Step title="Push message types">
+    If the old account has custom [message types](/in-app-ui/message-types/overview), push them before the rest of the resources. Pass `--preserve-semver` so each message type keeps the version that [guides](/concepts/guides) refer to.
+
+    ```bash title="Push message types at their current versions"
+    knock message-type push --all \
+      --message-types-dir="$MIGRATION_ROOT/production/message-types" \
+      --environment=development --commit --preserve-semver \
+      -m "Migrate message types from old account" \
+      --service-token="$NEW_TOKEN" --region="$NEW_REGION"
+    ```
+
+  </Step>
+  <Step title="Push resources">
+    Push and commit the versioned resources to the new account's development environment. This step doesn't include broadcasts or goals, which you'll migrate in a later step.
+
+    ```bash title="Push resources to the development environment"
+    knock push --knock-dir="$MIGRATION_ROOT/production" --environment=development \
+      --commit -m "Migrate resources from old account" \
+      --service-token="$NEW_TOKEN" --region="$NEW_REGION"
+    ```
+
+  </Step>
+  <Step title="Promote to production">
+    [Promote](/version-control/commits#promoting-commits) the development environment's commits to production.
+  </Step>
+  <Step title="Push broadcasts and goals">
+    Broadcasts and goals aren't promoted, so push each environment's broadcasts and goals to the same environment in the new account.
+
+    ```bash title="Push broadcasts and goals to each environment"
+    for env in $ENVIRONMENTS; do
+      if [ -d "$MIGRATION_ROOT/goals/$env" ]; then
+        knock goal push --all --goals-dir="$MIGRATION_ROOT/goals/$env" \
+          --environment="$env" \
+          --service-token="$NEW_TOKEN" --region="$NEW_REGION"
+      fi
+
+      knock broadcast push --all --broadcasts-dir="$MIGRATION_ROOT/broadcasts/$env" \
+        --environment="$env" \
+        --service-token="$NEW_TOKEN" --region="$NEW_REGION"
+    done
+    ```
+
+  </Step>
+  <Step title="Copy source mappings">
+    Copy each source's settings and event mappings with the Management API's [sources](/mapi-reference/data_sources) endpoints. Mappings that trigger workflows already came over with the workflows, so only the other mappings need copying, such as ones that identify users. Source settings aren't promoted, so the command copies each environment's settings to the same environment in the new account and keeps each new source's own URL.
+
+    ```bash title="Copy source settings and event mappings"
+    for env in $ENVIRONMENTS; do
+      knock mapi /sources --environment="$env" \
+        --service-token="$OLD_TOKEN" --region="$OLD_REGION" \
+        | jq -r '.entries[].key' | while read -r key; do
+          knock mapi "/sources/$key" --environment="$env" \
+            --service-token="$OLD_TOKEN" --region="$OLD_REGION" \
+            | jq --arg env "$env" '{source: {name, description, custom_image_url,
+                environment_settings: {($env): {
+                  settings: (.environment_settings[$env].settings | del(.endpoint)),
+                  mappings: [.environment_settings[$env].mappings[]
+                    | select(.is_deleted | not)
+                    | select(.action_type != "workflows_trigger")
+                    | {event_type, action_type, action_parameters, active}]
+                }}}}' > source.json
+          knock mapi "/sources/$key" --method=PUT --environment="$env" \
+            --input=source.json \
+            --service-token="$NEW_TOKEN" --region="$NEW_REGION"
+        done
+    done
+    ```
+
+  </Step>
+  <Step title="Copy preference settings">
+    The [preference center](/preferences/hosted-preference-center) and [default preferences](/preferences/overview#environment-level-default-preferences) aren't versioned, so `knock push` doesn't set them and promotion doesn't carry them. Copy each environment's settings to the same environment in the new account with the Management API. A default preferences request replaces the environment's whole preference set.
+
+    ```bash title="Copy the preference center and default preferences"
+    for env in $ENVIRONMENTS; do
+      knock mapi /preference_center --environment="$env" \
+        --service-token="$OLD_TOKEN" --region="$OLD_REGION" \
+        | jq '{enabled, config}' > preference-center.json
+
+      knock mapi /preference_center --method=PUT --environment="$env" \
+        --input=preference-center.json \
+        --service-token="$NEW_TOKEN" --region="$NEW_REGION"
+
+      knock mapi "/environments/$env/defaults" \
+        --service-token="$OLD_TOKEN" --region="$OLD_REGION" \
+        | jq '{preference_set}' > defaults.json
+
+      knock mapi "/environments/$env/defaults" --method=PUT --input=defaults.json \
+        --service-token="$NEW_TOKEN" --region="$NEW_REGION"
+    done
+    ```
+
+  </Step>
+  <Step title="Match active status">
+    Active status is set per environment and isn't promoted. In each environment, activate each guide that's active in the same environment of the old account, and deactivate each workflow that's inactive there. If a guide has a schedule that hasn't ended, set the same schedule with `--from` and `--until`.
+
+    ```bash title="Match a guide's and a workflow's active status"
+    knock guide activate <guide-key> --environment=<env> \
+      --service-token="$NEW_TOKEN" --region="$NEW_REGION"
+
+    knock workflow activate <workflow-key> --status=false --environment=<env> \
+      --service-token="$NEW_TOKEN" --region="$NEW_REGION"
+    ```
+
+  </Step>
+</Steps>
+
+## Create recipients
+
+Recipients belong to an environment, so copy them into each environment that needs them, using that environment's secret API key in each account.
+
+Create users, tenants, and objects in the new account with the same IDs they have in the old account. Then add the subscriptions and audience members that refer to them. Recurring schedules are recreated once the new account's workflows are ready, as described in [managing active workflows](#managing-active-workflows).
+
+| Data                                                           | Read from the old account                                       | Write to the new account                                                |
+| -------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| [Users](/concepts/users)                                       | [List users](/api-reference/users/list)                         | [Bulk identify users](/api-reference/users/bulk/identify)               |
+| [Preferences](/preferences/overview)                           | [List preferences](/api-reference/users/list_preferences)       | [Set preferences](/api-reference/users/set_preferences)                 |
+| User [channel data](/managing-recipients/setting-channel-data) | [Get channel data](/api-reference/users/get_channel_data)       | [Set channel data](/api-reference/users/set_channel_data)               |
+| [Tenants](/multi-tenancy/overview)                             | [List tenants](/api-reference/tenants/list)                     | [Bulk set tenants](/api-reference/tenants/bulk/set)                     |
+| [Objects](/concepts/objects)                                   | [List objects](/api-reference/objects/list)                     | [Bulk set objects](/api-reference/objects/bulk/set)                     |
+| Object channel data                                            | [Get channel data](/api-reference/objects/get_channel_data)     | [Set channel data](/api-reference/objects/set_channel_data)             |
+| [Subscriptions](/concepts/subscriptions)                       | [List subscriptions](/api-reference/objects/list_subscriptions) | [Bulk add subscriptions](/api-reference/objects/bulk/add_subscriptions) |
+| Static [audience](/concepts/audiences) members                 | [List members](/api-reference/audiences/list_members)           | [Add members](/api-reference/audiences/add_members)                     |
+
+Channel data is stored under each channel's ID, and every channel has a new ID in the new account. Before writing channel data, replace each old channel ID with the ID of the matching channel in the new account. This includes chat connections, such as Slack access tokens, stored on objects and tenants.
+
+To create users with their preferences and channel data in one request, include `preferences` and `channel_data` in a bulk identify request:
+
+```json title="Bulk identify users with their preferences and channel data"
+{
+  "users": [
+    {
+      "id": "user_1",
+      "name": "Jane Doe",
+      "email": "jane@example.com",
+      "timezone": "America/New_York",
+      "channel_data": {
+        "NEW_PUSH_CHANNEL_ID": {
+          "tokens": ["push_token_123"]
+        }
+      },
+      "preferences": {
+        "default": {
+          "channel_types": { "email": true },
+          "workflows": {
+            "weekly-digest": { "channel_types": { "email": false } }
+          }
+        }
+      }
+    }
+  ]
+}
+```
+
+## Review the migration
+
+Now that you've set up the new account's channels, configuration, content, and recipients, plan how your team will validate the migration before switching over. The plan should confirm that everything in the old account has a working counterpart in the new one. Consider validation checks for the following:
+
+- **Resources.** Every resource from the old account exists in the new one with no uncommitted changes, including workflows, layouts, partials, translations, guides, and message types. Each environment has the same broadcasts and goals as in the old account.
+- **Active status.** In each environment, workflows and guides have the same active status as in the old account.
+- **Channels.** Each channel has the same key as in the old account and has its provider credentials in each environment.
+- **Variables.** Each secret variable has its default value and each environment override set.
+- **Assets.** Templates load images from the new account's asset URLs.
+- **Settings.** In each environment, source mappings, the preference center, and default preferences match the old account's.
+- **Recipients.** In each environment, the new account has the same number of users, tenants, and objects as the old one, and a sample of recipients has the same preferences, channel data, and subscriptions.
+- **Channel data.** Every channel ID in recipients' channel data belongs to the new account.
+
+## Replace Knock credentials
+
+At cutover, switch to the new account by updating each part of your integration that sends requests to Knock or receives them from it:
+
+- **Server-side API calls and SDKs.** Use each environment's secret API key from the new account and the new region's [hosts](/manage-your-account/data-residency#hosts-by-region).
+- **Client-side SDKs.** Use each environment's public API key from the new account and the new region's host in web and mobile apps. If the application signs user tokens for [enhanced security mode](/in-app-ui/security-and-authentication), sign them with each environment's signing key from the new account.
+- **Sources.** Point each sending system at the source's URL for the matching environment in the new account.
+- **Webhook receivers.** Verify signatures with each environment's new webhook secrets, and allowlist the new region's [webhook IP addresses](/developer-tools/outbound-webhooks/overview#ip-addresses-for-firewall-whitelisting).
+- **Knock CLI and MCP server.** Use the new account's service tokens and region.
+
+## Managing active workflows
+
+At cutover, the old account may still have workflow runs in progress, such as reminders waiting at a [delay](/designing-workflows/delay-function) or messages collecting in a [batch](/designing-workflows/batch-function). Each one resumes and sends from the old account, as long as the old account, its channels, and the run's recipient still exist. To see which runs are still waiting in each environment, use the [list workflow recipient runs](/api-reference/workflow_recipient_runs/list) endpoint with that environment's API key, filtered to the `paused` status.
+
+In-progress workflow runs can't be migrated directly between accounts. The best way to manage these runs depends on the details of the workflows:
+
+- **Let short-lived workflows finish in the old account.** Keep the old account open until their runs complete. Then set these workflows to inactive in each environment of the old account.
+- **Cancel and retrigger long-running workflows.** A workflow with long delays, such as a reminder sequence that spans several weeks, may still have runs waiting when the old account closes. Cancel these runs in the old account, then retrigger them in the new account. To resume a run partway through, add a value such as `starting_step` to the trigger data, and use [step conditions](/designing-workflows/step-conditions) to skip the steps it already completed. Alternatively, create a version of the workflow that begins where the old runs left off, and trigger the runs there.
+
+Once the workflows in the new account are ready, delete each recurring [schedule](/concepts/schedules) in the old account and recreate it in the new one. Use the [list schedules](/api-reference/schedules/list) endpoint to read them in each environment, and the [bulk create schedules](/api-reference/schedules/bulk/create) endpoint to create them.
+
+<Callout
+  type="info"
+  title="Deactivate a workflow to stop all of its paused runs."
+  text={
+    <>
+      As long as the workflow is{" "}
+      <a href="/concepts/workflows#faq-inactive-workflow-in-progress-runs">
+        inactive
+      </a>
+      , each paused run terminates when it attempts to resume. To stop individual
+      runs instead, <a href="/send-notifications/canceling-workflows">
+        cancel them
+      </a> by their cancellation key.
+    </>
+  }
+/>
+
+## Prepare for deletion
+
+Message history, including in-app feed items and guide history, stays in the old account and can't be migrated to the new one. Messages belong to an environment, so before deleting the old account, export any messages worth keeping from each environment. Use the [list messages](/api-reference/messages/list) and [get message content](/api-reference/messages/get_content) endpoints, or [warehouse export](/integrations/extensions/warehouse-export) on the Enterprise plan. Messages are only available within the account's [data retention](/manage-your-account/data-retention) window.
+
+Once no runs are waiting, all necessary data has been exported, and the subscription has been canceled, [permanently delete the old account](/manage-your-account/account-deletion).
+
+## Frequently asked questions
+
+<AccordionGroup>
+  <Accordion
+    title="Can Knock move our account, or copy it into a new account for us?"
+    anchorSlug="faq-knock-move-account"
+  >
+    No. Knock can't migrate an account or its data to another account. Follow
+    this migration to copy configuration with the Knock CLI and the Management
+    API, and to recreate users and their preferences with the API.
+  </Accordion>
+  <Accordion
+    title="Can our current plan move to the new account?"
+    anchorSlug="faq-plan-new-account"
+  >
+    Every Knock plan is available in every region, but a plan belongs to one
+    account, so the new account needs its own. On the Enterprise plan, contact
+    [ops@knock.app](mailto:ops@knock.app) about billing for the new account. On
+    the Starter plan, each account has its own subscription. For help with
+    billing during the migration, while both subscriptions are active, contact
+    the [support team](mailto:support@knock.app).
+  </Accordion>
+  <Accordion
+    title="Can we keep both accounts and sync them instead?"
+    anchorSlug="faq-keep-both-accounts"
+  >
+    Yes. See [using Knock in multiple
+    regions](/tutorials/multiple-regions/overview).
+  </Accordion>
+</AccordionGroup>

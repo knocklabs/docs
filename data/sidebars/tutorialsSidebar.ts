@@ -39,6 +39,10 @@ export const TUTORIALS_SIDEBAR: SidebarContent[] = [
     ],
   },
   {
+    slug: `${baseSlug}/migrating-accounts`,
+    title: "Migrating Knock accounts",
+  },
+  {
     slug: `${baseSlug}/alerting`,
     title: "Alerting",
   },
