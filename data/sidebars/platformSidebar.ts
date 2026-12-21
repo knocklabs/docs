@@ -282,6 +282,7 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
           { slug: "/managing-content", title: "Managing content" },
         ],
       },
+      { slug: "/migrating-accounts", title: "Migrating Knock accounts" },
     ],
   },
   {

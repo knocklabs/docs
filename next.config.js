@@ -530,6 +530,11 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: "/tutorials/migrating-accounts",
+        destination: "/version-control/migrating-accounts",
+        permanent: true,
+      },
+      {
         source: "/tutorials/multiple-regions/:path*",
         destination: "/version-control/multiple-regions/:path*",
         permanent: true,
