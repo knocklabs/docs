@@ -15,11 +15,27 @@ function resolveEndpointFromMethod(
   return [methodType, endpoint];
 }
 
+function isSuccessStatus(statusCode: string) {
+  return statusCode.startsWith("2");
+}
+
+function successResponses(method: OpenAPIV3.OperationObject) {
+  return Object.entries(method.responses ?? {}).filter(([statusCode]) =>
+    isSuccessStatus(statusCode),
+  );
+}
+
+// Error responses share one schema, so they're listed by status code rather than
+// rendered as a schema and an example each.
+function errorResponses(method: OpenAPIV3.OperationObject) {
+  return Object.entries(method.responses ?? {}).filter(
+    ([statusCode]) => !isSuccessStatus(statusCode),
+  );
+}
+
 function resolveResponseSchemas(method: OpenAPIV3.OperationObject) {
-  const responseSchemas: OpenAPIV3.SchemaObject[] = Object.values(
-    method.responses || {},
-  )
-    .map((r) => r.content?.["application/json"]?.schema)
+  const responseSchemas: OpenAPIV3.SchemaObject[] = successResponses(method)
+    .map(([, r]) => r.content?.["application/json"]?.schema)
     .filter(
       // There are some responses that do not have a schema, e.g. "204 No Content"
       (r) => !!r,
@@ -35,7 +51,7 @@ function resolveResponseSchemas(method: OpenAPIV3.OperationObject) {
 }
 
 /**
- * Formats response status codes for the given OpenAPI operation.
+ * Formats the success response status codes for the given OpenAPI operation.
  * When descriptions are present, they will be appended to the status code.
  *
  * For example, given the following OpenAPI operation:
@@ -53,12 +69,25 @@ function resolveResponseSchemas(method: OpenAPIV3.OperationObject) {
 function formatResponseStatusCodes(
   method: OpenAPIV3.OperationObject,
 ): string[] {
-  return Object.entries(method.responses ?? {}).map(
-    ([statusCode, respObject]) =>
-      respObject.description
-        ? `${statusCode} ${respObject.description}`
-        : statusCode,
+  return successResponses(method).map(([statusCode, respObject]) =>
+    respObject.description
+      ? `${statusCode} ${respObject.description}`
+      : statusCode,
   );
+}
+
+/**
+ * Returns the error responses for the given OpenAPI operation, sorted by status code.
+ */
+function resolveErrorResponses(
+  method: OpenAPIV3.OperationObject,
+): { statusCode: string; description: string }[] {
+  return errorResponses(method)
+    .map(([statusCode, respObject]) => ({
+      statusCode,
+      description: respObject.description ?? "",
+    }))
+    .sort((a, b) => a.statusCode.localeCompare(b.statusCode));
 }
 
 function buildSchemaReferencesForResource(
@@ -245,5 +274,6 @@ export {
   formatResponseStatusCodes,
   getSidebarContent,
   resolveEndpointFromMethod,
+  resolveErrorResponses,
   resolveResponseSchemas,
 };
