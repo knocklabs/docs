@@ -10,6 +10,39 @@ In Knock, all requests to the [Knock API](/api-reference) are issued using an AP
 
 You can find your **environment-specific API keys** under **Platform** > **API keys** in the left-hand side bar. Remember: each environment has its own unique set of API keys.
 
+## No account yet?
+
+You can create a temporary Knock account and get its API keys from the terminal, without a browser. This is also how an AI agent can get keys on its own. If you already have a Knock account, use its keys instead, because claiming a temporary account doesn't merge it with an existing one.
+
+1. Install the [Knock CLI](/cli/overview/installation) and create the account. The CLI saves the account's [service token](/developer-tools/service-tokens) for the commands you run next.
+
+   ```bash title="Create a temporary account"
+   npm install -g @knocklabs/cli@latest
+   knock signup --force
+   ```
+
+2. Exchange the service token for the API keys you need. Each command prints JSON with the key in `api_key`.
+
+   ```bash title="Get your API keys"
+   # Public key, for client-side code
+   knock mapi /api_keys/exchange -X POST --environment=production -p type=public
+
+   # Secret key, for your backend
+   knock mapi /api_keys/exchange -X POST --environment=production -p type=secret
+   ```
+
+   Store the keys in your application's environment variables. Keep the secret key out of client-side code, logs, and chat.
+
+3. Claim the account to keep it. Knock deletes the account after 24 hours unless a person claims it.
+
+   ```bash title="Hand the account to a person"
+   knock headless claim --email=person@example.com
+   ```
+
+If you're already logged in to the CLI or have a service token set, `knock signup` prints the new token instead of saving it. Set it as `KNOCK_SERVICE_TOKEN` for the commands in steps 2 and 3.
+
+See [agent registration](/developer-tools/agent-registration) for what a temporary account can do, or <a href="https://knock.app/auth.md" target="_blank">knock.app/auth.md</a> for the full steps, including how to do this without the CLI.
+
 ## Secret vs public API keys
 
 Each Knock environment can have any number of API keys. There are two types of keys you can create: public keys and secret keys. You can uniquely identify these keys as they start with `pk_` for a public key, vs `sk_` for a secret key.
