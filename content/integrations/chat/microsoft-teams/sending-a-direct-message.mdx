@@ -20,7 +20,7 @@ TeamsKit connects multiple concepts in Knock to make it easier for your applicat
 
 ### About tenants
 
-[Tenants](/concepts/tenants) in Knock are meant to represent groups of users who typically share the same resources. You might call these "accounts," "organizations," "workspaces," or something similar. In a typical implementation using TeamsKit, you'll store <a href="https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-create-new-tenant" target="_blank">the ID of a Microsoft Entra tenant</a> on a corresponding tenant in Knock. See [how the tenant's Entra tenant ID is used at send time](/integrations/chat/microsoft-teams/overview#tenant-channel-data-requirements) for the full model.
+[Tenants](/multi-tenancy/overview) in Knock are meant to represent groups of users who typically share the same resources. You might call these "accounts," "organizations," "workspaces," or something similar. In a typical implementation using TeamsKit, you'll store <a href="https://learn.microsoft.com/en-us/entra/identity-platform/quickstart-create-new-tenant" target="_blank" rel="noopener">the ID of a Microsoft Entra tenant</a> on a corresponding tenant in Knock. See [how the tenant's Entra tenant ID is used at send time](/integrations/chat/microsoft-teams/overview#tenant-channel-data-requirements) for the full model.
 
 If you already use Knock's tenant concept to power other 'account-based' features, you likely create tenants in Knock when an account or organization is created in your application. If you don't already use tenants in Knock, TeamsKit can create tenants for you on the fly if they don't already exist.
 
@@ -48,7 +48,7 @@ If a Knock user can have a different Microsoft Teams user ID in each tenant, sto
 
 ## Adding required scopes to your app's manifest
 
-In order for your bot to send direct messages to users in Microsoft Teams, you'll need to update your <a href="https://learn.microsoft.com/en-us/microsoftteams/platform/resources/schema/manifest-schema" target="_blank">Microsoft Teams app's manifest</a> so that it includes the `personal` scope for your bot.
+In order for your bot to send direct messages to users in Microsoft Teams, you'll need to update your <a href="https://learn.microsoft.com/en-us/microsoftteams/platform/resources/schema/manifest-schema" target="_blank" rel="noopener">Microsoft Teams app's manifest</a> so that it includes the `personal` scope for your bot.
 
 In your `manifest.json` file, add `personal` to your bot's array of scopes:
 
@@ -73,20 +73,16 @@ To facilitate the OAuth flow and channel selection process, we'll use Knock's [T
 
 ### Signing a user token
 
-The only access you'll need to manage when using TeamsKit are grants for your users to interact with their [Tenant](/concepts/tenants) in Knock. This is necessary because the user in this context is an end user in your application who does not have access to Knock as a [member of the account](/manage-your-account/managing-members). Therefore, these grants provide them elevated privileges to operate on specific resources using the API.
+The only access you'll need to manage when using TeamsKit are grants for your users to interact with their [tenant](/multi-tenancy/overview) in Knock. This is necessary because the user in this context is an end user in your application who does not have access to Knock as a [member of the account](/manage-your-account/managing-members). Therefore, these grants provide them elevated privileges to operate on specific resources using the API.
 
 We've made it easy for you to tell Knock which resources your users should have access to by making it a part of their user token. In this section you'll learn how to generate these grants using the Node SDK and, if you're not using the SDK, how to structure them for other languages.
 
 You'll need to generate a token for your user that includes access to the Knock tenant storing the Microsoft Entra tenant ID as well as any recipient objects storing Microsoft Teams channel data described in this reference on [TeamsKit resource access grants](/in-app-ui/react/teams-kit#resource-access-grants).
 
-Using the below example, you can quickly generate a token with the <a href="https://github.com/knocklabs/knock-node#jwt-token-signing" target="_blank">Node SDK</a>.
+Using the below example, you can quickly generate a token with the <a href="https://github.com/knocklabs/knock-node#jwt-token-signing" target="_blank" rel="noopener">Node SDK</a>.
 
 ```javascript
-import {
-  signUserToken,
-  buildUserTokenGrant,
-  Grants,
-} from "@knocklabs/node/lib/tokenSigner";
+import { signUserToken, buildUserTokenGrant, Grants } from "@knocklabs/node";
 
 const token = await signUserToken("user-1", {
   grants: [
@@ -170,6 +166,7 @@ Remember to consider which roles in your application can access the `MsTeamsAuth
       <a
         href="https://support.microsoft.com/en-us/office/add-an-app-to-microsoft-teams-b2217706-f7ed-4e64-8e96-c413afd02f77"
         target="_blank"
+        rel="noopener"
       >
         manually install your bot into their personal scope
       </a>{" "}
@@ -178,6 +175,7 @@ Remember to consider which roles in your application can access the `MsTeamsAuth
       <a
         href="https://learn.microsoft.com/en-us/microsoftteams/install-teams-apps"
         target="_blank"
+        rel="noopener"
       >
         preinstall your bot for all Microsoft Teams users in their organization
       </a>
@@ -188,11 +186,11 @@ Remember to consider which roles in your application can access the `MsTeamsAuth
 
 ## Setting User channel data
 
-Once your Microsoft Teams bot is installed in a user's personal scope, your bot's messaging endpoint will receive <a href="https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/conversations/subscribe-to-conversation-events#installation-update-event" target="_blank">an installation update event</a>. You can use this event to update the channel data associated with the Knock `User`.
+Once your Microsoft Teams bot is installed in a user's personal scope, your bot's messaging endpoint will receive <a href="https://learn.microsoft.com/en-us/microsoftteams/platform/bots/how-to/conversations/subscribe-to-conversation-events#installation-update-event" target="_blank" rel="noopener">an installation update event</a>. You can use this event to update the channel data associated with the Knock `User`.
 
-In order to determine the user ID of the Knock `User`, you'll likely want to query your application's database based on the attributes of the Microsoft Teams user who installed your bot. The <a href="https://learn.microsoft.com/en-us/graph/api/user-get" target="_blank">get user API of the Microsoft Graph API</a> provides a convenient way to look up the email address of the user who installed your bot.
+In order to determine the user ID of the Knock `User`, you'll likely want to query your application's database based on the attributes of the Microsoft Teams user who installed your bot. The <a href="https://learn.microsoft.com/en-us/graph/api/user-get" target="_blank" rel="noopener">get user API of the Microsoft Graph API</a> provides a convenient way to look up the email address of the user who installed your bot.
 
-If you're using the <a href="https://github.com/microsoft/botbuilder-js" target="_blank">Bot Framework SDK for JavaScript</a> and the <a href="https://github.com/microsoftgraph/msgraph-sdk-javascript" target="_blank">Microsoft Graph JavaScript client library</a> with the Knock Node SDK, your code will look something like this:
+If you're using the <a href="https://github.com/microsoft/botbuilder-js" target="_blank" rel="noopener">Bot Framework SDK for JavaScript</a> and the <a href="https://github.com/microsoftgraph/msgraph-sdk-javascript" target="_blank" rel="noopener">Microsoft Graph JavaScript client library</a> with the Knock Node SDK, your code will look something like this:
 
 ```javascript
 import Knock from "@knocklabs/node";
@@ -228,12 +226,14 @@ export class TeamsBot extends TeamsActivityHandler {
 
         knockClient.users
           .setChannelData(knockUserId, process.env.KNOCK_MS_TEAMS_CHANNEL_ID, {
-            connections: [
-              {
-                ms_teams_user_id: msTeamsUserId,
-                knock_tenant_id: "knocklabs",
-              },
-            ],
+            data: {
+              connections: [
+                {
+                  ms_teams_user_id: msTeamsUserId,
+                  knock_tenant_id: "knocklabs",
+                },
+              ],
+            },
           })
           .catch(console.error);
       }
