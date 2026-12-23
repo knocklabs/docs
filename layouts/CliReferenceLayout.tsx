@@ -3,7 +3,6 @@ import { Page } from "@/components/ui/Page";
 import { getPathsFromRouter } from "../lib/content";
 import Meta from "../components/Meta";
 import { useRouter } from "next/router";
-import { useInitialScrollState } from "../components/ui/Page/helpers";
 import { CLI_SIDEBAR } from "../data/sidebars/cliSidebar";
 import { ContentActions } from "../components/ui/ContentActions";
 import { useScrollToTop } from "../hooks/useScrollToTop";
@@ -24,7 +23,6 @@ export const CliReferenceLayout = ({
   children,
 }: CliReferenceLayoutProps) => {
   const router = useRouter();
-  useInitialScrollState();
   const paths = getPathsFromRouter(router);
 
   useScrollToTop(paths);
@@ -38,7 +36,7 @@ export const CliReferenceLayout = ({
   const mdPath = resource ? `/cli/${resource}.md` : undefined;
 
   return (
-    <Page.Container>
+    <Page.Container scrollToSection>
       <Meta
         title={`${frontMatter.metaTitle ?? frontMatter.title} | Knock Docs`}
         description={frontMatter.metaDescription ?? frontMatter.description}

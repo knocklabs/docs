@@ -2,14 +2,11 @@ import { readFile } from "fs/promises";
 import { NextApiRequest, NextApiResponse } from "next";
 import { parse, stringify } from "yaml";
 
-const SPEC_PATHS = {
-  api: "./data/specs/api/openapi.yml",
-  mapi: "./data/specs/mapi/openapi.yml",
-};
-
 async function loadSpec(specName: "api" | "mapi") {
-  const specPath = SPEC_PATHS[specName];
-  const yamlContent = await readFile(specPath, "utf8");
+  const yamlContent = await readFile(
+    `./data/specs/${specName}/openapi.yml`,
+    "utf8",
+  );
   return { yamlContent, jsonContent: parse(yamlContent) };
 }
 

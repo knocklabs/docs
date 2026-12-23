@@ -1,14 +1,15 @@
 import React from "react";
-import { Button } from "@telegraph/button";
+import {
+  Button,
+  type ButtonRootProps,
+  type ButtonTextProps,
+} from "@telegraph/button";
 import { Box } from "@telegraph/layout";
 import { ArrowUpRight } from "lucide-react";
 import { Icons } from "./Icons";
 
-type ButtonRootProps = React.ComponentProps<typeof Button.Root>;
-type ButtonTextProps = React.ComponentProps<typeof Button.Text>;
-
 export interface ContentButtonProps
-  extends Omit<ButtonRootProps, "as" | "children"> {
+  extends Omit<ButtonRootProps<"a">, "as" | "children"> {
   text: string;
   icon?: string;
   textProps?: ButtonTextProps;
@@ -42,13 +43,13 @@ export const ContentButton = ({
   const IconComponent = resolveIcon(icon);
 
   return (
-    <Button.Root as="a" variant={variant} color={color} mt={mt} {...rest}>
+    <Button.Root<"a"> as="a" variant={variant} color={color} mt={mt} {...rest}>
       {IconComponent && (
         <Box w="4" h="4" aria-hidden style={{ display: "flex", flexShrink: 0 }}>
           <IconComponent />
         </Box>
       )}
-      <Button.Text size="2" {...textProps}>
+      <Button.Text<"span"> size="2" {...textProps}>
         {text}
       </Button.Text>
       <Button.Icon icon={ArrowUpRight} aria-hidden />

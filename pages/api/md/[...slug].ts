@@ -76,7 +76,12 @@ export default async function handler(
   ];
   for (const candidate of candidates) {
     try {
-      const content = await readFile(candidate, "utf-8");
+      // next.config.js explicitly traces public/**/*.md. Tracing this dynamic
+      // lookup as well would include the entire project in the function.
+      const content = await readFile(
+        /* turbopackIgnore: true */ candidate,
+        "utf-8",
+      );
       return res
         .status(200)
         .setHeader("Content-Type", "text/markdown; charset=utf-8")

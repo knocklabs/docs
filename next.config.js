@@ -5,6 +5,19 @@ const withRemoteRefresh = require("next-remote-refresh")({
   paths: [path.resolve(__dirname, "content")],
 });
 
+// One rewrite per resource keeps the client route manifest small. Only
+// sections from the spec and overview sidebar should resolve to the page.
+function referenceRewrites(sections) {
+  return Object.entries(sections)
+    .filter(([, paths]) => paths.length > 0)
+    .map(([destination, paths]) => {
+      // Next's client router can URL-encode the $ in $shared.
+      const resource = destination.replace("$", "(\\$|%24)");
+      const suffixes = paths.map(RegExp.escape).join("|");
+      return { source: `${resource}/(${suffixes})`, destination };
+    });
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   pageExtensions: ["js", "jsx", "mdx", "ts", "tsx"],
@@ -872,6 +885,12 @@ const nextConfig = {
 
   async rewrites() {
     return [
+      ...referenceRewrites(
+        require("./data/specs/api/resources/_sections.json"),
+      ),
+      ...referenceRewrites(
+        require("./data/specs/mapi/resources/_sections.json"),
+      ),
       // OpenAPI specs at conventional paths
       // API spec (primary Knock API)
       {

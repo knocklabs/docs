@@ -37,13 +37,13 @@ export function makeIdFromPath(resourcePath) {
 
 const FRONTMATTER_REGEX = /^---\r?\n([\s\S]*?)\r?\n---/;
 
-function readFrontmatter(filePath: string): FrontMatter {
-  const match = fs.readFileSync(filePath, "utf8").match(FRONTMATTER_REGEX);
+export function parseFrontmatter(content: string): FrontMatter {
+  const match = content.match(FRONTMATTER_REGEX);
   return match ? yaml.parse(match[1]) : ({} as FrontMatter);
 }
 
 function makeSearchItem(id: string, filePath: string): DocsSearchItem {
-  const frontmatter = readFrontmatter(filePath);
+  const frontmatter = parseFrontmatter(fs.readFileSync(filePath, "utf8"));
   return {
     // The path to the page will be the identifier in Algolia.
     objectID: id,

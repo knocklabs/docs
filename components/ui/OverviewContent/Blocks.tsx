@@ -1,12 +1,11 @@
 import { MenuItem } from "@telegraph/menu";
 import Link from "next/link";
 import { Heading, Text } from "@telegraph/typography";
-import { Stack, Box } from "@telegraph/layout";
+import { Stack, Box, type StackProps } from "@telegraph/layout";
 import { Icon, type LucideIcon } from "@telegraph/icon";
 import { Icons } from "../Icons";
 import React from "react";
 import Image from "next/image";
-import { TgphComponentProps } from "@telegraph/helpers";
 
 type IconComponent = () => React.JSX.Element;
 type IconType = keyof typeof Icons | LucideIcon | IconComponent;
@@ -273,7 +272,7 @@ export const BuildingBlock = ({
   );
 };
 
-type ResponsiveGridProps = TgphComponentProps<typeof Stack> & {
+type ResponsiveGridProps = StackProps & {
   columns?: 2 | 3 | 4;
 };
 
@@ -284,7 +283,7 @@ const ResponsiveGrid = ({
   ...props
 }: ResponsiveGridProps) => {
   return (
-    <Stack
+    <Stack<"div">
       direction="row"
       gap="6"
       w="full"
@@ -302,34 +301,19 @@ const ResponsiveGrid = ({
   );
 };
 
-type ResponsiveThreeColumnProps = TgphComponentProps<typeof Stack>;
-
-export const ResponsiveThreeColumn = ({
-  children,
-  ...props
-}: ResponsiveThreeColumnProps) => (
+export const ResponsiveThreeColumn = ({ children, ...props }: StackProps) => (
   <ResponsiveGrid columns={3} {...props}>
     {children}
   </ResponsiveGrid>
 );
 
-type ResponsiveFourColumnProps = TgphComponentProps<typeof Stack>;
-
-export const ResponsiveFourColumn = ({
-  children,
-  ...props
-}: ResponsiveFourColumnProps) => (
+export const ResponsiveFourColumn = ({ children, ...props }: StackProps) => (
   <ResponsiveGrid columns={4} {...props}>
     {children}
   </ResponsiveGrid>
 );
 
-type ResponsiveTwoColumnProps = TgphComponentProps<typeof Stack>;
-
-export const ResponsiveTwoColumn = ({
-  children,
-  ...props
-}: ResponsiveTwoColumnProps) => (
+export const ResponsiveTwoColumn = ({ children, ...props }: StackProps) => (
   <ResponsiveGrid columns={2} {...props}>
     {children}
   </ResponsiveGrid>

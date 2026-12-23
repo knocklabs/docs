@@ -121,13 +121,14 @@ function ApiReferenceSection({ resourceName, resource, path }: Props) {
               return null;
             }
 
+            const title = schema.title ?? modelName;
             const schemaPath = `${basePath}/schemas/${modelName}`;
             const schemaMdPath = `/${apiSurface}${basePath}/schemas/${modelName}.md`;
 
             return (
               <Box key={modelName} data-resource-path={schemaPath}>
                 <Section
-                  title={schema.title}
+                  title={title}
                   description={
                     schema.description && (
                       <Markdown>{schema.description}</Markdown>
@@ -146,7 +147,7 @@ function ApiReferenceSection({ resourceName, resource, path }: Props) {
                   </ContentColumn>
                   <ExampleColumn>
                     <CodeBlock
-                      title={schema.title}
+                      title={title}
                       language="json"
                       languages={["json"]}
                     >

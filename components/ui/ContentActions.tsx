@@ -1,14 +1,13 @@
 import React, { useState } from "react";
 import { Popover } from "@telegraph/popover";
-import { Box } from "@telegraph/layout";
+import { Box, type BoxProps } from "@telegraph/layout";
 import { Button } from "@telegraph/button";
 import { MenuItem } from "@telegraph/menu";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { TgphComponentProps } from "@telegraph/helpers";
 import { Copy, SquareArrowOutUpRight, Check } from "lucide-react";
 
-interface ContentActionsProps extends TgphComponentProps<typeof Box> {
+interface ContentActionsProps extends BoxProps {
   showOnMobile?: boolean;
   mdPath?: string;
 }
@@ -46,7 +45,7 @@ export const ContentActions: React.FC<ContentActionsProps> = ({
   };
 
   return (
-    <Box className={showOnMobile ? "" : "md-hidden"} {...props}>
+    <Box<"div"> className={showOnMobile ? "" : "md-hidden"} {...props}>
       <Popover.Root open={isOpen} onOpenChange={setIsOpen}>
         <Popover.Trigger asChild>
           <Button

@@ -31,6 +31,10 @@ export function useHighlightedPath() {
   return useSyncExternalStore(subscribe, getHighlightedPath, getServerSnapshot);
 }
 
+// Next can encode the $ in $shared. Section IDs use the literal resource name.
+export const getPagePath = (asPath: string) =>
+  asPath.split(/[?#]/)[0].replace(/%24/g, "$");
+
 export const stripPrefix = (path: string) => {
   return path.replace(/^\/[^/]+/, "");
 };
@@ -79,9 +83,13 @@ export const highlightResource = (
     }
   }
 
-  // Update URL state
-  if (resourceUrl) {
-    window.history.replaceState(null, "", resourceUrl);
+  // Preserve Next's history entry so Back still works after changing sections.
+  if (resourceUrl && getPagePath(window.location.pathname) !== resourceUrl) {
+    window.history.replaceState(
+      { ...window.history.state, as: resourceUrl },
+      "",
+      resourceUrl,
+    );
   }
 };
 
@@ -181,12 +189,13 @@ const scrollToElementWithPadding = (
  * This hook waits until the page height is stable before returning true
  * This allows other functions to wait for the page to be ready before running
  */
-export const useIsPageReady = () => {
+const useIsPageReady = (enabled: boolean) => {
   const [isReady, setIsReady] = useState(false);
   const router = useRouter();
   const basePath = router.pathname.split("/")[1];
 
   useLayoutEffect(() => {
+    if (!enabled) return;
     let prevHeight = document.body.scrollHeight;
     let stableCount = 0;
     const maxStableChecks = 3; // Require 3 consecutive stable measurements
@@ -206,20 +215,24 @@ export const useIsPageReady = () => {
 
     // Cleanup on unmount or dependency change
     return () => clearInterval(interval);
-  }, [router.asPath, basePath]);
+  }, [router.asPath, basePath, enabled]);
 
   return isReady;
 };
 
-export const useInitialScrollState = () => {
+export const useInitialScrollState = (enabled: boolean) => {
   const router = useRouter();
-  const isReady = useIsPageReady();
+  const isReady = useIsPageReady(enabled);
   const basePath = router.pathname.split("/")[1];
 
   useLayoutEffect(() => {
     if (!isReady) return;
-    const path = router.asPath;
+    const path = getPagePath(router.asPath);
     const resourcePath = path.replace(`/${basePath}`, "");
+
+    // A client-side navigation can reuse the previous page's sidebar.
+    currentHighlightedPath = path;
+    notifySubscribers();
 
     // Count path segments to determine if this is a deep link
     // e.g., "/users" = 1 segment (resource root), "/users/list" = 2 segments (deep link)
@@ -239,4 +252,6 @@ export const useInitialScrollState = () => {
       scrollToElementWithPadding(document, element, { jiggle: false });
     }
   }, [router.asPath, basePath, isReady]);
+
+  return isReady;
 };

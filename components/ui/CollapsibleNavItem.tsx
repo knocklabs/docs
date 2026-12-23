@@ -1,13 +1,12 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { MenuItem } from "@telegraph/menu";
+import { MenuItem, type MenuItemProps } from "@telegraph/menu";
 import { Box, Stack } from "@telegraph/layout";
 import { Text } from "@telegraph/typography";
-import { type TgphComponentProps } from "@telegraph/helpers";
 import { Icon } from "@telegraph/icon";
 import { Tag } from "@telegraph/tag";
 import { ChevronRight } from "lucide-react";
 
-export type CollapsibleNavItemProps = TgphComponentProps<typeof MenuItem> & {
+export type CollapsibleNavItemProps = MenuItemProps & {
   label: string;
   children: React.ReactNode;
   isOpen?: boolean;
@@ -31,7 +30,7 @@ export const CollapsibleNavItem = ({
 }: CollapsibleNavItemProps) => {
   return (
     <Box className={`w-full ${className}`}>
-      <MenuItem
+      <MenuItem<"button">
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-controls={`content-${label}`}
