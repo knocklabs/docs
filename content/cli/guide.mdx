@@ -24,13 +24,27 @@ When guides are pulled from Knock, they are stored in directories named by their
     └── guide.json`}
 </PreTextDiagram>
 
-<AccordionGroup>
-<Accordion
-  title="Example `conference-banner` guide"
-  anchorSlug="example-guide"
->
+The example `conference-banner` guide shows a banner on every page under `/dashboard`. `schema_key` and `schema_variant_key` name the [message type](/cli/message-type) and variant to use, and `values` fills in that variant's fields. `channel_key` takes the channel's key, not its ID.
 
-This guide shows a banner on every page under `/dashboard`. `schema_key` and `schema_variant_key` name the [message type](/cli/message-type) and variant to use, and `values` fills in that variant's fields. `channel_key` takes the channel's key, not its ID.
+If you're migrating your local guide files into Knock, you can arrange them using the example file structure above and then [push them into Knock](/cli/guide/push) with a single command using `knock guide push --all`.
+
+### Guide groups file
+
+The `groups.json` file holds the environment's guide groups, which set [guide order](/in-app-ui/guides/order-guides#guide-ordering) and [throttling](/in-app-ui/guides/order-guides#guide-throttling). Each environment has one guide group, with the key `default`, that holds every guide in the environment. `knock guide pull --all` writes the file, and `knock guide push --all` pushes it.
+
+The file is an object keyed by guide group key. Each guide group takes the following fields:
+
+| Field              | Type           | Description                                                                                                                                                                                             |
+| ------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `display_interval` | object or null | How long to wait after a user dismisses a throttled guide before showing the next. `unit` must be `minutes`, `hours`, or `days`, and `value` must be a whole number of 1 or more. `null` means no wait. |
+| `preview_url`      | string or null | The URL that guide previews open, unless a guide sets its own. `null` clears it.                                                                                                                        |
+| `display_sequence` | object         | The order guides are shown in, as two lists of guide keys. Guides in `unthrottled` skip the display interval and come first. Each guide can appear only once.                                           |
+
+A field you leave out keeps its current value in Knock. Each guide key in `display_sequence` must name a guide in the environment you push to.
+
+{/* prettier-ignore */}
+</ContentColumn>
+<ExampleColumn>
 
 ```json title="conference-banner/guide.json"
 {
@@ -57,26 +71,6 @@ This guide shows a banner on every page under `/dashboard`. `schema_key` and `sc
 }
 ```
 
-</Accordion>
-</AccordionGroup>
-
-If you're migrating your local guide files into Knock, you can arrange them using the example file structure above and then [push them into Knock](/cli/guide/push) with a single command using `knock guide push --all`.
-
-### Guide groups file
-
-The `groups.json` file holds the environment's guide groups, which set [guide order](/in-app-ui/guides/order-guides#guide-ordering) and [throttling](/in-app-ui/guides/order-guides#guide-throttling). Each environment has one guide group, with the key `default`, that holds every guide in the environment. `knock guide pull --all` writes the file, and `knock guide push --all` pushes it.
-
-The file is an object keyed by guide group key. Each guide group takes the following fields:
-
-| Field              | Type           | Description                                                                                                                                                                                             |
-| ------------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `display_interval` | object or null | How long to wait after a user dismisses a throttled guide before showing the next. `unit` must be `minutes`, `hours`, or `days`, and `value` must be a whole number of 1 or more. `null` means no wait. |
-| `preview_url`      | string or null | The URL that guide previews open, unless a guide sets its own. `null` clears it.                                                                                                                        |
-| `display_sequence` | object         | The order guides are shown in, as two lists of guide keys. Guides in `unthrottled` skip the display interval and come first. Each guide can appear only once.                                           |
-
-A field you leave out keeps its current value in Knock. Each guide key in `display_sequence` must name a guide in the environment you push to.
-
-{/* prettier-ignore */}
 ```json title="groups.json"
 {
   "default": {
@@ -90,7 +84,7 @@ A field you leave out keeps its current value in Knock. Each guide key in `displ
 }
 ```
 
-</ContentColumn>
+</ExampleColumn>
 </Section>
 
 <Section title="knock guide list [flags]" path="/guide/list">
