@@ -18,7 +18,7 @@ Custom webhooks are the right choice when:
 - You are sending events from an internal tool, custom application, or microservice.
 - You need full control over event type identification and field mapping.
 
-For services with pre-built integrations (Stripe, Clerk, WorkOS, Supabase, PostHog), use those dedicated source pages instead. They provide automatic signature verification and pre-configured event types.
+For services with pre-built integrations (Stripe, Clerk, WorkOS, Supabase, PostHog), use those dedicated source pages instead. They provide pre-configured event types, and the Stripe, Clerk, and WorkOS sources also verify webhook signatures.
 
 ## Getting started
 
@@ -205,15 +205,17 @@ Given a payload like:
 
 You could create the following mappings when triggering a workflow:
 
-| Payload path        | Maps to             |
-| ------------------- | ------------------- |
-| `data.assigned_to`  | Recipients          |
-| `data.task_id`      | `data.task_id`      |
-| `data.project.name` | `data.project_name` |
+| Payload path            | Maps to    |
+| ----------------------- | ---------- |
+| `body.data.assigned_to` | Recipients |
+| `body.data`             | Data       |
+
+With these mappings, your workflow templates can reference `data.task_id` and `data.project.name`.
 
 A few things to keep in mind:
 
 - Paths are case-sensitive and follow the structure of your JSON payload.
+- The **Data** parameter takes a single path, and the value at that path must be an object. Knock passes that object to the workflow as its `data`. If the value isn't an object, Knock triggers the workflow with empty `data`. To rename fields or combine values from different parts of the payload, return a new object from a preprocessing script and map its `preprocess.*` path to **Data**.
 - If your source has a [preprocessing script](#preprocessing), the values it returns are available under the `preprocess.*` namespace alongside the raw payload paths. For example, a script that returns `normalized_event` can be mapped using the path `preprocess.normalized_event`.
 - You can map a single event to multiple action parameters.
 - Knock validates that required fields are populated before executing the action. If a required field is missing, the action is skipped and an error appears in the action log.
@@ -239,8 +241,8 @@ To trigger a notification workflow when a task is assigned:
 1. Set the event type path to `body.event_type`.
 2. Wait for a `task.assigned` event to arrive (or send a test event).
 3. Create an action mapping that triggers your `task-assigned` workflow.
-4. Map `data.assigned_to` to **Recipients** and `data.assigned_by` to **Actor**.
-5. Map `data.task_id` and `data.title` to workflow data fields so you can reference them in your notification templates.
+4. Map `body.data.assigned_to` to **Recipients** and `body.data.assigned_by` to **Actor**.
+5. Map `body.data` to **Data** so you can reference `data.task_id` and `data.title` in your notification templates.
 
 ## Debugging
 
@@ -276,6 +278,6 @@ For example, if your service sends payloads with a unique event identifier:
 }
 ```
 
-You would set the idempotency key path to `event_id` so Knock can use it for deduplication.
+You would set the idempotency key path to `body.event_id` so Knock can use it for deduplication.
 
 Events without a value at the configured key path are processed normally. For details on how Knock handles idempotent events, key validation rules, and the default 24-hour idempotency window, see the [source event idempotency](/integrations/sources/streams#source-event-idempotency) section of the sources overview.
