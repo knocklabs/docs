@@ -7,11 +7,14 @@ type AgentFirstSetupProps = {
   children: ReactNode;
   /** Use the combined Knock setup + in-app UI skill prompt. */
   inApp?: boolean;
+  /** Page-specific prompt. Replaces the default setup prompt and is shown in full. */
+  prompt?: string;
 };
 
 export const AgentFirstSetup = ({
   children,
   inApp = false,
+  prompt,
 }: AgentFirstSetupProps) => {
   return (
     <Tabs defaultValue="agent" mt="4">
@@ -21,7 +24,7 @@ export const AgentFirstSetup = ({
       </Tabs.List>
       <Tabs.Panel value="agent">
         <Box mt="4">
-          <AgentSetupPrompt inApp={inApp} />
+          <AgentSetupPrompt inApp={inApp} prompt={prompt} />
         </Box>
       </Tabs.Panel>
       <Tabs.Panel value="manual">

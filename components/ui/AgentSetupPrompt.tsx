@@ -43,34 +43,50 @@ export const AgentSetupPrompt = ({
   return (
     <Box mt="2" rounded="3" border="px" borderColor="gray-4" bg="gray-2" p="5">
       <Stack direction="column" gap="5">
-        <Stack direction="column" gap="0">
-          <Text as="p" size="5" weight="medium" mb="2">
-            Stand up your messaging infrastructure in minutes.
-          </Text>
-          <Stack
-            as="ul"
-            direction="column"
-            gap="2"
-            style={{ listStyle: "none", padding: 0, margin: 0 }}
+        {prompt ? (
+          // Custom prompts are shown in full, so the page's HTML carries the
+          // instructions for agents that read it instead of the markdown.
+          <Text
+            as="p"
+            size="2"
+            style={{
+              margin: 0,
+              whiteSpace: "pre-wrap",
+              overflowWrap: "anywhere",
+            }}
           >
-            {outcomes.map((outcome) => (
-              <Stack
-                as="li"
-                key={outcome}
-                direction="row"
-                alignItems="flex-start"
-                gap="2"
-              >
-                <Text as="span" size="2" color="accent" aria-hidden>
-                  →
-                </Text>
-                <Text as="span" size="2" color="gray">
-                  {outcome}
-                </Text>
-              </Stack>
-            ))}
+            {prompt}
+          </Text>
+        ) : (
+          <Stack direction="column" gap="0">
+            <Text as="p" size="5" weight="medium" mb="2">
+              Stand up your messaging infrastructure in minutes.
+            </Text>
+            <Stack
+              as="ul"
+              direction="column"
+              gap="2"
+              style={{ listStyle: "none", padding: 0, margin: 0 }}
+            >
+              {outcomes.map((outcome) => (
+                <Stack
+                  as="li"
+                  key={outcome}
+                  direction="row"
+                  alignItems="flex-start"
+                  gap="2"
+                >
+                  <Text as="span" size="2" color="accent" aria-hidden>
+                    →
+                  </Text>
+                  <Text as="span" size="2" color="gray">
+                    {outcome}
+                  </Text>
+                </Stack>
+              ))}
+            </Stack>
           </Stack>
-        </Stack>
+        )}
         <AgentPromptActionButton prompt={resolvedPrompt} />
       </Stack>
     </Box>
