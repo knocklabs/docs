@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/AgentPromptActionButton";
 import { AnimatedAgentRuns } from "@/components/ui/AnimatedAgentRuns";
 import { MarketingFooter } from "@/components/ui/MarketingFooter";
-import { KNOCK_SETUP_PROMPT } from "@/components/ui/AgentSetupPrompt";
+import { KNOCK_SETUP_PROMPT } from "@/lib/agentPrompts";
 import {
   CODING_TOOL_OPTIONS,
   CodingToolIcon,

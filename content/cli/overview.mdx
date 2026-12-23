@@ -9,14 +9,21 @@ tags: ["cli", "command line", "cmd", "command-line", "terminal"]
 
 This reference documents every command and flag available in Knock's command-line interface.
 
-The Knock CLI helps you work with your Knock resources right from the terminal.
+The Knock CLI manages your Knock account from the terminal: the messages you send, the data behind them, and how changes reach production. You can run it by hand, in CI/CD, or from an AI agent.
 
 With the CLI, you can:
 
-- Work with your Knock workflows and notification templates locally.
-- Integrate Knock into your CI/CD pipeline to commit changes, and promote them between [environments](/version-control/environments), if you've enabled them.
-- Map your translation files into Knock to localize your notifications.
-- Run a prompt with the [Knock agent](/cli/agent) to inspect your account and update resources.
+- **Work on resources as files.** [Pull](/cli/resources/pull) workflows, guides, email layouts, and other resources into your repository, edit them, then [push](/cli/resources/push) them back.
+- **Build and test messages.** [Create a workflow](/cli/workflow/new) from a template or a list of steps, [validate](/cli/workflow/validate) it, and [run it](/cli/workflow/run) for a recipient.
+- **Send broadcasts.** [Create](/cli/broadcast/new), [test](/cli/broadcast/run), and [send or schedule](/cli/broadcast/send) a one-time message to an audience.
+- **Release changes safely.** Work on a [branch](/cli/branch), [commit](/cli/commit/all) your changes, and [promote](/cli/commit/promote) them between [environments](/version-control/environments), if you've enabled them.
+- **Generate types.** Turn your [workflow](/cli/workflow/generate-types) and [guide](/cli/guide/generate-types) schemas into types for your application code.
+- **Hand work to an agent.** Run a prompt with the [Knock agent](/cli/agent) to inspect your account and update resources.
+- **Start without an account.** Create a temporary Knock account with [`knock signup`](/cli/headless/signup), without opening a browser.
+
+See [all commands](/cli/overview/commands) for the full list.
+
+If you already have a Knock account, [log in](/cli/overview/authentication) with `knock login`. If you're an AI agent and the person you're working with doesn't have an account, run `knock signup --force` to create one they can claim later.
 
 </ContentColumn>
 </Section>
@@ -36,7 +43,7 @@ For other operating systems, you can install the Knock CLI using `npm`, a node p
 
 The Knock CLI is built with Node.js and installable as a `npm` package. You must have `node` and `npm` installed already, with the following versions:
 
-- Node.js: 16.14.0 or higher
+- Node.js: 24 or higher
 - NPM: 7.18.1 or higher
 
 You can find the Knock CLI npm package <a href="https://www.npmjs.com/package/@knocklabs/cli" target="_blank" rel="noopener">here</a>.
@@ -58,6 +65,11 @@ npm install -g @knocklabs/cli
 <Section title="Authentication" path="/overview/authentication">
 <ContentColumn>
 
+How you authenticate depends on whether you have a Knock account:
+
+- **You have an account.** Run `knock login`, or use a service token where you can't open a browser.
+- **You don't have an account.** Run `knock signup` to create a temporary one from the terminal.
+
 **Using your Knock account**
 
 You can authenticate your Knock account against the CLI by running `knock login`. This will open a browser window at `signin.knock.app` where you can sign in, choose the account to continue as, and authorize the CLI to access it. The CLI then uses that account's [region](/manage-your-account/data-residency), so you don't need `--region` after you log in.
@@ -77,6 +89,16 @@ Once authenticated, you can verify it works by running `knock whoami`. If your a
 
 If you need to switch between accounts, you can run `knock logout` to log out of your current account and log in to a different one. If you have accounts in more than one region, use the region menu on the sign-in page to switch between them.
 
+**Creating a temporary account**
+
+If you don't have a Knock account, run `knock signup` to create a temporary one without a browser. This is how an AI agent can set up Knock on its own. Add `--force` to skip the confirmation prompt, which is required when no terminal is attached.
+
+The CLI saves the new account's service token and uses it for the commands you run next. If you're already logged in or have a service token set, the CLI prints the new token instead. Pass it to each command with `KNOCK_SERVICE_TOKEN`.
+
+Knock deletes the account after 24 hours unless a person claims it. To hand it over, run `knock headless claim` with the email of the person who will own it. They get a link and a one-time code to finish the claim. If you already have a Knock account, use `knock login` instead, because claiming a temporary account doesn't merge it with an existing one.
+
+`knock signup` requires Knock CLI 1.8.0 or later. See [headless accounts](/cli/headless) for every command and flag, and [agent registration](/developer-tools/agent-registration) for what the account can do.
+
 **Using a service token**
 
 If you need to authenticate in a remote environment, or want complete control, you can generate a [service token](/developer-tools/service-tokens) in the Knock dashboard. You can specify a service token in all CLI calls, or you can optionally use a configuration file to authenticate all requests.
@@ -89,7 +111,7 @@ A service token doesn't carry a region, so if your account isn't in the US regio
 
 **Setting up a configuration file (optional)**
 
-A service token is required by the CLI for most commands. For convenience, Knock CLI supports a user configuration file, where you can store the service token for the CLI to read automatically rather than having to manually pass in with `--service-token` flag for every command.
+If you use your own service token, most commands need it. For convenience, Knock CLI supports a user configuration file, where you can store the service token for the CLI to read automatically rather than having to manually pass in with `--service-token` flag for every command.
 
 To set up a user configuration file, create a `config.json` file in the Knock CLI's config directory at `~/.config/knock` (macOS/Unix) or `%LOCALAPPDATA%\knock` (Windows), and add the following json:
 
@@ -108,6 +130,14 @@ When Knock CLI detects a user configuration file, it will use the service token 
 knock login
 ```
 
+```bash title="Create a temporary account without a prompt"
+knock signup --force
+```
+
+```bash title="Hand a temporary account to a person"
+knock headless claim --email=person@example.com
+```
+
 ```bash title="Verify your service token"
 knock whoami --service-token=XXX
 ```
@@ -115,6 +145,146 @@ knock whoami --service-token=XXX
 ```bash title="Use a service token for an EU account"
 export KNOCK_REGION=eu
 knock whoami --service-token=XXX
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="Commands" path="/overview/commands">
+<ContentColumn>
+
+Most commands follow the pattern `knock <resource> <action>`, such as `knock workflow pull`. Run any command with `--help` to see its arguments and flags.
+
+**Account and access**
+
+| Command                                                  | What it does                                                          |
+| -------------------------------------------------------- | --------------------------------------------------------------------- |
+| [`knock login`, `logout`, `whoami`](/cli/authentication) | Sign in with your Knock account and check which account you're using. |
+| [`knock signup`](/cli/headless/signup)                   | Create a temporary account without a browser.                         |
+| [`knock headless`](/cli/headless)                        | Check a temporary account's status, or hand it to a person to claim.  |
+
+**Your whole project**
+
+| Command                             | What it does                                                      |
+| ----------------------------------- | ----------------------------------------------------------------- |
+| [`knock init`](/cli/resources/init) | Create a `knock.json` file that says where your Knock files live. |
+| [`knock pull`](/cli/resources/pull) | Download your resources as local files.                           |
+| [`knock push`](/cli/resources/push) | Upload your local files to Knock.                                 |
+
+**Messages and content**
+
+| Command                                   | What it does                                                               |
+| ----------------------------------------- | -------------------------------------------------------------------------- |
+| [`knock workflow`](/cli/workflow)         | Build, test, activate, and generate types for workflows.                   |
+| [`knock broadcast`](/cli/broadcast)       | Build, test, send, schedule, and cancel broadcasts.                        |
+| [`knock guide`](/cli/guide)               | Build and activate in-app guides, manage guide groups, and generate types. |
+| [`knock message-type`](/cli/message-type) | Define the in-app message types that guides use.                           |
+| [`knock layout`](/cli/email-layout)       | Manage the layouts that wrap your emails.                                  |
+| [`knock partial`](/cli/partial)           | Manage reusable pieces of template content.                                |
+| [`knock translation`](/cli/translation)   | Manage translation files for localized messages.                           |
+| [`knock asset`](/cli/asset)               | Upload images to use in your templates.                                    |
+
+**Audiences and data**
+
+| Command                                           | What it does                                        |
+| ------------------------------------------------- | --------------------------------------------------- |
+| [`knock audience`](/cli/audience)                 | Manage the groups of users you send to.             |
+| [`knock schema`](/cli/schema)                     | Sync user, tenant, and object schemas.              |
+| [`knock goal`](/cli/goal)                         | Define the events that count as a conversion.       |
+| [`knock source`](/cli/source)                     | View the sources that send events to Knock.         |
+| [`knock warehouse`](/cli/warehouse)               | View the data warehouses connected to your account. |
+| [`knock warehouse-sync`](/cli/warehouse-sync)     | Manage and run syncs from a warehouse into Knock.   |
+| [`knock reusable-request`](/cli/reusable-request) | Manage HTTP requests shared between workflows.      |
+
+**Account settings**
+
+| Command                                                 | What it does                                                       |
+| ------------------------------------------------------- | ------------------------------------------------------------------ |
+| [`knock environment`](/cli/environment)                 | List your environments.                                            |
+| [`knock channel`](/cli/channel)                         | List your configured channels.                                     |
+| [`knock variable`](/cli/variable)                       | Manage variables and secrets, with overrides for each environment. |
+| [`knock tag`](/cli/tag)                                 | Manage the tags that label your resources.                         |
+| [`knock preference-category`](/cli/preference-category) | Manage the categories used in recipient preferences.               |
+
+**Version control**
+
+| Command                       | What it does                                 |
+| ----------------------------- | -------------------------------------------- |
+| [`knock branch`](/cli/branch) | Create, switch, rebase, and merge branches.  |
+| [`knock commit`](/cli/commit) | Commit, review, promote, and revert changes. |
+
+**Agents and the API**
+
+| Command                           | What it does                                                                |
+| --------------------------------- | --------------------------------------------------------------------------- |
+| [`knock agent`](/cli/agent)       | Run a prompt with the Knock agent.                                          |
+| [`knock mapi`](/cli/mapi)         | Call any Management API endpoint, including ones without their own command. |
+| [`knock feedback`](/cli/feedback) | Send feedback to the Knock team.                                            |
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Get help with any command"
+knock --help
+knock workflow --help
+knock workflow push --help
+```
+
+```bash title="Read output as JSON"
+knock workflow list --json
+```
+
+```bash title="Call an endpoint directly"
+knock mapi list
+```
+
+</ExampleColumn>
+</Section>
+
+<Section title="Make and release a change" path="/overview/making-changes">
+<ContentColumn>
+
+Most work with the CLI follows the same steps:
+
+1. **Set up your project.** Run [`knock init`](/cli/resources/init) once, then [`knock pull`](/cli/resources/pull) to download your resources.
+2. **Edit the files.** Each resource has a documented file structure, such as the [workflow file structure](/cli/workflow/file-structure).
+3. **Validate.** Check a resource with its `validate` command. Knock reports errors without saving anything.
+4. **Push.** Send your changes to Knock. Add `--commit` to publish them in the same step.
+5. **Test.** Run the workflow for a recipient with [`knock workflow run`](/cli/workflow/run).
+6. **Promote.** If you've enabled [environments](/version-control/environments), move the commit to the next one with [`knock commit promote`](/cli/commit/promote).
+
+**Which changes need a commit**
+
+Workflows, guides, message types, email layouts, partials, translations, audiences, and reusable requests are versioned. A push saves them, and a [commit](/version-control/commits) publishes them.
+
+Other resources work differently:
+
+- Broadcasts, goals, recipient schemas, and variables aren't committed. A push updates them right away.
+- Tags and preference categories are shared by your whole account. A push changes them in every environment right away.
+- Warehouse syncs publish when you push with `--commit`, but you don't promote them. Push them to each environment instead.
+
+To run these steps from CI/CD, see [integrating Knock into CI/CD](/tutorials/integrating-into-cicd).
+
+</ContentColumn>
+<ExampleColumn>
+
+```bash title="Set up a project"
+knock init
+knock pull
+```
+
+```bash title="Create and publish a workflow"
+knock workflow new --key=welcome --steps=email
+knock workflow validate welcome
+knock workflow push welcome --commit -m "Add welcome workflow"
+```
+
+```bash title="Test it without sending a message"
+knock workflow run welcome --recipients=user_1 --sandbox-mode
+```
+
+```bash title="Promote it to production"
+knock commit promote --to=production
 ```
 
 </ExampleColumn>
