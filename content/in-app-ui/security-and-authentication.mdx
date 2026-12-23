@@ -467,72 +467,97 @@ You can limit access to the endpoints that can be called with a public API key b
 You can ensure that **no other actions** can be taken on any other resources by setting the `explicit_grants` option to `true` when generating the user token. Without this option, the token can access all of the user's own resources. Objects, Slack, and Microsoft Teams [require a grant](#endpoints-that-require-a-grant) with or without it.
 
 <Table
-  headers={["Type", "Grants", "Description"]}
+  headers={["Type", "Grants", "Required from version", "Description"]}
   rows={[
     [
       "Read profile",
       "user/read",
+      "1",
       "Allow the token to read the user's profile.",
     ],
     [
       "Write profile",
       "user/write",
+      "1",
       "Allow the token to write to the user's profile.",
     ],
     [
       "Read feed",
       "user/feed_read",
+      "1",
       "Allow the token to read the user's feed and feed settings, and the user's messages on every channel.",
     ],
     [
       "Write feed",
       "user/feed_write",
+      "1",
       "Allow the token to update the status of the user's messages on every channel except guides (e.g. mark as read, seen, or archived), and to delete them in bulk.",
     ],
     [
       "Read schedules",
       "user/schedule_read",
+      "1",
       "Allow the token to read the user's workflow schedules.",
     ],
     [
       "Read guides",
       "user/guide_read",
+      "1",
       "Allow the token to read the user's guides.",
     ],
     [
       "Write guides",
       "user/guide_write",
+      "1",
       "Allow the token to perform message actions on the user's guides (e.g. mark as seen, interacted, or archived).",
     ],
     [
       "Read preferences",
       "preferences/read",
+      "1",
       "Allow the token to read the user's preferences.",
     ],
     [
       "Write preferences",
       "preferences/write",
+      "1",
       "Allow the token to write to the user's preferences.",
     ],
     [
       "Read channel data",
       "channel_data/read",
+      "1",
       "Allow the token to read the channel data for the user.",
     ],
     [
       "Write channel data",
       "channel_data/write",
+      "1",
       "Allow the token to write the channel data for the user.",
     ],
     [
       "Read Slack channels",
       "slack/channels_read",
-      "Allow the token to list a tenant's Slack channels, and to check, connect, and disconnect its Slack connection.",
+      "1",
+      "Allow the token to check a tenant's Slack connection and list its Slack channels. On version 1, it also allows the token to connect and disconnect Slack.",
+    ],
+    [
+      "Write Slack channels",
+      "slack/channels_write",
+      "2",
+      "Allow the token to connect and disconnect Slack for a tenant. Also grants read access.",
     ],
     [
       "Read Microsoft Teams channels",
       "ms_teams/channels_read",
-      "Allow the token to list a tenant's teams and channels, and to check, connect, and disconnect its Microsoft Teams connection.",
+      "1",
+      "Allow the token to check a tenant's Microsoft Teams connection and list its teams and channels. On version 1, it also allows the token to connect and disconnect Microsoft Teams.",
+    ],
+    [
+      "Write Microsoft Teams channels",
+      "ms_teams/channels_write",
+      "2",
+      "Allow the token to connect and disconnect Microsoft Teams for a tenant. Also grants read access.",
     ],
   ]}
 />
@@ -565,6 +590,24 @@ Grant keys use your account's [region](/manage-your-account/data-residency) API 
       "user/feed_read": [{}],
       "preferences/read": [{}],
       "channel_data/read": [{}]
+    }
+  }
+}
+```
+
+### Grants versions
+
+You can set the `grants_version` claim on your signed user token to choose which grants Knock requires. Knock adds a version when it starts requiring a grant that existing tokens don't carry, so the tokens you already sign keep working until you opt in. A token without the claim currently uses version 1.
+
+The **Required from version** column in the [grants table](#limiting-access-to-specific-resources) shows the version where each grant becomes required. For example, on version 2, connecting and disconnecting Slack or Microsoft Teams requires `slack/channels_write` or `ms_teams/channels_write`.
+
+```json title="Example of a user token on grants version 2"
+{
+  "sub": "<user_id>",
+  "grants_version": 2,
+  "grants": {
+    "https://api.knock.app/v1/objects/$tenants/<tenant_id>": {
+      "slack/channels_write": [{}]
     }
   }
 }
