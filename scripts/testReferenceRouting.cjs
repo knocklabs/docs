@@ -7,7 +7,6 @@ const {
   getRewrittenUrl,
   unstable_getResponseFromNextConfig,
 } = require("next/experimental/testing/server");
-const nextConfig = require("../next.config.js");
 const { getAtPointer } = require("../lib/jsonPointer.ts");
 const {
   getResourcePaths,
@@ -36,7 +35,21 @@ async function main() {
     }
   }
 
+  const nextConfig = await require("../next.config.js");
   const origin = "https://docs.knock.app";
+  // Vercel normalizes /_next/data/<build>/...json before looking up files.
+  // The normalized path must already resolve to the resource at that point.
+  const { beforeFiles = [] } = await nextConfig.rewrites();
+  const dataResponse = await unstable_getResponseFromNextConfig({
+    nextConfig: { ...nextConfig, rewrites: async () => beforeFiles },
+    url: origin + "/api-reference/workflows/trigger",
+    headers: { "x-nextjs-data": "1" },
+  });
+  assert.equal(
+    getRewrittenUrl(dataResponse),
+    origin + "/api-reference/workflows",
+  );
+
   for (const [path, destination] of [
     ["/api-reference/users/get", "/api-reference/users"],
     ["/api-reference/users/feeds/list_items", "/api-reference/users"],

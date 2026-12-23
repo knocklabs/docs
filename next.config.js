@@ -884,13 +884,17 @@ const nextConfig = {
   },
 
   async rewrites() {
-    return [
+    // Resolve section URLs before Vercel looks up static files. A later
+    // rewrite can serve the resource HTML for a /_next/data JSON request.
+    const beforeFiles = [
       ...referenceRewrites(
         require("./data/specs/api/resources/_sections.json"),
       ),
       ...referenceRewrites(
         require("./data/specs/mapi/resources/_sections.json"),
       ),
+    ];
+    const afterFiles = [
       // OpenAPI specs at conventional paths
       // API spec (primary Knock API)
       {
@@ -928,6 +932,7 @@ const nextConfig = {
         destination: "/api/openapi?spec=mapi&format=yaml",
       },
     ];
+    return { beforeFiles, afterFiles };
   },
 };
 
