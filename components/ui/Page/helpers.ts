@@ -190,9 +190,10 @@ const scrollToElementWithPadding = (
  * This allows other functions to wait for the page to be ready before running
  */
 const useIsPageReady = (enabled: boolean) => {
-  const [isReady, setIsReady] = useState(false);
-  const router = useRouter();
-  const basePath = router.pathname.split("/")[1];
+  // Next can reuse the layout across resources. Wait for the new page's
+  // sections to settle before scrolling or observing the active section.
+  const [readyPath, setReadyPath] = useState<string | null>(null);
+  const { asPath } = useRouter();
 
   useLayoutEffect(() => {
     if (!enabled) return;
@@ -205,7 +206,7 @@ const useIsPageReady = (enabled: boolean) => {
         stableCount += 1;
         if (stableCount >= maxStableChecks) {
           clearInterval(interval);
-          setIsReady(true);
+          setReadyPath(asPath);
         }
       } else {
         stableCount = 0;
@@ -215,9 +216,9 @@ const useIsPageReady = (enabled: boolean) => {
 
     // Cleanup on unmount or dependency change
     return () => clearInterval(interval);
-  }, [router.asPath, basePath, enabled]);
+  }, [asPath, enabled]);
 
-  return isReady;
+  return enabled && readyPath === asPath;
 };
 
 export const useInitialScrollState = (enabled: boolean) => {

@@ -22,6 +22,10 @@ function referenceRewrites(sections) {
 const nextConfig = {
   pageExtensions: ["js", "jsx", "mdx", "ts", "tsx"],
   poweredByHeader: false,
+  // All navigable docs live in pages/. The App Router filter incorrectly
+  // matches /api-reference/users, forcing a full reload on section links.
+  // Revisit this when adding navigable pages under app/.
+  experimental: { clientRouterFilter: false },
   outputFileTracingIncludes: {
     "/api/md/*": ["./public/**/*.md"],
   },
