@@ -15,7 +15,7 @@ function subscribe(callback: () => void) {
   return () => subscribers.delete(callback);
 }
 
-function getSnapshot() {
+export function getHighlightedPath() {
   return currentHighlightedPath;
 }
 
@@ -28,7 +28,7 @@ function getServerSnapshot() {
  * This stays in sync with URL changes from replaceState.
  */
 export function useHighlightedPath() {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return useSyncExternalStore(subscribe, getHighlightedPath, getServerSnapshot);
 }
 
 export const stripPrefix = (path: string) => {
