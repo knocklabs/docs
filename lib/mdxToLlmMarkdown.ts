@@ -1,12 +1,13 @@
 import fs from "fs";
 import path from "path";
+import { KNOCK_IN_APP_SETUP_PROMPT, KNOCK_SETUP_PROMPT } from "./agentPrompts";
 
 /**
  * Helpers for turning the custom MDX components used in our docs into plain
  * markdown for the "Copy for LLM" / llms.txt output.
  *
  * The docs render several React components that have no markdown equivalent. The
- * two that matter here are:
+ * ones that matter here are:
  *
  *   - `<Typedoc file="..." />`, which inlines an auto-generated SDK reference
  *     page from `/typedocs`. Without resolving it, an SDK component page like
@@ -15,7 +16,11 @@ import path from "path";
  *     Those appear both inside the inlined typedoc content and directly in
  *     hand-written pages.
  *
- * We convert both to markdown so the copied content is actually useful to an
+ *   - `<AgentFirstSetup>`, which shows a copyable agent prompt beside the manual
+ *     steps. The prompt lives in a component, so without converting it the
+ *     markdown has no prompt at all.
+ *
+ * We convert these to markdown so the copied content is actually useful to an
  * LLM. The attribute list format mirrors the one produced by
  * `scripts/generateApiMarkdown.ts` (`- **name** (type) *required* - description`).
  */
@@ -376,14 +381,47 @@ export const resolveTypedocReferences = (
   });
 
 /**
+ * Replaces each `<AgentFirstSetup>` wrapper with its agent prompt, followed by
+ * the manual steps it wraps. Prompt selection matches `AgentSetupPrompt`.
+ */
+export const convertAgentSetupToMarkdown = (content: string): string => {
+  const openTag = "<AgentFirstSetup";
+  const start = content.indexOf(openTag);
+  if (start === -1) return content;
+
+  const { end } = findOpeningTagEnd(content, start + openTag.length);
+  const attributes = parseJsxAttributes(
+    content.slice(start + openTag.length, end - 1),
+  );
+  const prompt =
+    asString(attributes.prompt) ||
+    (attributes.inApp ? KNOCK_IN_APP_SETUP_PROMPT : KNOCK_SETUP_PROMPT);
+
+  const converted = [
+    "**Set up with an agent.** Give your coding agent this prompt:",
+    `\`\`\`text\n${prompt}\n\`\`\``,
+    "**Set up manually.** Follow the steps below:",
+  ].join("\n\n");
+
+  return (
+    content.slice(0, start) +
+    converted +
+    "\n\n" +
+    convertAgentSetupToMarkdown(
+      content.slice(end).replace("</AgentFirstSetup>", "").trimStart(),
+    )
+  );
+};
+
+/**
  * Prepares raw MDX for LLM/markdown output: inlines `<Typedoc>` references, then
- * converts the `<Attributes>` components (including any that came from the
- * inlined typedoc content) into markdown lists.
+ * converts the `<AgentFirstSetup>` and `<Attributes>` components (including any
+ * that came from the inlined typedoc content) into markdown.
  */
 export const convertMdxForLlm = (
   content: string,
   typedocsDir: string,
 ): string => {
   const withTypedocs = resolveTypedocReferences(content, typedocsDir);
-  return convertAttributesToMarkdown(withTypedocs);
+  return convertAttributesToMarkdown(convertAgentSetupToMarkdown(withTypedocs));
 };
