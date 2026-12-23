@@ -10,7 +10,7 @@ import { Check, ChevronRight, Link } from "lucide-react";
 
 const AccordionGroup = ({ children }) => (
   <div
-    className="[&>div]:border-0 [&>div]:rounded-none [&>div>button]:rounded-none [&>div]:mb-0 overflow-hidden mt-0 mb-6 rounded-xl divide-y divide-inherit border dark:border-zinc-800"
+    className="[&>div]:border-0 [&>div]:rounded-none [&>div>button]:rounded-none [&>div]:mb-0 w-full overflow-hidden mt-0 mb-6 rounded-xl divide-y divide-inherit border dark:border-zinc-800"
     role="list"
   >
     {children}
