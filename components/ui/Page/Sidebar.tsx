@@ -4,7 +4,7 @@ import { TgphComponentProps } from "@telegraph/helpers";
 import { Box, Stack } from "@telegraph/layout";
 import { Tag } from "@telegraph/tag";
 import { useRouter } from "next/router";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import {
   CollapsibleNavItem,
   type CollapsibleNavItemProps,
@@ -12,9 +12,11 @@ import {
 import { NavItem } from "../NavItem";
 import { usePageContext } from "../Page";
 import {
+  getHighlightedPath,
   highlightResource,
   isPathTheSame,
   stripPrefix,
+  stripTrailingSlash,
   updateNavStyles,
   useHighlightedPath,
   useIsPageReady,
@@ -90,6 +92,14 @@ const ItemWithSubpages = ({
   const [isOpen, setIsOpen] = useState(
     defaultOpen ?? getOpenState(section.pages ?? [], slug, pathNoHash),
   );
+  // Set when the reader collapses this section, so scrolling the page doesn't
+  // reopen it. Cleared when they reopen it or navigate to a page inside it.
+  const isManuallyCollapsedRef = useRef(false);
+
+  const onToggle = (open: boolean) => {
+    isManuallyCollapsedRef.current = !open;
+    setIsOpen(open);
+  };
 
   // Update isOpen when the path changes
   useEffect(() => {
@@ -102,7 +112,9 @@ const ItemWithSubpages = ({
           slug,
           pathNoHash,
         );
-        setIsOpen(defaultOpen ?? isDeterminedOpen);
+        const shouldOpen = defaultOpen ?? isDeterminedOpen;
+        if (shouldOpen) isManuallyCollapsedRef.current = false;
+        setIsOpen(shouldOpen);
       }
     }
   }, [section, slug, pathNoHash, isOpen, defaultOpen, initializedOnPath]);
@@ -110,12 +122,16 @@ const ItemWithSubpages = ({
   // Create the debounced function once when component mounts
   // This helps produce a smoother experience when scrolling fast
   const debouncedHighlight = debounce((path: string) => {
-    // Open the collapsible nav item
-    setIsOpen(true);
+    // Open the collapsible nav item, unless the reader collapsed it
+    if (!isManuallyCollapsedRef.current) {
+      setIsOpen(true);
+    }
     // This can get triggered when the page moves, but moving the page can highlight a new
     // item and focus it, which breaks keyboard navigation of search.
     // So when the search is open, we skip the focus.
-    if (!isSearchOpen) {
+    // Toggling a section re-runs the observer, so we also skip paths that are already
+    // highlighted. Otherwise the sidebar scrolls to an item that didn't change.
+    if (!isSearchOpen && stripTrailingSlash(path) !== getHighlightedPath()) {
       highlightResource(path);
     }
   }, 300); // The lower the number here, the quicker the highlight, but can get laggy if too low
@@ -184,7 +200,7 @@ const ItemWithSubpages = ({
       isBeta={section?.isBeta}
       isLegacy={section?.isLegacy}
       isOpen={isOpen}
-      setIsOpen={setIsOpen}
+      setIsOpen={onToggle}
     >
       {(section.pages ?? []).map((page, index) => {
         if (page?.pages?.length > 0) {

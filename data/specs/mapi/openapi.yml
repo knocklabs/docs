@@ -2921,13 +2921,14 @@ components:
           x-struct: null
           x-validate: null
         status:
-          description: The status of the run. A run is `did_not_finish` when it never reported an end and a later run has started since. That status changes if the run ends later.
+          description: The status of the run. A run is `did_not_finish` when it never reported an end and a later run has started since. That status changes if the run ends later. A run is `system_issue` when a problem on Knock's side stopped it. The next run picks up the changes it missed.
           enum:
             - running
             - completed
             - completed_with_errors
             - failed
             - did_not_finish
+            - system_issue
           type: string
           x-struct: null
           x-validate: null
@@ -34473,8 +34474,10 @@ paths:
         resource that matches its version before the commit, and returns that new commit.
         Uncommitted changes to the resource are discarded.
 
-        Most resources can only be reverted in the development environment or a branch, unless
-        writes are allowed in every environment.
+        When all environments are writeable, resources can only be reverted in their origin
+        environment or a branch of it.
+
+        Otherwise, resources can only be reverted in development or branches.
       operationId: revertCommit
       parameters:
         - description: The ID of the commit to revert.

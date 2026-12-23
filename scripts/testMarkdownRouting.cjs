@@ -5,6 +5,13 @@ const path = require("node:path");
 const { NextRequest } = require("next/server");
 const { proxy } = require("../proxy.ts");
 const handler = require("../pages/api/md/[...slug].ts").default;
+const {
+  addAgentMarkdownHeader,
+  KNOCK_IN_APP_SETUP_PROMPT,
+  KNOCK_SETUP_PROMPT,
+  NO_ACCOUNT_INSTRUCTIONS,
+} = require("../lib/agentPrompts.ts");
+const { convertAgentSetupToMarkdown } = require("../lib/mdxToLlmMarkdown.ts");
 
 function response() {
   return {
@@ -48,6 +55,10 @@ async function main() {
   );
   assert.match(markdownHomeBody, /^# Knock Documentation/);
   assert.ok(markdownHomeBody.length > 500);
+  // The no-account steps come before the first section of links.
+  assert.ok(
+    markdownHomeBody.split("\n## ")[0].includes(NO_ACCOUNT_INSTRUCTIONS),
+  );
 
   const htmlHome = proxy(
     new NextRequest("https://docs.knock.app/", {
@@ -139,9 +150,38 @@ async function main() {
       assert.match(res.headers["Content-Type"], /text\/markdown/);
       assert.equal(res.headers.Vary, "Accept, Accept-Encoding");
       if (method === "HEAD") assert.equal(res.body, "");
-      else assert.ok(res.body.length > 0);
+      else assert.ok(res.body.includes(NO_ACCOUNT_INSTRUCTIONS));
     }
   }
+  // Quick starts export the agent prompt that the page shows in a component.
+  for (const [page, prompt] of [
+    ["general", KNOCK_SETUP_PROMPT],
+    ["react", KNOCK_IN_APP_SETUP_PROMPT],
+    ["nextjs", KNOCK_IN_APP_SETUP_PROMPT],
+  ]) {
+    const res = response();
+    await handler(
+      {
+        method: "GET",
+        query: { slug: ["getting-started", "quick-start", page] },
+      },
+      res,
+    );
+    assert.equal(res.code, 200, page);
+    assert.match(res.body, /^---\n[\s\S]*?\n---\n\n> For AI agents:/, page);
+    assert.ok(res.body.includes(prompt), page);
+    assert.ok(!res.body.includes("AgentFirstSetup"), page);
+  }
+  assert.match(
+    addAgentMarkdownHeader("# Title"),
+    /^> For AI[\s\S]*\n\n# Title$/,
+  );
+  const customPrompt = convertAgentSetupToMarkdown(
+    "<AgentFirstSetup\n  prompt={`Render <Feed> in the app.`}\n>\n\nSteps\n\n</AgentFirstSetup>",
+  );
+  assert.match(customPrompt, /```text\nRender <Feed> in the app\.\n```/);
+  assert.match(customPrompt, /Steps/);
+
   const res = response();
   await handler({ method: "POST", query: { slug: ["cli"] } }, res);
   assert.equal(res.code, 405);

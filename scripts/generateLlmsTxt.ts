@@ -29,6 +29,7 @@ import {
 import { getSidebarContent } from "../components/ui/ApiReference/helpers";
 
 import { readOpenApiSpec, readStainlessSpec } from "../lib/openApiSpec";
+import { NO_ACCOUNT_INSTRUCTIONS } from "../lib/agentPrompts";
 import { convertMdxForLlm } from "../lib/mdxToLlmMarkdown";
 import {
   MAPI_REFERENCE_OVERVIEW_CONTENT,
@@ -350,8 +351,14 @@ async function generateAllLlmsFiles() {
     }
 
     // Initialize content arrays
-    const indexContent = ["# Knock Documentation\n"];
-    const fullContent = ["# Knock Documentation\n"];
+    const indexContent = [
+      "# Knock Documentation\n",
+      `${NO_ACCOUNT_INSTRUCTIONS}\n`,
+    ];
+    const fullContent = [
+      "# Knock Documentation\n",
+      `${NO_ACCOUNT_INSTRUCTIONS}\n`,
+    ];
 
     // OpenAPI SPECIFICATIONS
     indexContent.push("## OpenAPI specifications\n");

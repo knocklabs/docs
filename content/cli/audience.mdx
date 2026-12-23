@@ -19,13 +19,78 @@ When audiences are pulled from Knock, they are stored in directories named by th
 {/* prettier-ignore */}
 <PreTextDiagram description="Local audience files structure">
 {`audiences/
-└── new-signups/
+└── trial-users/
     └── audience.json`}
 </PreTextDiagram>
+
+A dynamic audience includes every user who matches its segments. Conditions in a segment are joined with AND, and segments are joined with OR. The example `trial-users` audience includes users on a trial plan, and users on the free plan who own a workspace.
+
+A static audience has no segments. You [add its members](/recipients/audiences) separately, for example with the API or a CSV upload.
 
 If you're migrating your local audience files into Knock, you can arrange them using the example file structure above and then push them into Knock with a single command using [`knock audience push --all`](/cli/audience/push).
 
 </ContentColumn>
+<ExampleColumn>
+
+<AccordionGroup>
+<Accordion
+  title="`trial-users/audience.json`"
+  anchorSlug="example-trial-users-audience-json"
+>
+
+```json
+{
+  "$schema": "https://schemas.knock.app/cli/audience.json",
+  "name": "Trial users",
+  "description": "Users who haven't paid yet.",
+  "type": "dynamic",
+  "segments": [
+    {
+      "conditions": [
+        {
+          "property": "recipient.plan",
+          "operator": "equal_to",
+          "argument": "trial"
+        }
+      ]
+    },
+    {
+      "conditions": [
+        {
+          "property": "recipient.plan",
+          "operator": "equal_to",
+          "argument": "free"
+        },
+        {
+          "property": "recipient.role",
+          "operator": "equal_to",
+          "argument": "owner"
+        }
+      ]
+    }
+  ]
+}
+```
+
+</Accordion>
+<Accordion
+  title="`beta-testers/audience.json`"
+  anchorSlug="example-beta-testers-audience-json"
+>
+
+```json
+{
+  "$schema": "https://schemas.knock.app/cli/audience.json",
+  "name": "Beta testers",
+  "description": "Users who signed up to try new features early.",
+  "type": "static"
+}
+```
+
+</Accordion>
+</AccordionGroup>
+
+</ExampleColumn>
 </Section>
 
 <Section title="knock audience list [flags]" path="/audience/list">

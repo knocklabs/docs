@@ -21,9 +21,32 @@ See a <a href="https://in-app-demo.knock.app/" target="_blank" rel="noopener">li
 
 ## Getting started
 
-To use this example, you'll need <a href="https://dashboard.knock.app" target="_blank">an account on Knock</a>, as well as an in-app feed channel with a workflow that produces in-app feed messages. You'll also need:
+<AgentFirstSetup
+  title="Add an in-app feed to your React app in minutes."
+  outcomes={[
+    "Set up a Knock account, or create a temporary one you can claim",
+    "Get your public API key and feed channel ID",
+    "Add the feed component to your app",
+    "Send a test message to check that it works",
+  ]}
+  prompt={`Add a Knock in-app notification feed to this React app.
 
-- A public API key for the Knock environment (set as `KNOCK_PUBLIC_API_KEY`)
+1. Set up a Knock account. Ask me whether I already have a Knock account. If I don't, follow https://knock.app/auth.md to create a temporary account now instead of sending me to sign up. I can claim it later.
+
+2. Get the two values the feed needs. Follow https://knock.app/auth.md to exchange your service token for the environment's public API key. Run "knock channel list --json" to find the ID of the in-app feed channel. Use the channel's ID, not its key. Add both values to the app's environment variables, and never put a secret API key in browser code.
+
+3. Add the feed. Install @knocklabs/react, then follow the example at https://docs.knock.app/in-app-ui/react/feed.md. Wrap the app in KnockProvider and KnockFeedProvider, pass the signed-in user's ID to KnockProvider, and render the notification button and popover in the app's header or navigation.
+
+4. Test it. Create and publish a workflow with an in-app feed step, trigger it for a test user, and check that the message appears in the feed. If I already had an account, check with me before you publish.
+
+5. If you created a temporary account, ask for my email address and give me the claim link and code. Knock deletes the account 24 hours after you create it unless I claim it.`}
+   >
+
+To use this example, you'll need an account on Knock, as well as an in-app feed channel with a workflow that produces in-app feed messages. <a href="https://dashboard.knock.app/signup" target="_blank">Create a Knock account</a> if you don't already have one. If you're working with an AI agent, it can create a temporary account for you to claim. Point it at <a href="https://knock.app/auth.md" target="_blank">knock.app/auth.md</a>.
+
+You'll also need:
+
+- A [public API key](/developer-tools/api-keys) for the Knock environment (set as `KNOCK_PUBLIC_API_KEY`)
 - The channel ID for the in-app feed (set as `KNOCK_FEED_CHANNEL_ID`)
 
 <Callout
@@ -44,6 +67,8 @@ To use this example, you'll need <a href="https://dashboard.knock.app" target="_
   }
 />
 
+</AgentFirstSetup>
+
 ## Installing dependencies
 
 ```bash title="Installing dependencies"
@@ -62,7 +87,7 @@ To add a real-time notifications feed to your product, you can use the out-of-th
       By default, Knock feeds are accessible to anyone who has the feed ID. This makes it
       easy to get started while you build. To secure your feed before you release it
       to your users, enable enhanced security mode in your Knock dashboard and pass a signed
-      {" "}<code>userToken</code> as a prop to the <code>KnockFeedProvider</code> component.
+      {" "}<code>userToken</code> as a prop to the <code>KnockProvider</code> component.
 
       For more information, visit <a href="/in-app-ui/security-and-authentication">the security and authentication documentation</a>{" "}
       for client-side applications.
@@ -91,6 +116,8 @@ const YourAppLayout = () => {
     <KnockProvider
       apiKey={process.env.KNOCK_PUBLIC_API_KEY}
       user={{ id: user.id }}
+      // Required when enhanced security mode is on
+      // userToken={user.knockUserToken}
     >
       <KnockFeedProvider feedId={process.env.KNOCK_FEED_CHANNEL_ID}>
         <>
@@ -268,7 +295,8 @@ const onOpen = ({ store, feedClient }) => {
       <a href="/in-app-ui/security-and-authentication#errors-establishing-a-real-time-socket-connection">
         update your application's Content Security Policy
       </a>{" "}
-      to allow Knock to connect WebSockets.
+      to allow connections to <code>https://*.knock.app</code> and{" "}
+      <code>wss://*.knock.app</code>.
     </>
   }
 />

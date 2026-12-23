@@ -35,11 +35,132 @@ In addition to channel steps, a broadcast may contain [branch](/workflows/functi
     └── broadcast.json`}
 </PreTextDiagram>
 
+Each `channel_key` takes the channel's key, not the channel ID that Knock's client SDKs use. See [channel keys and channel IDs](/cli/workflow/file-structure).
+
+The example `product-update` broadcast sends an in-app feed message and an email to an audience. Replace each `channel_key` and the `target_audience_key` with ones from your account.
+
 Pulled files include a `$schema` property that points to `https://schemas.knock.app/cli/broadcast.json`.
 
 If you're migrating your local broadcast files into Knock, you can arrange them using the example file structure above and then push them into Knock with [`knock broadcast push --all`](/cli/broadcast/push).
 
 </ContentColumn>
+<ExampleColumn>
+
+<AccordionGroup>
+<Accordion
+  title="`product-update/broadcast.json`"
+  anchorSlug="example-product-update-broadcast-json"
+>
+
+```json
+{
+  "$schema": "https://schemas.knock.app/cli/broadcast.json",
+  "name": "Product update",
+  "description": "Announces the new reporting dashboard.",
+  "categories": ["product-updates"],
+  "target_audience_key": "trial-users",
+  "settings": {
+    "is_commercial": true,
+    "override_preferences": false
+  },
+  "steps": [
+    {
+      "ref": "in_app_feed_1",
+      "type": "channel",
+      "channel_key": "in-app-feed",
+      "template": {
+        "action_url": "{{ vars.app_url }}/reports",
+        "markdown_body@": "in_app_feed_1/markdown_body.md"
+      }
+    },
+    {
+      "ref": "email_1",
+      "type": "channel",
+      "channel_key": "postmark",
+      "template": {
+        "settings": { "layout_key": "default" },
+        "subject": "Meet your new reporting dashboard",
+        "visual_blocks@": "email_1/visual_blocks.json"
+      }
+    }
+  ]
+}
+```
+
+</Accordion>
+<Accordion
+  title="`product-update/in_app_feed_1/markdown_body.md`"
+  anchorSlug="example-product-update-in-app-feed-1-markdown-body-md"
+>
+
+```markdown
+Hi {{ recipient.name }}, your new **reporting dashboard** is ready.
+```
+
+</Accordion>
+<Accordion
+  title="`product-update/email_1/visual_blocks.json`"
+  anchorSlug="example-product-update-email-1-visual-blocks-json"
+>
+
+```json
+[
+  {
+    "type": "markdown",
+    "variant": "default",
+    "version": 1,
+    "layout_attrs": {
+      "padding_top": 8,
+      "padding_right": 4,
+      "padding_bottom": 8,
+      "padding_left": 4
+    },
+    "content@": "visual_blocks/1.content.md"
+  },
+  {
+    "type": "button_set",
+    "version": 1,
+    "layout_attrs": {
+      "column_gap": 8,
+      "horizontal_align": "left",
+      "padding_top": 8,
+      "padding_right": 4,
+      "padding_bottom": 8,
+      "padding_left": 4
+    },
+    "buttons": [
+      {
+        "label": "Open reports",
+        "action": "{{ vars.app_url }}/reports",
+        "variant": "solid",
+        "size_attrs": { "is_fullwidth": false, "size": "sm" },
+        "style_attrs": {
+          "background_color": "primary_color",
+          "border_radius": 6,
+          "text_color": "primary_color_contrast"
+        }
+      }
+    ]
+  }
+]
+```
+
+</Accordion>
+<Accordion
+  title="`product-update/email_1/visual_blocks/1.content.md`"
+  anchorSlug="example-product-update-email-1-visual-blocks-1-content-md"
+>
+
+```markdown
+Hi {{ recipient.name }},
+
+Your new reporting dashboard is ready. Use it to see how your team is doing at a glance.
+```
+
+</Accordion>
+</AccordionGroup>
+
+</ExampleColumn>
 </Section>
 
 <Section title="knock broadcast list [flags]" path="/broadcast/list">
