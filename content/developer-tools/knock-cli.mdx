@@ -4,11 +4,16 @@ description: Learn how to use the Knock CLI to build, test, and manage your Knoc
 section: Developer tools
 ---
 
-The Knock CLI helps you build, test, and manage your Knock notification system, right from the terminal. You can use the CLI to:
+The Knock CLI helps you build, test, and manage your Knock notification system, right from the terminal. You can run it by hand, in CI/CD, or from an AI agent.
 
-- Pull Knock workflows down to your local machine and work with your notification logic and templates in your code editor.
-- [Integrate Knock into your CI/CD pipeline](/version-control/integrating-into-cicd) to commit changes on release, and promote them between [environments](/version-control/environments), if you've enabled them.
-- Map your translation files into Knock to localize your notifications.
+You can use the CLI to:
+
+- **Work on resources as files.** [Pull](/cli/resources/pull) workflows, guides, email layouts, translations, and other resources into your repository, edit them, then [push](/cli/resources/push) them back.
+- **Build and test messages.** [Create a workflow](/cli/workflow/new), [validate](/cli/workflow/validate) it, and [run it](/cli/workflow/run) for a recipient.
+- **Send broadcasts.** [Create](/cli/broadcast/new), [test](/cli/broadcast/run), and [send or schedule](/cli/broadcast/send) a one-time message to an audience.
+- **Release changes from CI/CD.** [Integrate Knock into your pipeline](/version-control/integrating-into-cicd) to commit changes on release, and promote them between [environments](/version-control/environments), if you've enabled them.
+- **Generate types.** Turn your [workflow](/cli/workflow/generate-types) and [guide](/cli/guide/generate-types) schemas into types for your application code.
+- **Start without an account.** Create a temporary Knock account with [`knock signup`](#creating-a-temporary-account), without opening a browser.
 
 ## Installing the CLI
 
@@ -18,9 +23,14 @@ You can install the Knock CLI using `npm`, a node package manager, with the foll
 npm install -g @knocklabs/cli
 ```
 
-Once the CLI is installed, you can call it by using the `knock` command in your terminal. The CLI is also available via Homebrew for macOS. See [the installation documentation](/cli/overview/installation).
+Once the CLI is installed, you can call it by using the `knock` command in your terminal. The npm package requires Node.js 24 or higher. The CLI is also available via Homebrew for macOS. See [the installation documentation](/cli/overview/installation).
 
 ## Authenticating the CLI
+
+How you authenticate depends on whether you have a Knock account:
+
+- **You have an account.** Run `knock login`, or use a service token where you can't open a browser.
+- **You don't have an account.** Run `knock signup` to create a temporary one from the terminal. If you're an AI agent and the person you're working with doesn't have an account, run `knock signup --force`.
 
 ### Using your Knock account
 
@@ -42,6 +52,23 @@ Once authenticated, you can verify it works by running `knock whoami`. If your a
 If you need to switch between accounts, you can run `knock logout` to log out of your current account and log in to a different one.
 
 When you run `knock login`, you sign in at `signin.knock.app` and choose the account to continue as. The CLI then sends its requests to that account's [region](/manage-your-account/data-residency). If you have accounts in more than one region, use the region menu on the sign-in page to switch between them.
+
+### Creating a temporary account
+
+If you don't have a Knock account, run `knock signup` to create a temporary one without a browser. Add `--force` to skip the confirmation prompt, which is required when no terminal is attached.
+
+```bash title="Create a temporary account and hand it to a person"
+knock signup --force
+
+# Later, send the account to the person who will own it
+knock headless claim --email=person@example.com
+```
+
+The CLI saves the new account's service token and uses it for the commands you run next. If you're already logged in or have a service token set, the CLI prints the new token instead. Pass it to each command with `KNOCK_SERVICE_TOKEN`.
+
+Knock deletes the account after 24 hours unless a person claims it. If you already have a Knock account, use `knock login` instead, because claiming a temporary account doesn't merge it with an existing one.
+
+`knock signup` requires Knock CLI 1.8.0 or later. See [headless accounts](/cli/headless) for every command and flag, and [agent registration](/developer-tools/agent-registration) for what the account can do.
 
 ### Using a service token
 
@@ -75,9 +102,41 @@ You can configure the Knock CLI for your project by creating a `knock.json` file
 
 Once set, the Knock CLI will use the `knockDir` property for all push and pull commands. Without a `knock.json` file, `knock pull` and `knock push` require the `--knock-dir` flag, while resource-specific commands such as `knock workflow pull` use the current working directory unless you pass that resource's directory flag, for example `--workflows-dir`.
 
+## Making and releasing a change
+
+Once you've authenticated and set up your project, most work follows the same steps:
+
+```bash title="Create, test, and release a workflow"
+# Download your resources
+knock pull
+
+# Create a workflow, then edit its files
+knock workflow new --key=welcome --steps=email
+
+# Check it, then push and publish it
+knock workflow validate welcome
+knock workflow push welcome --commit -m "Add welcome workflow"
+
+# Test it without sending a message
+knock workflow run welcome --recipients=user_1 --sandbox-mode
+
+# If you've enabled environments, promote it
+knock commit promote --to=production
+```
+
+Not every resource uses commits. Broadcasts and goals, for example, change as soon as you push them. See [make and release a change](/cli/overview/making-changes) for how each resource behaves.
+
 ## CLI reference
 
-You can find a complete reference for all of the commands and flags available on the [CLI in our comprehensive reference](/cli/overview).
+The CLI has commands for most of what you can manage in Knock:
+
+- **Messages and content.** [Workflows](/cli/workflow), [broadcasts](/cli/broadcast), [guides](/cli/guide), [message types](/cli/message-type), [email layouts](/cli/email-layout), [partials](/cli/partial), [translations](/cli/translation), and [assets](/cli/asset).
+- **Audiences and data.** [Audiences](/cli/audience), [recipient schemas](/cli/schema), [goals](/cli/goal), [sources](/cli/source), [warehouses](/cli/warehouse), [warehouse syncs](/cli/warehouse-sync), and [reusable requests](/cli/reusable-request).
+- **Account settings.** [Environments](/cli/environment), [channels](/cli/channel), [variables](/cli/variable), [tags](/cli/tag), and [preference categories](/cli/preference-category).
+- **Version control.** [Branches](/cli/branch) and [commits](/cli/commit).
+- **Agents and the API.** The [Knock agent](/cli/agent), and [`knock mapi`](/cli/mapi) for calling any Management API endpoint.
+
+See [all commands](/cli/overview/commands) for what each one does, or start from the [CLI reference](/cli/overview).
 
 ## Using the CLI with AI coding agents
 
