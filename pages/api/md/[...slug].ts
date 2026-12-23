@@ -1,6 +1,7 @@
 import { NextApiRequest, NextApiResponse } from "next";
 import { readFile } from "fs/promises";
 import path from "path";
+import { addAgentMarkdownHeader } from "../../../lib/agentPrompts";
 
 const NOT_FOUND_CONTENT = `# 404 - Page not found
 
@@ -80,7 +81,7 @@ export default async function handler(
         .status(200)
         .setHeader("Content-Type", "text/markdown; charset=utf-8")
         .setHeader("Cache-Control", "public, max-age=3600")
-        .send(req.method === "HEAD" ? "" : content);
+        .send(req.method === "HEAD" ? "" : addAgentMarkdownHeader(content));
     } catch (error) {
       if (
         ["ENOENT", "ENOTDIR"].includes(

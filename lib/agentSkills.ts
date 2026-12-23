@@ -7,6 +7,8 @@
  * path when the index is unavailable or missing an entry.
  */
 
+import { KNOCK_SKILL_NO_ACCOUNT_PROMPT } from "./agentPrompts";
+
 export type AgentSkill = {
   /** Machine identifier, e.g. "knock-cli". */
   name: string;
@@ -123,4 +125,6 @@ export async function fetchAgentSkills(): Promise<AgentSkill[]> {
 
 /** Prompt handed to a coding agent to install a specific skill. */
 export const buildSkillPrompt = (skill: AgentSkill): string =>
-  `Use the ${skill.name} skill from Knock to help me: ${skill.url}`;
+  `Use the ${skill.name} skill from Knock to help me: ${skill.url}
+
+${KNOCK_SKILL_NO_ACCOUNT_PROMPT}`;
