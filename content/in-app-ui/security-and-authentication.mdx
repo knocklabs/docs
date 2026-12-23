@@ -32,7 +32,7 @@ tags:
   }
 />
 
-Access to Knock's [API](/api-reference) is protected using a secret API key for your backend application, and a public API key for your client application. See [API keys](/developer-tools/api-keys) for where to find them, or how to get them if you don't have a Knock account yet.
+Access to Knock's [API](/api-reference/overview) is protected using a secret API key for your backend application, and a public API key for your client application. See [API keys](/developer-tools/api-keys) for where to find them, or how to get them if you don't have a Knock account yet.
 
 ## Public API key endpoints
 
@@ -78,6 +78,13 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       "/v1/users/:id/preferences/:id",
     ],
     [
+      <a href="/api-reference/users/unset_preferences">
+        Delete a specific preference by the user's ID and preference set ID
+      </a>,
+      "DELETE",
+      "/v1/users/:id/preferences/:id",
+    ],
+    [
       <a href="/api-reference/users/preference_center/get_config">
         Retrieve the preference center configuration for a user
       </a>,
@@ -113,30 +120,59 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       "/v1/users/:id/feeds/:channel_id",
     ],
     [
+      <a href="/api-reference/users/feeds/get_settings">
+        Retrieve the in-app feed settings for a specific user on a specific
+        channel
+      </a>,
+      "GET",
+      "/v1/users/:id/feeds/:channel_id/settings",
+    ],
+    [
+      <a href="/api-reference/users/list_messages">
+        Retrieve the user's messages across all channels
+      </a>,
+      "GET",
+      "/v1/users/:id/messages",
+    ],
+    [
+      <a href="/api-reference/users/list_schedules">
+        Retrieve the user's workflow schedules
+      </a>,
+      "GET",
+      "/v1/users/:id/schedules",
+    ],
+    [
+      <a href="/api-reference/messages/get">
+        Retrieve one of the user's messages by its ID
+      </a>,
+      "GET",
+      "/v1/messages/:message_id",
+    ],
+    [
       <a href="/api-reference/messages">
-        Mark an in-app feed message as read, seen, or archived
+        Mark a message as seen, read, interacted, or archived
       </a>,
       "PUT",
       "/v1/messages/:message_id/:status",
     ],
     [
       <a href="/api-reference/messages">
-        Unmark an in-app feed message as read, seen, or archived
+        Unmark a message as seen, read, or archived
       </a>,
       "DELETE",
       "/v1/messages/:message_id/:status",
     ],
     [
       <a href="/api-reference/messages/batch">
-        Mark multiple in-app feed messages as read, seen, or archived
+        Update the status of multiple messages
       </a>,
       "POST",
       "/v1/messages/batch/:status",
     ],
     [
       <a href="/api-reference/channels/bulk/update_message_status">
-        Perform a bulk action on multiple in-app feed messages for a specific
-        channel
+        Update the status of the user's messages on a specific channel in bulk,
+        or delete them
       </a>,
       "POST",
       "/v1/channels/:channel_id/messages/bulk/:action",
@@ -153,12 +189,143 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
         Mark a guide message as seen, interacted, or archived
       </a>,
       "PUT",
-      "/v1/users/:id/guides/:channel_id/messages/:message_id/:status",
+      "/v1/users/:id/guides/messages/:status",
+    ],
+    [
+      <a href="/api-reference/users/guides/unarchive_guide_message">
+        Unarchive a guide message
+      </a>,
+      "DELETE",
+      "/v1/users/:id/guides/messages/archived",
+    ],
+    [
+      <a href="/api-reference/users/guides/reset_guide_engagements">
+        Reset a user's engagement with a guide
+      </a>,
+      "PUT",
+      "/v1/users/:id/guides/engagements/reset",
     ],
   ]}
 />
 
-A public API key can also read and update an object's preferences, but only with a user token that grants access to that object. See [scoping a token to an object](#scoping-a-token-to-an-object).
+### Endpoints that require a grant
+
+A public API key can call the following endpoints only with a signed user token that [grants access](#limiting-access-to-specific-resources) to the object in the request. For Slack and Microsoft Teams, that's the object that stores the connection, which is usually a tenant.
+
+<Table
+  headers={["Description", "Method", "Endpoint"]}
+  codeColumns={[1, 2]}
+  rows={[
+    [
+      <a href="/api-reference/objects/get">Retrieve an object</a>,
+      "GET",
+      "/v1/objects/:collection/:id",
+    ],
+    [
+      <a href="/api-reference/objects/set">Set an object</a>,
+      "PUT",
+      "/v1/objects/:collection/:id",
+    ],
+    [
+      <a href="/api-reference/objects/list_preferences">
+        Retrieve an object's preferences
+      </a>,
+      "GET",
+      "/v1/objects/:collection/:id/preferences",
+    ],
+    [
+      <a href="/api-reference/objects/get_preferences">
+        Retrieve a specific preference set for an object
+      </a>,
+      "GET",
+      "/v1/objects/:collection/:id/preferences/:id",
+    ],
+    [
+      <a href="/api-reference/objects/set_preferences">
+        Update a specific preference set for an object
+      </a>,
+      "PUT",
+      "/v1/objects/:collection/:id/preferences/:id",
+    ],
+    [
+      <a href="/api-reference/objects/unset_preferences">
+        Delete a specific preference set for an object
+      </a>,
+      "DELETE",
+      "/v1/objects/:collection/:id/preferences/:id",
+    ],
+    [
+      <a href="/api-reference/objects/get_channel_data">
+        Retrieve the channel data for an object on a specific channel
+      </a>,
+      "GET",
+      "/v1/objects/:collection/:id/channel_data/:channel_id",
+    ],
+    [
+      <a href="/api-reference/objects/set_channel_data">
+        Update the channel data for an object on a specific channel
+      </a>,
+      "PUT",
+      "/v1/objects/:collection/:id/channel_data/:channel_id",
+    ],
+    [
+      <a href="/api-reference/objects/unset_channel_data">
+        Delete the channel data for an object on a specific channel
+      </a>,
+      "DELETE",
+      "/v1/objects/:collection/:id/channel_data/:channel_id",
+    ],
+    [
+      <a href="/api-reference/providers/slack/list_channels">
+        List the channels in a connected Slack workspace
+      </a>,
+      "GET",
+      "/v1/providers/slack/:channel_id/channels",
+    ],
+    [
+      <a href="/api-reference/providers/slack/check_auth">
+        Check a Slack connection
+      </a>,
+      "GET",
+      "/v1/providers/slack/:channel_id/auth_check",
+    ],
+    [
+      <a href="/api-reference/providers/slack/revoke_access">
+        Disconnect Slack
+      </a>,
+      "PUT",
+      "/v1/providers/slack/:channel_id/revoke_access",
+    ],
+    [
+      <a href="/api-reference/providers/ms_teams/list_teams">
+        List the teams in a connected Microsoft Teams organization
+      </a>,
+      "GET",
+      "/v1/providers/ms-teams/:channel_id/teams",
+    ],
+    [
+      <a href="/api-reference/providers/ms_teams/list_channels">
+        List the channels in a Microsoft Teams team
+      </a>,
+      "GET",
+      "/v1/providers/ms-teams/:channel_id/channels",
+    ],
+    [
+      <a href="/api-reference/providers/ms_teams/check_auth">
+        Check a Microsoft Teams connection
+      </a>,
+      "GET",
+      "/v1/providers/ms-teams/:channel_id/auth_check",
+    ],
+    [
+      <a href="/api-reference/providers/ms_teams/revoke_access">
+        Disconnect Microsoft Teams
+      </a>,
+      "PUT",
+      "/v1/providers/ms-teams/:channel_id/revoke_access",
+    ],
+  ]}
+/>
 
 ## Authentication (without enhanced security)
 
@@ -297,7 +464,7 @@ knockClient.authenticate({ id: currentUser.id }, currentUser.knockToken);
 
 You can limit access to the endpoints that can be called with a public API key by setting access `grants` on the user token.
 
-You can ensure that **no other actions** can be taken on any other resources by setting the `explicit_grants` option to `true` when generating the user token. Without this option, the token will be granted access to all resources by default.
+You can ensure that **no other actions** can be taken on any other resources by setting the `explicit_grants` option to `true` when generating the user token. Without this option, the token can access all of the user's own resources. Objects, Slack, and Microsoft Teams [require a grant](#endpoints-that-require-a-grant) with or without it.
 
 <Table
   headers={["Type", "Grants", "Description"]}
@@ -312,11 +479,15 @@ You can ensure that **no other actions** can be taken on any other resources by 
       "user/write",
       "Allow the token to write to the user's profile.",
     ],
-    ["Read feed", "user/feed_read", "Allow the token to read the user's feed."],
+    [
+      "Read feed",
+      "user/feed_read",
+      "Allow the token to read the user's feed and feed settings, and the user's messages on every channel.",
+    ],
     [
       "Write feed",
       "user/feed_write",
-      "Allow the token to perform message actions on the user's feed (e.g. mark as read, seen, or archived).",
+      "Allow the token to update the status of the user's messages on every channel except guides (e.g. mark as read, seen, or archived), and to delete them in bulk.",
     ],
     [
       "Read schedules",
@@ -353,10 +524,24 @@ You can ensure that **no other actions** can be taken on any other resources by 
       "channel_data/write",
       "Allow the token to write the channel data for the user.",
     ],
+    [
+      "Read Slack channels",
+      "slack/channels_read",
+      "Allow the token to list a tenant's Slack channels, and to check, connect, and disconnect its Slack connection.",
+    ],
+    [
+      "Read Microsoft Teams channels",
+      "ms_teams/channels_read",
+      "Allow the token to list a tenant's teams and channels, and to check, connect, and disconnect its Microsoft Teams connection.",
+    ],
   ]}
 />
 
-Grants are structured according to the <a href="https://github.com/ucan-wg/spec" target="_blank" rel="noopener noreferrer">UCAN spec</a>. They consist of an array of maps, with each map representing a resource.
+A request that updates a user or an object can also set its `channel_data` and `preferences`. That request needs `channel_data/write` or `preferences/write` in addition to `user/write` or `object/write`.
+
+Slack and Microsoft Teams grants apply to the object that stores the connection. When that's a tenant, the grant key is `https://api.knock.app/v1/objects/$tenants/<tenant_id>`. See [SlackKit](/in-app-ui/react/slack-kit#resources-access-grants) and [TeamsKit](/in-app-ui/react/teams-kit#resource-access-grants) for full examples.
+
+Grants are structured according to the <a href="https://github.com/ucan-wg/spec" target="_blank" rel="noopener">UCAN spec</a>. They consist of an array of maps, with each map representing a resource.
 
 Each grant is keyed by the URL of the resource it applies to. A grant for a user uses the user's ID as the key (`https://api.knock.app/v1/users/<user_id>`), which should match the `sub` claim in the user token. Grants for [tenants](#scoping-a-token-to-a-tenant) and [objects](#scoping-a-token-to-an-object) use their own keys, covered below.
 
@@ -410,6 +595,11 @@ Per-tenant resources can be applied to:
       "Tenant-scoped feeds",
       "user/feed_read, user/feed_write",
       "Allow the user to read and write feeds for the tenants included in the user token.",
+    ],
+    [
+      "Tenant-scoped guides",
+      "user/guide_read, user/guide_write",
+      "Allow the user to read and write guides for the tenants included in the user token.",
     ],
     [
       "Tenant-scoped preferences",
