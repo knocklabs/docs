@@ -8,14 +8,19 @@ The [Knock CLI](/developer-tools/knock-cli) is the local-first AI agent surface 
 
 ## What an agent can do with the CLI
 
-When the Knock CLI is installed and authenticated, an AI coding agent can use it to:
+When the Knock CLI is installed, an AI coding agent can use it to:
 
-- Pull workflows, templates, email layouts, partials, guides, message types, goals, and reusable requests into your repo.
-- Scaffold new resources locally, including new partials, guides, goals, and reusable requests.
-- Edit resources as code, then validate them before pushing.
-- Push changes back to Knock and commit them. If you've enabled [environments](/version-control/environments), promote them between environments.
-- Wire Knock into your CI/CD pipeline.
-- Report bugs, friction, and feature requests to the Knock team with the [feedback command](/cli/feedback).
+- **Get access.** Create a temporary Knock account with [`knock signup`](/cli/headless/signup) when the person it's working with doesn't have one.
+- **Work on resources as files.** [Pull](/cli/resources/pull) workflows, email layouts, partials, guides, message types, translations, and other resources into your repo, edit them as code, then [push](/cli/resources/push) them back.
+- **Scaffold new resources.** Create [workflows](/cli/workflow/new), [guides](/cli/guide/new), [partials](/cli/partial/new), [broadcasts](/cli/broadcast/new), [goals](/cli/goal/new), and more locally.
+- **Validate and test.** [Validate](/cli/workflow/validate) a workflow before pushing it, then [run it](/cli/workflow/run) for a recipient.
+- **Release changes.** Work on a [branch](/cli/branch) and [commit](/cli/commit/all) changes. If you've enabled [environments](/version-control/environments), [promote](/cli/commit/promote) them between environments.
+- **Generate types.** Turn [workflow](/cli/workflow/generate-types) and [guide](/cli/guide/generate-types) schemas into types for your application code.
+- **Reach the rest of the API.** Call any Management API endpoint with [`knock mapi`](/cli/mapi).
+- **Set up CI/CD.** Wire Knock into your [CI/CD pipeline](/tutorials/integrating-into-cicd).
+- **Send feedback.** Report bugs, friction, and feature requests to the Knock team with the [feedback command](/cli/feedback).
+
+See [all commands](/cli/overview/commands) for the full list.
 
 The CLI exposes the full set of Knock resource operations. The [MCP server](/ai/mcp-server) exposes a curated subset focused on managing resources, manipulating data, and inspecting environments — it does not currently support local file scaffolding, local validation, or deletion. Use the CLI when you need any of those.
 
@@ -27,7 +32,37 @@ Install the CLI with `npm`:
 npm install -g @knocklabs/cli
 ```
 
-Then authenticate with `knock login`. The CLI uses the [region](/manage-your-account/data-residency) of the account you sign in to. With a service token, set `KNOCK_REGION` to your region code (`us` or `eu`). See the [Knock CLI docs](/developer-tools/knock-cli) for full installation, authentication, and command reference.
+The npm package requires Node.js 24 or higher.
+
+## Authenticate the CLI
+
+How the agent authenticates depends on whether you have a Knock account.
+
+### If you have a Knock account
+
+Run `knock login` and sign in from the browser window it opens. The CLI uses the [region](/manage-your-account/data-residency) of the account you sign in to.
+
+If the agent can't open a browser, give it a [service token](/developer-tools/service-tokens) through the `KNOCK_SERVICE_TOKEN` environment variable. With a service token, set `KNOCK_REGION` to your region code (`us` or `eu`).
+
+### If you don't have a Knock account
+
+The agent can create a temporary account on its own, without a browser:
+
+```bash title="Create a temporary account"
+knock signup --force
+```
+
+`--force` skips the confirmation prompt, which an agent can't answer. The CLI saves the new account's service token, so the agent can start running commands right away. If a service token is already set or someone is logged in, the CLI prints the new token instead, and the agent passes it with `KNOCK_SERVICE_TOKEN`.
+
+Knock deletes the account after 24 hours unless a person claims it. To keep the work, the agent asks for your email and runs:
+
+```bash title="Hand the account to a person"
+knock headless claim --email=person@example.com
+```
+
+Use this only when you don't have a Knock account, because claiming a temporary account doesn't merge it with an existing one. `knock signup` requires Knock CLI 1.8.0 or later. See [agent registration](/developer-tools/agent-registration) for what the account can do.
+
+See the [Knock CLI docs](/developer-tools/knock-cli) for full installation and authentication details.
 
 ## Pair with the `knock-cli` skill
 
@@ -46,6 +81,8 @@ You can pair this setup with the [MCP server](/ai/mcp-server) when you also want
 ## See also
 
 - [Knock AI overview](/ai/overview). See how the CLI fits alongside the dashboard agent, agent function, MCP server, and skills.
-- [Knock CLI reference](/developer-tools/knock-cli). Full installation, authentication, and command reference.
+- [Knock CLI](/developer-tools/knock-cli). Full installation, authentication, and project setup.
+- [CLI reference](/cli/overview). Every command and flag.
+- [Agent registration](/developer-tools/agent-registration). How agents create accounts that a person can claim.
 - [Skills](/ai/skills). Procedural knowledge that complements the CLI and MCP server.
 - [MCP server](/ai/mcp-server). Connect external clients and your own apps to Knock as tools.

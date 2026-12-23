@@ -8,6 +8,8 @@ export const CLI_SIDEBAR: SidebarContent[] = [
       { slug: "/", title: "Overview" },
       { slug: "/installation", title: "Install the Knock CLI" },
       { slug: "/authentication", title: "Authentication" },
+      { slug: "/commands", title: "Commands" },
+      { slug: "/making-changes", title: "Make and release a change" },
       { slug: "/global-flags", title: "Global flags" },
       { slug: "/configuring-your-project", title: "Configuring your project" },
       { slug: "/directory-structure", title: "Directory structure" },
