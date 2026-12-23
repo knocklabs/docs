@@ -19,7 +19,7 @@ When workflows are pulled from Knock, they are stored in directories named by th
 {/* prettier-ignore */}
 <PreTextDiagram description="Local workflow files structure">
 {`workflows/
-└── my-workflow/
+└── new-comment/
     ├── email_1/
     │   ├── visual_blocks/
     │   │   └── 1.content.md
@@ -29,9 +29,154 @@ When workflows are pulled from Knock, they are stored in directories named by th
     └── workflow.json`}
 </PreTextDiagram>
 
+A property name that ends in `@`, such as `markdown_body@`, points to a file with the property's content. The path is relative to the file it appears in. You can also set the content directly by leaving out the `@`.
+
+**Channel keys and channel IDs**
+
+`channel_key` takes the channel's key, such as `in-app-feed`, not its ID. Knock's client SDKs work the other way round: components like `KnockFeedProvider` take the channel's ID, which is a UUID. Run [`knock channel list --json`](/cli/channel/list) to see both for each channel.
+
+The example `new-comment` workflow sends an in-app feed message, waits 10 minutes, then sends an email if the recipient hasn't seen the feed message. Replace each `channel_key` with the key of a channel in your account.
+
 If you're migrating your local workflow files into Knock, you can arrange them using the example file structure above and then push them into Knock with a single command using [`knock workflow push --all`](/cli/workflow/push). Each `workflow.json` file should follow the structure defined [here](/mapi-reference/workflows/schemas/workflow).
 
 </ContentColumn>
+<ExampleColumn>
+
+<AccordionGroup>
+<Accordion
+  title="`new-comment/workflow.json`"
+  anchorSlug="example-new-comment-workflow-json"
+>
+
+```json
+{
+  "$schema": "https://schemas.knock.app/cli/workflow.json",
+  "name": "New comment",
+  "description": "Tells a user when someone comments on their page.",
+  "categories": ["collaboration"],
+  "trigger_data_json_schema": {
+    "type": "object",
+    "properties": {
+      "page_id": { "type": "string" },
+      "page_name": { "type": "string" },
+      "comment_body": { "type": "string" }
+    },
+    "required": ["page_id", "page_name", "comment_body"]
+  },
+  "steps": [
+    {
+      "ref": "in_app_feed_1",
+      "type": "channel",
+      "channel_key": "in-app-feed",
+      "template": {
+        "action_url": "{{ vars.app_url }}/pages/{{ page_id }}",
+        "markdown_body@": "in_app_feed_1/markdown_body.md"
+      }
+    },
+    {
+      "ref": "delay_1",
+      "type": "delay",
+      "settings": {
+        "delay_for": { "unit": "minutes", "value": 10 }
+      }
+    },
+    {
+      "ref": "email_1",
+      "type": "channel",
+      "channel_key": "postmark",
+      "conditions": {
+        "all": [
+          {
+            "variable": "refs.in_app_feed_1.engagement_status",
+            "operator": "not_contains",
+            "argument": "$message.seen"
+          }
+        ]
+      },
+      "template": {
+        "settings": { "layout_key": "default" },
+        "subject": "New comment on {{ page_name }}",
+        "visual_blocks@": "email_1/visual_blocks.json"
+      }
+    }
+  ]
+}
+```
+
+</Accordion>
+<Accordion
+  title="`new-comment/in_app_feed_1/markdown_body.md`"
+  anchorSlug="example-new-comment-in-app-feed-1-markdown-body-md"
+>
+
+```markdown
+**{{ actor.name }}** commented on **{{ page_name }}**.
+```
+
+</Accordion>
+<Accordion
+  title="`new-comment/email_1/visual_blocks.json`"
+  anchorSlug="example-new-comment-email-1-visual-blocks-json"
+>
+
+```json
+[
+  {
+    "type": "markdown",
+    "variant": "default",
+    "version": 1,
+    "layout_attrs": {
+      "padding_top": 8,
+      "padding_right": 4,
+      "padding_bottom": 8,
+      "padding_left": 4
+    },
+    "content@": "visual_blocks/1.content.md"
+  },
+  {
+    "type": "button_set",
+    "version": 1,
+    "layout_attrs": {
+      "column_gap": 8,
+      "horizontal_align": "left",
+      "padding_top": 8,
+      "padding_right": 4,
+      "padding_bottom": 8,
+      "padding_left": 4
+    },
+    "buttons": [
+      {
+        "label": "View comment",
+        "action": "{{ vars.app_url }}/pages/{{ page_id }}",
+        "variant": "solid",
+        "size_attrs": { "is_fullwidth": false, "size": "sm" },
+        "style_attrs": {
+          "background_color": "primary_color",
+          "border_radius": 6,
+          "text_color": "primary_color_contrast"
+        }
+      }
+    ]
+  }
+]
+```
+
+</Accordion>
+<Accordion
+  title="`new-comment/email_1/visual_blocks/1.content.md`"
+  anchorSlug="example-new-comment-email-1-visual-blocks-1-content-md"
+>
+
+```markdown
+**{{ actor.name }}** left a comment on **{{ page_name }}**:
+
+> {{ comment_body }}
+```
+
+</Accordion>
+</AccordionGroup>
+
+</ExampleColumn>
 </Section>
 
 <Section title="knock workflow list [flags]" path="/workflow/list">
