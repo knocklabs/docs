@@ -44,22 +44,26 @@ export KNOCK_SERVICE_TOKEN=<your-service-token>
 Depending on which AI/agent framework you're using, you can then initialize the Agent Toolkit and use it to power your agent.
 
 ```typescript
-import { createAgentToolkit } from "@knocklabs/agent-toolkit/ai-sdk";
+import { createKnockToolkit } from "@knocklabs/agent-toolkit/ai-sdk";
 
-const toolkit = await createAgentToolkit();
+const toolkit = await createKnockToolkit({
+  permissions: {
+    users: { manage: true },
+  },
+});
 ```
 
 Read more about [getting started with the Knock Agent Toolkit](/developer-tools/agent-toolkit/getting-started).
 
 ## Workflows-as-tools
 
-By default Agent Toolkit will expose each of your workflows as a tool that your agents can invoke to power cross-channel messaging. If you have a workflow (`comment-created`) within your Knock account, Agent Toolkit will expose a `trigger_comment_created_workflow` tool that your agents can invoke to send a notification.
+Agent Toolkit can expose your workflows as tools that your agents can invoke to power cross-channel messaging. For a workflow with the key `comment-created`, Agent Toolkit exposes a `trigger_comment_created_workflow` tool that your agents can invoke to send a notification.
 
 Each tool describes the parameters that are required to trigger the workflow, where the parameters for the data payload are read from the [workflow's trigger data JSON schema](/designing-workflows/validating-trigger-data). Adding the JSON schema for your workflow trigger data allows the LLM to understand the exact shape and definition of the data payload for the workflow.
 
 If the workflow does not specify a trigger data JSON schema, the tool will define a generic data payload for the AI agent to fill in.
 
-You can control this behavior by specifying a list of workflow keys that are allowed to be exposed to the agent (`workflows.trigger = ["comment-created"]`). By default, no workflows are exposed as tools.
+You choose which workflows to expose by listing their keys in `permissions.workflows.trigger`, such as `["comment-created"]`. By default, no workflows are exposed as tools.
 
 Read more about [exposing workflows as tools](/developer-tools/agent-toolkit/workflows-as-tools).
 
@@ -74,12 +78,15 @@ The toolkit exposes wrappers for requiring asynchronous human input. When wrappe
 ```typescript title="Wrapping a tool as requiring human input"
 import { createKnockToolkit } from "@knocklabs/agent-toolkit/ai-sdk";
 
-const toolkit = createKnockToolkit();
+const toolkit = await createKnockToolkit({ permissions: {} });
 
-const classifyToolRequiringInput = toolkit.requireHumanInput(classifyWork, {
-  workflow: "approve-classification",
-  recipients: ["user_123"],
-});
+const { classifyWork: classifyToolRequiringInput } = toolkit.requireHumanInput(
+  { classifyWork },
+  {
+    workflow: "approve-classification",
+    recipients: ["user_123"],
+  },
+);
 ```
 
 You can read more about [powering human-in-the-loop flows in the documentation](/developer-tools/agent-toolkit/human-in-the-loop-flows).
@@ -98,7 +105,7 @@ You can find the list of available tools in the [tools reference](/developer-too
 
 To authenticate with Agent Toolkit, you need to provide a [service token](/developer-tools/service-tokens) for your Knock account. Keep the token secret, and don't expose it to the LLM. The agent can reach every resource and environment the token's access includes, so [scope the token](/developer-tools/service-tokens#choose-a-tokens-access) to what the agent needs.
 
-You can also customize the tools exposed to the AI agent by specifying a set of permissions that define the resources that the agent has access to.
+You must also specify a set of permissions that define the resources that the agent has access to. Agent Toolkit exposes only the tools that those permissions include.
 
 For example, the following permissions will expose only the `users` resource to the agent, which will include the ability to read and manage users.
 
