@@ -19,32 +19,63 @@ section: Integrations > Sources
 layout: integrations
 ---
 
-Knock connects to BigQuery by impersonating a service account in your Google Cloud project, so there's no key or password to share. The warehouse's **Details** tab lists these steps with the values to copy. Every environment in your account can sync from the warehouse once it's connected.
+New BigQuery connections require a Google Cloud service account JSON key. Every [environment](/version-control/environments) in your account shares the warehouse connection. Changes take effect as soon as you save them.
+
+<Callout
+  type="warning"
+  title="Existing role connections need no changes."
+  text="If your connection uses a service account role, keep the same email and leave the JSON key blank when you edit the project or data location. To switch service accounts, enter the new account's email and JSON key. Once you save a JSON key, you can't switch back to a role."
+/>
 
 ## Add the warehouse
 
-To add or edit a warehouse, you need the owner or admin [role](/manage-your-account/roles-and-permissions), or a custom permission group that's allowed to manage integrations.
+To add or edit a warehouse, you need the owner or admin [role](/manage-your-account/roles-and-permissions), or a custom permission group that can manage integrations. To add a warehouse from the dashboard, the group also needs permission to view recipient data in the current environment.
 
 1. Go to <a href="https://dashboard.knock.app/~/sources" target="_blank">**Platform** > **Sources**</a>.
 2. Under **Connect a new source**, click **Google BigQuery**.
-3. Enter a **Name** and a **Key**. The key can't be changed later.
+3. Enter a **Name**. For **Key**, enter a warehouse identifier such as `analytics`. You can't change this identifier later. You'll enter the JSON key on the **Details** tab.
 4. Click **Add warehouse**. Knock opens the warehouse's **Details** tab.
 
 ## Connect Google BigQuery
 
-1. In the Google Cloud project with your data, create a service account whose ID starts with the prefix shown on the **Details** tab, and give it the BigQuery User and BigQuery Metadata Viewer roles on the project. The prefix is unique to your Knock account. Knock needs BigQuery Metadata Viewer to list your tables when you create a sync, and it has to be granted on the project because one warehouse can sync tables from more than one dataset. Syncs still run without it. If you can't grant it, type the table name when you create a sync.
-2. Give the service account the BigQuery Data Viewer role on each dataset you'll sync.
-3. On the service account's **Principals with access** tab, give Knock's service account, shown on the **Details** tab, the Service Account Token Creator and Service Account User roles.
-4. Fill in the connection and click **Save connection**:
+Complete the following steps to give Knock read access to the datasets you want to sync.
 
-   | Field                 | What to enter                                                     |
-   | --------------------- | ----------------------------------------------------------------- |
-   | Project ID            | The Google Cloud project with your data, such as `acme-analytics` |
-   | Data location         | Where your datasets are, such as `us` or `us-central1`            |
-   | Service account email | The service account you created for Knock                         |
+<Steps>
+  <Step title="Create a service account for Knock">
+    In the Google Cloud project that holds your data, <a href="https://docs.cloud.google.com/iam/docs/service-accounts-create" target="_blank" rel="noopener">create a dedicated service account</a>. Grant it **BigQuery User** on the project.
 
-5. Click **Test connection**.
+    To list tables in Knock, also grant **BigQuery Metadata Viewer** on the project. Without this role, click **Type a table name** when you create a sync.
 
-Knock only sees datasets in the data location you enter.
+  </Step>
+  <Step title="Grant access to the datasets">
+    In BigQuery, expand your project in **Explorer**. Open **Datasets**. Select a dataset you want to sync.
+
+    Go to **Sharing** > **Permissions**. Click **Add principal**. Enter the service account email. Select **BigQuery Data Viewer**. Click **Save**. Repeat for each dataset you want Knock to read.
+
+  </Step>
+  <Step title="Download the JSON key">
+    In Google Cloud, open the service account's **Keys** tab. Click **Add key** > **Create new key**. Select **JSON**. Click **Create** to download the file.
+
+    You can <a href="https://docs.cloud.google.com/iam/docs/keys-create-delete" target="_blank" rel="noopener">download the key</a> only once. Store the file securely. Never paste its contents into a chat or a setup prompt.
+
+    If your organization blocks key creation, contact your Google Cloud administrator.
+
+  </Step>
+  <Step title="Save and test the connection">
+    On the warehouse's **Details** tab in Knock, enter these values.
+
+    | Field                 | What to enter |
+    | --------------------- | ------------- |
+    | Project ID            | The ID of the Google Cloud project with your data, such as `acme-analytics` |
+    | Data location         | The dataset location, such as `us` or `us-central1`. Knock can only see datasets in this location. |
+    | Service account email | The `client_email` value from the JSON file |
+    | JSON key              | The entire contents of the downloaded JSON file, including the outer braces |
+
+    Click **Save connection**. Click **Test connection**. Check that the status is **Connected**.
+
+  </Step>
+</Steps>
+
+Knock doesn't display the saved JSON key. To edit a connection that uses a key, enter the key again or supply a replacement.
 
 Once the connection works, [create a sync](/integrations/sources/syncs#create-a-sync) to start syncing data into Knock. Knock reads a `DATETIME` column mapped to a user's `created_at` as UTC. If the values are stored in another timezone, see [timestamps](/integrations/sources/syncs#timestamps) for how to convert them in your query.
