@@ -36,6 +36,9 @@ import { KNOCK_IN_APP_SETUP_PROMPT, KNOCK_SETUP_PROMPT } from "./agentPrompts";
  *   - `<GetStartedWithKnock>`, which shows how to create an account and get
  *     the values a page needs. It builds from the content in `./getStarted`.
  *
+ *   - `<SetupTabs>` / `<SetupTab>`, which show one task in the dashboard and in
+ *     code. The markdown shows every tab, each under its title.
+ *
  * We convert these to markdown so the copied content is actually useful to an
  * LLM. The attribute list format mirrors the one produced by
  * `scripts/generateApiMarkdown.ts` (`- **name** (type) *required* - description`).
@@ -551,10 +554,17 @@ export const convertGetStartedToMarkdown = (content: string): string =>
     },
   );
 
+/** Replaces `<SetupTabs>` with the content of every tab, each under its title. */
+export const convertSetupTabsToMarkdown = (content: string): string =>
+  content
+    .replace(/^[ \t]*<\/?SetupTabs>[ \t]*\n+/gm, "")
+    .replace(/^[ \t]*<\/SetupTab>[ \t]*\n+/gm, "")
+    .replace(/^([ \t]*)<SetupTab title="([^"]+)">[ \t]*\n+/gm, "$1**$2**\n\n");
+
 /**
  * Prepares raw MDX for LLM/markdown output: inlines `<Typedoc>` references, then
  * converts the `<AgentFirstSetup>`, `<GetStartedWithKnock>`,
- * `<MultiLangCodeBlock>`, and `<Attributes>` components (including any that came from the inlined typedoc content) into
+ * `<SetupTabs>`, `<MultiLangCodeBlock>`, and `<Attributes>` components (including any that came from the inlined typedoc content) into
  * markdown.
  */
 export const convertMdxForLlm = (
@@ -564,7 +574,9 @@ export const convertMdxForLlm = (
   const withTypedocs = resolveTypedocReferences(content, typedocsDir);
   return convertAttributesToMarkdown(
     convertMultiLangCodeBlocksToMarkdown(
-      convertGetStartedToMarkdown(convertAgentSetupToMarkdown(withTypedocs)),
+      convertSetupTabsToMarkdown(
+        convertGetStartedToMarkdown(convertAgentSetupToMarkdown(withTypedocs)),
+      ),
     ),
   );
 };
