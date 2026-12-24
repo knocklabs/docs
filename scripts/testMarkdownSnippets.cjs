@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const {
   convertGetStartedToMarkdown,
   convertMultiLangCodeBlocksToMarkdown,
+  convertSetupTabsToMarkdown,
 } = require("../lib/mdxToLlmMarkdown.ts");
 
 const page = convertMultiLangCodeBlocksToMarkdown(
@@ -61,6 +62,36 @@ assert.equal(
   convertGetStartedToMarkdown("<GetStartedWithKnock />").match(/```bash/g)
     .length,
   1,
+);
+
+assert.equal(
+  convertSetupTabsToMarkdown(`Before.
+
+  <SetupTabs>
+    <SetupTab title="Dashboard">
+
+    Click it.
+
+    </SetupTab>
+    <SetupTab title="Code">
+
+    Run it.
+
+    </SetupTab>
+  </SetupTabs>
+
+After.`),
+  `Before.
+
+    **Dashboard**
+
+    Click it.
+
+    **Code**
+
+    Run it.
+
+After.`,
 );
 
 console.log("markdown snippet tests passed");
