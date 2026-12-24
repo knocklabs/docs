@@ -2,10 +2,6 @@
 
 import fs from "fs";
 import path from "path";
-import { unified } from "unified";
-import remarkParse from "remark-parse";
-import remarkFrontmatter from "remark-frontmatter";
-import yaml from "yaml";
 import { resolveEndpointFromMethod } from "../components/ui/ApiReference/helpers";
 import { getAtPointer } from "../lib/jsonPointer";
 import { readOpenApiSpec, readStainlessSpec } from "../lib/openApiSpec";
@@ -18,18 +14,6 @@ import {
   RESOURCE_ORDER as API_RESOURCE_ORDER,
 } from "../data/sidebars/apiOverviewSidebar";
 import { CLI_SIDEBAR } from "../data/sidebars/cliSidebar";
-
-// Utility functions
-async function parseFrontmatter(markdownContent) {
-  const file = await unified()
-    .use(remarkParse)
-    .use(remarkFrontmatter, ["yaml"])
-    .parse(markdownContent);
-
-  const yamlNode = file.children.find((node) => node.type === "yaml");
-  if (!yamlNode) return null;
-  return yaml.parse(yamlNode.value);
-}
 
 // Ensure directory exists
 function ensureDir(filePath: string) {

@@ -5,104 +5,21 @@
  * Run with: yarn split-specs
  */
 
-import { dereference } from "@scalar/openapi-parser";
-import { OpenAPIV3 } from "@scalar/openapi-types";
-import { readFile, writeFile, mkdir } from "fs/promises";
-import { parse } from "yaml";
-import { deepMerge } from "../lib/deepMerge";
+import type { OpenAPIV3 } from "@scalar/openapi-types";
+import { writeFile, mkdir } from "fs/promises";
+import { API_REFERENCE_OVERVIEW_CONTENT } from "../data/sidebars/apiOverviewSidebar";
+import { MAPI_REFERENCE_OVERVIEW_CONTENT } from "../data/sidebars/mapiOverviewSidebar";
 import { getAtPointer } from "../lib/jsonPointer";
-import { normalizeStainlessModels } from "../lib/openApiSpec";
-import { safeStringify } from "../lib/safeStringify";
-
-// ============================================================================
-// Types
-// ============================================================================
-
-type StainlessResourceMethod =
-  | string
-  | {
-      type: "http";
-      endpoint: string;
-      positional_params?: string[];
-    };
-
-type StainlessResource = {
-  name?: string;
-  description?: string;
-  models?: Record<string, string>;
-  methods?: Record<string, StainlessResourceMethod>;
-  subresources?: Record<string, StainlessResource>;
-};
-
-interface StainlessConfig {
-  resources: {
-    [key: string]: StainlessResource;
-  };
-  environments: Record<string, string>;
-}
-
-type SpecName = "api" | "mapi";
-
-/**
- * Data structure for a split resource file.
- * Contains only the data needed to render a single resource page.
- */
-export type SplitResourceData = {
-  resourceName: string;
-  resource: StainlessResource;
-  paths: Record<string, OpenAPIV3.PathItemObject>;
-  schemas: Record<string, OpenAPIV3.SchemaObject>;
-  schemaReferences: Record<string, string>;
-  baseUrl: string;
-};
-
-// ============================================================================
-// Helpers
-// ============================================================================
-
-function yamlToJson(yaml: string) {
-  return parse(yaml);
-}
-
-/**
- * Resolve endpoint configuration to [methodType, endpoint] tuple.
- */
-function resolveEndpoint(
-  methodConfig: StainlessResourceMethod,
-): [string, string] {
-  const endpointString =
-    typeof methodConfig === "string" ? methodConfig : methodConfig.endpoint;
-  const [methodType, endpoint] = endpointString.split(" ");
-  return [methodType.toLowerCase(), endpoint];
-}
-
-// ============================================================================
-// Spec Loading
-// ============================================================================
-
-async function readOpenApiSpec(specName: string): Promise<OpenAPIV3.Document> {
-  const spec = await readFile(`./data/specs/${specName}/openapi.yml`, "utf8");
-  const jsonSpec = yamlToJson(spec);
-  const { schema } = await dereference(jsonSpec);
-  return JSON.parse(safeStringify(schema)) as OpenAPIV3.Document;
-}
-
-async function readSpecCustomizations(specName: string) {
-  const spec = await readFile(
-    `./data/specs/${specName}/customizations.yml`,
-    "utf8",
-  );
-  return parse(spec);
-}
-
-async function readStainlessSpec(specName: string): Promise<StainlessConfig> {
-  const customizations = await readSpecCustomizations(specName);
-  const spec = await readFile(`./data/specs/${specName}/stainless.yml`, "utf8");
-  const stainlessSpec = parse(spec);
-  const merged = deepMerge(stainlessSpec, customizations) as StainlessConfig;
-  normalizeStainlessModels(merged.resources);
-  return merged;
-}
+import {
+  buildSchemaReferences,
+  buildSidebarData,
+  readOpenApiSpec,
+  readStainlessSpec,
+  resolveEndpoint,
+  type SpecName,
+  type SplitResourceData,
+  type StainlessResource,
+} from "../lib/openApiSpec";
 
 // ============================================================================
 // Path Extraction
@@ -154,15 +71,6 @@ function extractPathsForResource(
 // ============================================================================
 // Schema Extraction (with dependency resolution)
 // ============================================================================
-
-/**
- * Extract a schema name from a $ref string.
- * Example: "#/components/schemas/User" -> "User"
- */
-function getSchemaNameFromRef(ref: string): string | null {
-  const match = ref.match(/^#\/components\/schemas\/(.+)$/);
-  return match ? match[1] : null;
-}
 
 /**
  * Recursively find all schema references within a schema object.
@@ -259,11 +167,16 @@ function extractSchemasForResource(
  * Extract a single schema and all its dependencies recursively.
  */
 function extractSchemaWithDependencies(
-  schemaRef: string,
+  ref: string,
   openApiSpec: OpenAPIV3.Document,
   collectedSchemas: Map<string, OpenAPIV3.SchemaObject>,
   visited: Set<string>,
 ): void {
+  // Keep the whole component for nested pointers such as
+  // #/components/schemas/ExitCriteria/items. A flat "ExitCriteria/items"
+  // key would leave the section with no schema to render.
+  const component = ref.match(/^#\/components\/schemas\/([^/]+)/);
+  const schemaRef = component?.[0] ?? ref;
   if (visited.has(schemaRef)) {
     return;
   }
@@ -278,10 +191,8 @@ function extractSchemaWithDependencies(
     return;
   }
 
-  // Extract schema name from ref
-  const schemaName = getSchemaNameFromRef(schemaRef);
-  if (schemaName) {
-    collectedSchemas.set(schemaName, schema);
+  if (component) {
+    collectedSchemas.set(component[1], schema);
   }
 
   // Find all nested references in this schema
@@ -294,77 +205,26 @@ function extractSchemaWithDependencies(
   }
 }
 
-// ============================================================================
-// Schema References Builder
-// ============================================================================
-
-/**
- * Build schema references map for a resource (used for cross-linking).
- */
-function buildSchemaReferencesForResource(
-  resource: StainlessResource,
-  openApiSpec: OpenAPIV3.Document,
-  basePath: string,
-): Record<string, string> {
-  const schemaReferences: Record<string, string> = {};
+// Include unlisted resources as well as sidebar entries. A wildcard rewrite
+// would serve the resource page for typos and removed methods.
+function getSectionPaths(resource: StainlessResource): string[] {
+  const paths = Object.keys(resource.methods ?? {});
 
   if (resource.models) {
-    for (const [modelName, modelRef] of Object.entries(resource.models)) {
-      const schema = getAtPointer(openApiSpec, modelRef.replace("#", "")) as
-        | OpenAPIV3.SchemaObject
-        | undefined;
-
-      const title = schema?.title ?? modelName;
-
-      if (schema) {
-        schemaReferences[title] = `${basePath}/schemas/${modelName}`;
-        schemaReferences[`${title}[]`] = `${basePath}/schemas/${modelName}`;
-      }
+    paths.push("schemas");
+    for (const model of Object.keys(resource.models)) {
+      paths.push(`schemas/${model}`);
     }
   }
 
-  if (resource.subresources) {
-    for (const [subresourceName, subresource] of Object.entries(
-      resource.subresources,
-    )) {
-      Object.assign(
-        schemaReferences,
-        buildSchemaReferencesForResource(
-          subresource,
-          openApiSpec,
-          `${basePath}/${subresourceName}`,
-        ),
-      );
-    }
-  }
-
-  return schemaReferences;
-}
-
-/**
- * Build complete schema references for all resources (for cross-resource linking).
- */
-function buildAllSchemaReferences(
-  stainlessSpec: StainlessConfig,
-  openApiSpec: OpenAPIV3.Document,
-  basePath: string,
-): Record<string, string> {
-  const schemaReferences: Record<string, string> = {};
-
-  for (const [resourceName, resource] of Object.entries(
-    stainlessSpec.resources,
-  )) {
-    Object.assign(
-      schemaReferences,
-      buildSchemaReferencesForResource(
-        resource,
-        openApiSpec,
-        `${basePath}/${resourceName}`,
-      ),
+  for (const [name, child] of Object.entries(resource.subresources ?? {})) {
+    paths.push(
+      name,
+      ...getSectionPaths(child).map((path) => `${name}/${path}`),
     );
   }
 
-  return schemaReferences;
+  return paths;
 }
 
 // ============================================================================
@@ -382,22 +242,30 @@ async function splitSpec(specName: SpecName): Promise<void> {
   const basePath = specName === "api" ? "/api-reference" : "/mapi-reference";
   const baseUrl = stainlessSpec.environments.production;
 
-  // Build complete schema references for cross-resource linking
-  const allSchemaReferences = buildAllSchemaReferences(
-    stainlessSpec,
-    openApiSpec,
-    basePath,
-  );
+  const allSchemaReferences = await buildSchemaReferences(specName);
+  const sidebar = await buildSidebarData(specName);
 
-  // Create output directory
   const outputDir = `./data/specs/${specName}/resources`;
   await mkdir(outputDir, { recursive: true });
+  await writeFile(`${outputDir}/_sidebar.json`, JSON.stringify(sidebar));
+
+  const overview =
+    specName === "api"
+      ? API_REFERENCE_OVERVIEW_CONTENT
+      : MAPI_REFERENCE_OVERVIEW_CONTENT;
+  const sections: Record<string, string[]> = {};
+  for (const { slug, pages } of overview) {
+    sections[slug] = pages
+      .filter((page) => page.slug !== "/")
+      .map((page) => page.slug.slice(1));
+  }
 
   // Process each resource
   for (const [resourceName, resource] of Object.entries(
     stainlessSpec.resources,
   )) {
     console.log(`  Processing ${resourceName}...`);
+    sections[`${basePath}/${resourceName}`] = getSectionPaths(resource);
 
     // Extract paths for this resource
     const paths = extractPathsForResource(resource, openApiSpec);
@@ -421,10 +289,11 @@ async function splitSpec(specName: SpecName): Promise<void> {
 
     // Write to file
     const outputPath = `${outputDir}/${resourceName}.json`;
-    await writeFile(outputPath, JSON.stringify(splitData, null, 2));
+    await writeFile(outputPath, JSON.stringify(splitData));
     console.log(`    -> ${outputPath}`);
   }
 
+  await writeFile(`${outputDir}/_sections.json`, JSON.stringify(sections));
   console.log(`Done splitting ${specName} spec.`);
 }
 
@@ -432,7 +301,7 @@ async function splitSpec(specName: SpecName): Promise<void> {
 // Entry Point
 // ============================================================================
 
-async function main() {
+export async function splitSpecs() {
   console.log("Splitting OpenAPI specs by resource...\n");
 
   await Promise.all([splitSpec("api"), splitSpec("mapi")]);
@@ -440,7 +309,9 @@ async function main() {
   console.log("\nAll specs split successfully.");
 }
 
-main().catch((error) => {
-  console.error("Error splitting specs:", error);
-  process.exit(1);
-});
+if (import.meta.url === `file://${process.argv[1]}`) {
+  splitSpecs().catch((error) => {
+    console.error("Error splitting specs:", error);
+    process.exitCode = 1;
+  });
+}

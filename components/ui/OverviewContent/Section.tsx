@@ -1,13 +1,10 @@
-import { Box, Stack } from "@telegraph/layout";
-import { TgphComponentProps } from "@telegraph/helpers";
+import { Box, Stack, type BoxProps, type StackProps } from "@telegraph/layout";
 import { Heading } from "@telegraph/typography";
 import Link from "next/link";
 import { Button } from "@telegraph/button";
 import { ChevronRight } from "lucide-react";
 
-type SectionContentProps = { nudgePadding?: number } & TgphComponentProps<
-  typeof Stack
->;
+type SectionContentProps = { nudgePadding?: number } & StackProps;
 
 // nudgePadding is useful for aligning content that might have padding for hover states
 const SectionContent = ({
@@ -23,7 +20,7 @@ const SectionContent = ({
       }
     : props.style;
   return (
-    <Stack mt="8" gap="12" {...props} style={alignment}>
+    <Stack<"div"> mt="8" gap="12" {...props} style={alignment}>
       {children}
     </Stack>
   );
@@ -63,12 +60,9 @@ const SectionHeader = ({
   );
 };
 
-const SectionContainer = ({
-  children,
-  ...props
-}: TgphComponentProps<typeof Box>) => {
+const SectionContainer = ({ children, ...props }: BoxProps) => {
   return (
-    <Box mt="16" {...props}>
+    <Box<"div"> mt="16" {...props}>
       {children}
     </Box>
   );

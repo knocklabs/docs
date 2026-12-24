@@ -1,7 +1,6 @@
 import { SidebarContent, SidebarSection } from "@/data/types";
 import { debounce } from "@/lib/debounce";
-import { TgphComponentProps } from "@telegraph/helpers";
-import { Box, Stack } from "@telegraph/layout";
+import { Box, Stack, type StackProps } from "@telegraph/layout";
 import { Tag } from "@telegraph/tag";
 import { useRouter } from "next/router";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
@@ -13,13 +12,14 @@ import { NavItem } from "../NavItem";
 import { usePageContext } from "../Page";
 import {
   getHighlightedPath,
+  getPagePath,
   highlightResource,
   isPathTheSame,
+  isWithinResource,
   stripPrefix,
   stripTrailingSlash,
   updateNavStyles,
   useHighlightedPath,
-  useIsPageReady,
 } from "./helpers";
 import { ScrollerBottomGradient } from "./ScrollerBottomGradient";
 
@@ -36,13 +36,24 @@ export const SidebarContext = createContext<SidebarContextType>({
 
 export const useSidebar = () => useContext(SidebarContext);
 
+// A deep link hydrates the resource's HTML before the sidebar selects the
+// requested section. Keep the server and initial client render in sync.
+function useSidebarPath() {
+  const { asPath } = useRouter();
+  const { currentResourcePath } = useSidebar();
+  const { isPageReady } = usePageContext();
+  return !isPageReady && currentResourcePath
+    ? currentResourcePath
+    : getPagePath(asPath);
+}
+
 type SidebarSectionOrContent = SidebarSection | SidebarContent;
 
 type SidebarProps = {
   content: SidebarSectionOrContent[];
   children?: React.ReactNode;
   scrollerRef?: React.RefObject<HTMLDivElement>;
-} & TgphComponentProps<typeof Stack>;
+} & StackProps;
 
 function getOpenState(
   pages: SidebarSectionOrContent[],
@@ -73,16 +84,14 @@ const ItemWithSubpages = ({
   depth = 0,
   defaultOpen,
 }: ItemProps) => {
-  const router = useRouter();
-  const pathNoHash = router.asPath.split("#")[0];
+  const { samePageRouting, currentResourcePath } = useSidebar();
+  const pathNoHash = useSidebarPath();
   // Extract basePath from path without hash to avoid "api-reference#section" issues
   const basePath = pathNoHash.split("/")[1];
   const slug = `${preSlug}${section.slug}`;
   const resourceSection = stripPrefix(slug);
   const [initializedOnPath, setInitializedOnPath] = useState(pathNoHash);
-  const { samePageRouting } = useSidebar();
-  const { isSearchOpen } = usePageContext();
-  const isPageReady = useIsPageReady();
+  const { isSearchOpen, isPageReady } = usePageContext();
   // Get the highlighted path from external store (for same-page routing)
   const highlightedPath = useHighlightedPath();
   // Use highlighted path if available (scroll-based), otherwise fall back to router path
@@ -119,27 +128,33 @@ const ItemWithSubpages = ({
     }
   }, [section, slug, pathNoHash, isOpen, defaultOpen, initializedOnPath]);
 
-  // Create the debounced function once when component mounts
-  // This helps produce a smoother experience when scrolling fast
-  const debouncedHighlight = debounce((path: string) => {
-    // Open the collapsible nav item, unless the reader collapsed it
-    if (!isManuallyCollapsedRef.current) {
-      setIsOpen(true);
-    }
-    // This can get triggered when the page moves, but moving the page can highlight a new
-    // item and focus it, which breaks keyboard navigation of search.
-    // So when the search is open, we skip the focus.
-    // Toggling a section re-runs the observer, so we also skip paths that are already
-    // highlighted. Otherwise the sidebar scrolls to an item that didn't change.
-    if (!isSearchOpen && stripTrailingSlash(path) !== getHighlightedPath()) {
-      highlightResource(path);
-    }
-  }, 300); // The lower the number here, the quicker the highlight, but can get laggy if too low
-
   useEffect(() => {
-    // Don't need all the logic if its not a same page routing
-    if (!samePageRouting) return;
-    if (!isPageReady) return;
+    if (!samePageRouting || !isPageReady) return;
+
+    const debouncedHighlight = debounce((path: string) => {
+      // Back and Forward change the URL before the new resource has loaded.
+      // Ignore scroll restoration on the outgoing page during that interval.
+      const pathname = getPagePath(window.location.pathname);
+      if (
+        currentResourcePath &&
+        !isWithinResource(pathname, currentResourcePath)
+      ) {
+        return;
+      }
+
+      // Open the collapsible nav item, unless the reader collapsed it
+      if (!isManuallyCollapsedRef.current) {
+        setIsOpen(true);
+      }
+      // This can get triggered when the page moves, but moving the page can highlight a new
+      // item and focus it, which breaks keyboard navigation of search.
+      // So when the search is open, we skip the focus.
+      // Toggling a section re-runs the observer, so we also skip paths that are already
+      // highlighted. Otherwise the sidebar scrolls to an item that didn't change.
+      if (!isSearchOpen && stripTrailingSlash(path) !== getHighlightedPath()) {
+        highlightResource(path);
+      }
+    }, 300); // The lower the number here, the quicker the highlight, but can get laggy if too low
 
     function getObserver() {
       return new IntersectionObserver(
@@ -172,11 +187,14 @@ const ItemWithSubpages = ({
     // Cleanup observer on unmount
     return () => {
       observer?.disconnect();
+      debouncedHighlight.cancel();
     };
   }, [
     basePath,
+    currentResourcePath,
     resourceSection,
-    debouncedHighlight,
+    pathNoHash,
+    isSearchOpen,
     samePageRouting,
     isPageReady,
   ]);
@@ -240,10 +258,9 @@ const ItemWithSubpages = ({
 };
 
 const Item = ({ section, preSlug = "", depth = 0, defaultOpen }: ItemProps) => {
-  const router = useRouter();
   const { samePageRouting } = useSidebar();
   const highlightedPath = useHighlightedPath();
-  const pathNoHash = router.asPath.split("#")[0];
+  const pathNoHash = useSidebarPath();
   const activePath =
     samePageRouting && highlightedPath ? highlightedPath : pathNoHash;
   const slug = `${preSlug}${section.slug}`;
@@ -333,8 +350,7 @@ const FullLayout = ({ children, scrollerRef }: SidebarProps) => {
 };
 
 const ScrollContainer = ({ children, scrollerRef, ...props }: SidebarProps) => {
-  const router = useRouter();
-  const basePath = router.asPath.split("#")[0];
+  const basePath = useSidebarPath();
 
   // If we have a tall sidebar, we want to scroll the nav item into view when the page loads
   useEffect(() => {
@@ -342,7 +358,7 @@ const ScrollContainer = ({ children, scrollerRef, ...props }: SidebarProps) => {
   }, [basePath]);
 
   return (
-    <Stack
+    <Stack<"div">
       flexDirection="column"
       data-sidebar-content
       h="full"

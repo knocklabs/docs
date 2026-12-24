@@ -1,23 +1,23 @@
-import { Text } from "@telegraph/typography";
+import { Text, type TextProps } from "@telegraph/typography";
 import Link from "next/link";
 import {
   highlightResource,
+  isWithinResource,
   stripTrailingSlash,
   updateNavStyles,
 } from "./Page/helpers";
-import { Stack } from "@telegraph/layout";
+import { Stack, type StackProps } from "@telegraph/layout";
 import { useSidebar } from "./Page/Sidebar";
 import { useMobileSidebar } from "./Page/MobileSidebar";
-import { TgphComponentProps } from "@telegraph/helpers";
 
 type NavItemProps = {
   href: string;
   isActive: boolean;
   children: React.ReactNode;
   samePageRouting?: boolean;
-  containerProps?: TgphComponentProps<typeof Stack>;
+  containerProps?: Omit<StackProps<typeof Link>, "as" | "href">;
   className?: string;
-} & Omit<TgphComponentProps<typeof Text<"span">>, "as">;
+} & Omit<TextProps<"span">, "as">;
 
 const NavItem = ({
   href,
@@ -31,16 +31,10 @@ const NavItem = ({
   const { isOpen: isMobileSidebarOpen, closeSidebar: closeMobileSidebar } =
     useMobileSidebar();
 
-  // Determine if this link should use same-page routing (scroll to element)
-  // If currentResourcePath is set, only use same-page routing for links that:
-  // 1. Exactly match currentResourcePath (e.g., /api-reference/users)
-  // 2. OR are sub-paths of currentResourcePath (e.g., /api-reference/users/get)
-  // This prevents /api-reference matching /api-reference/overview/... or /api-reference/users
-  const isWithinCurrentResource = currentResourcePath
-    ? href === currentResourcePath || href.startsWith(currentResourcePath + "/")
-    : false;
-
-  const shouldUseSamePageRouting = samePageRouting && isWithinCurrentResource;
+  const shouldUseSamePageRouting =
+    samePageRouting &&
+    currentResourcePath &&
+    isWithinResource(href, currentResourcePath);
 
   const onClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (shouldUseSamePageRouting) {
@@ -57,8 +51,10 @@ const NavItem = ({
   const textPropsWithoutStyle = { ...textProps };
   delete textPropsWithoutStyle.style;
 
+  // Pin the element on Telegraph prop spreads. Inferring it from every
+  // possible style and HTML prop is especially expensive for TypeScript.
   return (
-    <Stack
+    <Stack<typeof Link>
       display="inline-flex"
       w="full"
       direction="row"
@@ -77,15 +73,12 @@ const NavItem = ({
       data-active={isActive}
       data-resource-path={stripTrailingSlash(href)}
       {...containerProps}
-      // `as` and the Link-specific props must come after the spread: the spread
-      // is typed against Stack's default (wide) element, which would otherwise
-      // widen the polymorphic element type and drop the Link props entirely.
       as={Link}
       prefetch={false}
       href={stripTrailingSlash(href)}
       onClick={onClick}
     >
-      <Text
+      <Text<"span">
         as="span"
         weight="medium"
         style={

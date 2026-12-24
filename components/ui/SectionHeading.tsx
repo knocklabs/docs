@@ -1,12 +1,8 @@
 import React, { useEffect, useState, useRef } from "react";
-import { Heading } from "@telegraph/typography";
-import { TgphComponentProps } from "@telegraph/helpers";
+import { Heading, Text, type HeadingProps } from "@telegraph/typography";
 import { motion, AnimatePresence } from "framer-motion";
 import { Tag } from "@telegraph/tag";
-import { Stack } from "@telegraph/layout";
-import { Text } from "@telegraph/typography";
-
-type HeadingProps = TgphComponentProps<typeof Heading>;
+import { Stack, type StackProps } from "@telegraph/layout";
 
 type HeadingTag = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 
@@ -14,8 +10,8 @@ type Props = {
   tag: HeadingTag;
   id?: string;
   path?: string;
-  wrapperProps?: TgphComponentProps<typeof Stack>;
-} & Omit<HeadingProps, "as">;
+  wrapperProps?: StackProps;
+} & Omit<HeadingProps<HeadingTag>, "as">;
 
 const SectionHeading = ({
   id,
@@ -76,14 +72,14 @@ const SectionHeading = ({
 
   if (!showLink) {
     return (
-      <Heading size={size} mb="4" {...rest} as={tag}>
+      <Heading<HeadingTag> size={size} mb="4" {...rest} as={tag}>
         {children}
       </Heading>
     );
   }
 
   return (
-    <Stack
+    <Stack<"div">
       flexDirection="row"
       alignItems="center"
       h="full"
@@ -92,8 +88,6 @@ const SectionHeading = ({
       position="relative"
       data-section-heading
       {...wrapperProps}
-      // Pin the element type after the spread, which is typed against Stack's
-      // default (wide) element and would otherwise drop `onClick`.
       as="div"
       onClick={onHeadingClick}
       style={{
@@ -101,7 +95,7 @@ const SectionHeading = ({
         ...wrapperProps?.style,
       }}
     >
-      <Heading
+      <Heading<HeadingTag>
         size={size}
         {...rest}
         as={tag}

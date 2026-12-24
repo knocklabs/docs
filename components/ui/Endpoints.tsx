@@ -1,7 +1,6 @@
 import { Box, Stack } from "@telegraph/layout";
 import { Code, Heading } from "@telegraph/typography";
 import { Tag } from "@telegraph/tag";
-import Link from "next/link";
 
 const Endpoints = ({ children, title = "Endpoints" }) => (
   <Stack direction="column" gap="3" maxW="full">
@@ -76,9 +75,9 @@ const Endpoint = ({ method, path, name, withLink = false }) => {
   return (
     <Box>
       {withLink && id ? (
-        <Link href={`#${id}`} passHref onClick={handleClick}>
+        <a href={`#${id}`} onClick={handleClick}>
           <EndpointText method={method} path={path} />
-        </Link>
+        </a>
       ) : (
         <EndpointText method={method} path={path} {...(id ? { id } : {})} />
       )}

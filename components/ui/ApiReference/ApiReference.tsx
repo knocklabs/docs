@@ -9,7 +9,6 @@ import { OpenAPIV3 } from "@scalar/openapi-types";
 import { getSidebarContent } from "./helpers";
 import { SidebarSection } from "../../../data/types";
 import Meta from "../../Meta";
-import { useInitialScrollState } from "../Page/helpers";
 import { ContentActions } from "../ContentActions";
 
 type Props = {
@@ -31,10 +30,9 @@ function ApiReference({
 }: Props) {
   const router = useRouter();
   const basePath = router.pathname.split("/")[1];
-  useInitialScrollState();
 
   return (
-    <TelegraphPage.Container>
+    <TelegraphPage.Container scrollToSection>
       <Meta
         title={`${name} | Knock Docs`}
         description={`Complete reference documentation for the Knock ${name}.`}

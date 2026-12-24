@@ -147,11 +147,6 @@ type SpecName = "api" | "mapi";
 // Helper Functions
 // ============================================================================
 
-function yamlToJson(yaml: string) {
-  const json = parse(yaml);
-  return json;
-}
-
 /**
  * Resolve endpoint configuration to [methodType, endpoint] tuple.
  * Handles both string format ("get /v1/users") and object format ({ endpoint: "get /v1/users" })
@@ -222,80 +217,33 @@ function normalizeStainlessModels(
 // Spec Loading Functions (with caching)
 // ============================================================================
 
-// Module-level caches to avoid re-reading and re-parsing specs for each page
-const openApiSpecCache: Record<string, OpenAPIV3.Document> = {};
-const stainlessSpecCache: Record<string, StainlessConfig> = {};
-const schemaReferencesCache: Record<string, Record<string, string>> = {};
-const sidebarDataCache: Record<string, SidebarData> = {};
-
-// Promises to handle concurrent requests for the same spec
-const openApiSpecPromises: Record<
-  string,
-  Promise<OpenAPIV3.Document> | undefined
-> = {};
-const stainlessSpecPromises: Record<
-  string,
-  Promise<StainlessConfig> | undefined
-> = {};
-
-async function readOpenApiSpec(specName: string): Promise<OpenAPIV3.Document> {
-  // Return cached result if available
-  if (openApiSpecCache[specName]) {
-    return openApiSpecCache[specName];
-  }
-
-  // If already loading, wait for that promise
-  const existingPromise = openApiSpecPromises[specName];
-  if (existingPromise) {
-    return existingPromise;
-  }
-
-  // Start loading and cache the promise
-  const loadPromise = (async (): Promise<OpenAPIV3.Document> => {
-    const spec = await readFile(`./data/specs/${specName}/openapi.yml`, "utf8");
-    const jsonSpec = yamlToJson(spec);
-    const { schema } = await dereference(jsonSpec);
-
-    const result = JSON.parse(safeStringify(schema)) as OpenAPIV3.Document;
-    openApiSpecCache[specName] = result;
-    return result;
-  })();
-
-  openApiSpecPromises[specName] = loadPromise;
-  return loadPromise;
+// Keep the in-flight promise so concurrent consumers also share the work.
+// Each generator runs in the same process and loads the same two specs.
+function cacheBySpec<T>(load: (name: SpecName) => Promise<T>) {
+  const cache: Partial<Record<SpecName, Promise<T>>> = {};
+  return (name: SpecName) => (cache[name] ??= load(name));
 }
 
-async function readStainlessSpec(specName: string): Promise<StainlessConfig> {
-  // Return cached result if available
-  if (stainlessSpecCache[specName]) {
-    return stainlessSpecCache[specName];
-  }
+const readRawOpenApiSpec = cacheBySpec<OpenAPIV3.Document>(async (specName) => {
+  const spec = await readFile(`./data/specs/${specName}/openapi.yml`, "utf8");
+  return parse(spec);
+});
 
-  // If already loading, wait for that promise
-  const existingPromise = stainlessSpecPromises[specName];
-  if (existingPromise) {
-    return existingPromise;
-  }
+const readOpenApiSpec = cacheBySpec(async (specName) => {
+  const spec = await readRawOpenApiSpec(specName);
+  const { schema } = await dereference(spec);
+  return JSON.parse(safeStringify(schema)) as OpenAPIV3.Document;
+});
 
-  // Start loading and cache the promise
-  const loadPromise = (async (): Promise<StainlessConfig> => {
-    const customizations = await readSpecCustomizations(specName);
-    const spec = await readFile(
-      `./data/specs/${specName}/stainless.yml`,
-      "utf8",
-    );
-    const stainlessSpec = parse(spec);
-    const result = deepMerge(stainlessSpec, customizations) as StainlessConfig;
-    normalizeStainlessModels(result.resources);
-    stainlessSpecCache[specName] = result;
-    return result;
-  })();
+const readStainlessSpec = cacheBySpec(async (specName) => {
+  const customizations = await readSpecCustomizations(specName);
+  const spec = await readFile(`./data/specs/${specName}/stainless.yml`, "utf8");
+  const result = deepMerge(parse(spec), customizations) as StainlessConfig;
+  normalizeStainlessModels(result.resources);
+  return result;
+});
 
-  stainlessSpecPromises[specName] = loadPromise;
-  return loadPromise;
-}
-
-async function readSpecCustomizations(specName: string) {
+async function readSpecCustomizations(specName: SpecName) {
   const spec = await readFile(
     `./data/specs/${specName}/customizations.yml`,
     "utf8",
@@ -546,92 +494,13 @@ async function getResourceOverviewData(
 // Path Generation for Static Paths
 // ============================================================================
 
-type ApiReferencePath = {
-  params: {
-    resource: string;
-    slug?: string[];
-  };
-};
-
-/**
- * Generate all static paths for API reference pages.
- * Used by getStaticPaths to generate all method, schema, and subresource pages.
- */
-async function getAllApiReferencePaths(
-  specName: SpecName,
-): Promise<ApiReferencePath[]> {
-  const stainlessSpec = await readStainlessSpec(specName);
-  const paths: ApiReferencePath[] = [];
-
-  function processResource(
-    resource: StainlessResource,
-    resourceName: string,
-    parentSlug: string[] = [],
-  ) {
-    // Resource overview (no slug for top-level, has slug for subresources)
-    if (parentSlug.length === 0) {
-      paths.push({ params: { resource: resourceName } });
-    } else {
-      // Subresource overview
-      paths.push({
-        params: {
-          resource: resourceName,
-          slug: parentSlug,
-        },
-      });
-    }
-
-    // Method pages
-    if (resource.methods) {
-      Object.keys(resource.methods).forEach((methodName) => {
-        paths.push({
-          params: {
-            resource: resourceName,
-            slug: [...parentSlug, methodName],
-          },
-        });
-      });
-    }
-
-    // Schema pages
-    if (resource.models) {
-      // Add the schemas index path (for "Object definitions" sidebar entry)
-      paths.push({
-        params: {
-          resource: resourceName,
-          slug: [...parentSlug, "schemas"],
-        },
-      });
-
-      // Add individual schema paths
-      Object.keys(resource.models).forEach((schemaName) => {
-        paths.push({
-          params: {
-            resource: resourceName,
-            slug: [...parentSlug, "schemas", schemaName],
-          },
-        });
-      });
-    }
-
-    // Subresources (recursive)
-    if (resource.subresources) {
-      Object.entries(resource.subresources).forEach(
-        ([subName, subResource]) => {
-          // Process subresource methods, schemas, and nested subresources
-          processResource(subResource, resourceName, [...parentSlug, subName]);
-        },
-      );
-    }
-  }
-
-  Object.entries(stainlessSpec.resources).forEach(
-    ([resourceName, resource]) => {
-      processResource(resource, resourceName);
-    },
-  );
-
-  return paths;
+// Each resource is one page. Its methods, schemas, and subresources are
+// sections of that page, reached via the rewrites in next.config.js.
+async function getResourcePaths(specName: SpecName) {
+  const { resources } = await readStainlessSpec(specName);
+  return Object.keys(resources).map((resource) => ({
+    params: { resource, slug: [] },
+  }));
 }
 
 // ============================================================================
@@ -710,12 +579,7 @@ function buildResourceSidebarPages(
  * Includes links to all resources, methods, and schemas.
  * Resources are ordered according to RESOURCE_ORDER defined in sidebar config files.
  */
-async function getSidebarData(specName: SpecName): Promise<SidebarData> {
-  // Return cached result if available
-  if (sidebarDataCache[specName]) {
-    return sidebarDataCache[specName];
-  }
-
+async function buildSidebarData(specName: SpecName): Promise<SidebarData> {
   const [openApiSpec, stainlessSpec] = await Promise.all([
     readOpenApiSpec(specName),
     readStainlessSpec(specName),
@@ -738,10 +602,18 @@ async function getSidebarData(specName: SpecName): Promise<SidebarData> {
       };
     });
 
-  const result = { resources };
-  sidebarDataCache[specName] = result;
-  return result;
+  return { resources };
 }
+
+// split-specs builds the sidebar once instead of having each Next.js worker
+// parse and dereference the full OpenAPI document.
+const getSidebarData = cacheBySpec<SidebarData>(async (specName) => {
+  const json = await readFile(
+    `./data/specs/${specName}/resources/_sidebar.json`,
+    "utf8",
+  );
+  return JSON.parse(json);
+});
 
 // ============================================================================
 // Schema References Builder
@@ -795,14 +667,7 @@ function buildSchemaReferencesForResource(
 /**
  * Build complete schema references map for all resources.
  */
-async function buildSchemaReferences(
-  specName: SpecName,
-): Promise<Record<string, string>> {
-  // Return cached result if available
-  if (schemaReferencesCache[specName]) {
-    return schemaReferencesCache[specName];
-  }
-
+const buildSchemaReferences = cacheBySpec(async (specName) => {
   const [openApiSpec, stainlessSpec] = await Promise.all([
     readOpenApiSpec(specName),
     readStainlessSpec(specName),
@@ -824,9 +689,8 @@ async function buildSchemaReferences(
     },
   );
 
-  schemaReferencesCache[specName] = schemaReferences;
   return schemaReferences;
-}
+});
 
 // ============================================================================
 // Full Resource Page Data (for per-resource pages)
@@ -936,14 +800,14 @@ export type {
   SidebarPage,
   SidebarSection,
   SidebarData,
-  ApiReferencePath,
   SpecName,
   FullResourcePageData,
   SplitResourceData,
 };
 
 export {
-  // Existing exports
+  // Spec loading
+  readRawOpenApiSpec,
   readOpenApiSpec,
   readStainlessSpec,
   // New helper
@@ -955,9 +819,10 @@ export {
   getFullResourcePageData,
   getSplitResourceData,
   // Path generation
-  getAllApiReferencePaths,
+  getResourcePaths,
   getResourceOrder,
   // Sidebar data
+  buildSidebarData,
   getSidebarData,
   // Schema references
   buildSchemaReferences,
