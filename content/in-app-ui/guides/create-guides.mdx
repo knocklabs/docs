@@ -1,6 +1,6 @@
 ---
 title: Creating guides
-description: How to create guides in the Knock dashboard to power your in-product messaging.
+description: How to create guides in the Knock dashboard or in code to power your in-product messaging.
 tags:
   [
     "guides",
@@ -14,11 +14,11 @@ tags:
 section: Building in-app UI > Guides
 ---
 
-In this document you'll learn how to create a guide in the Knock dashboard.
+In this document you'll learn how to create a guide in the Knock dashboard or in code.
 
 ## Overview
 
-A guide is created in the Knock dashboard under the "Guides" page. Guides have:
+Guides have:
 
 - **Content.** The template of the guide. When you create your template, you select a [message type](/in-app-ui/message-types/overview) which defines the schema of the content to be authored in a guide.
 - **Targeting rules.** Configuration rules for determining which users in your application are eligible to see a guide. Targeting rules are built with the standard Knock condition builder. You can target based on audience membership, user properties, tenant properties, and more. Defaults to "All users".
@@ -30,6 +30,65 @@ Here are some other important things to know about guides:
 - **Guides depend on message types.** A [message type](/in-app-ui/message-types/overview) defines the _schema_ of the content to be authored in a guide. You can think of a message type as the structure of the component, defining which fields are available.
 - **Guides can have personalized content.** Just like workflow templates, you can personalize the contents of a guide message using Liquid.
 - **Guides can be managed by multiple roles.** Guides can be managed by anyone with the owner, admin, or member role.
+
+## Creating a guide
+
+<SetupTabs>
+<SetupTab title="Dashboard">
+
+1. Go to the **Guides** page of the <a href="https://dashboard.knock.app/~/guides" target="_blank">Knock dashboard</a>, create a guide, and select its message type.
+2. [Draft the content](#drafting-content).
+3. Set who sees the guide with [targeting rules](#targeting), and where it appears with [activation rules](#activation).
+4. Publish the guide, then set its status to "Active."
+
+</SetupTab>
+<SetupTab title="Code">
+
+<GetStartedWithKnock />
+
+Create the guide with the [Knock CLI](/cli/guide). It writes the guide to a file that you can edit and keep in your repository.
+
+```bash title="Create a guide"
+# Once per project: choose where to keep your Knock files
+knock init --knock-dir=knock
+
+# Create the guide's file from the banner message type
+knock guide new --key=welcome-banner --name="Welcome banner" --message-type=banner --force
+```
+
+Edit `knock/guides/welcome-banner/guide.json`. Add `channel_key` to the guide and `schema_semver` to each step, because the new file doesn't include them and Knock requires both. To find the values for your account, run `knock channel list --json` and `knock message-type get banner --json`.
+
+```json title="guide.json"
+{
+  "name": "Welcome banner",
+  "channel_key": "knock-guide",
+  "steps": [
+    {
+      "ref": "step_1",
+      "schema_key": "banner",
+      "schema_semver": "0.0.1",
+      "schema_variant_key": "default",
+      "values": {
+        "title": "Welcome",
+        "body": "Create your first project to get started.",
+        "dismissible": true
+      }
+    }
+  ]
+}
+```
+
+Then publish the guide and make it active:
+
+```bash title="Publish and activate the guide"
+knock guide push welcome-banner --commit -m "Add welcome banner"
+knock guide activate welcome-banner --environment=production --status=true --force
+```
+
+</SetupTab>
+</SetupTabs>
+
+To show the guide in your application, see [rendering guides](/in-app-ui/guides/render-guides).
 
 ## Personalization with runtime data
 

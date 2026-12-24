@@ -31,7 +31,56 @@ Use audiences to:
 
 ## Creating an audience
 
-To create an audience, navigate to the **Audiences** page under the **Recipients** section on the Knock dashboard’s sidebar, then click “Create audience” in the top right corner. Determine whether the audience will be dynamic or static. Audience types cannot be changed after creation.
+An audience is either dynamic or static. You can't change its type after you create it.
+
+<SetupTabs>
+<SetupTab title="Dashboard">
+
+To create an audience, navigate to the **Audiences** page under the **Recipients** section on the Knock dashboard’s sidebar, then click “Create audience” in the top right corner. Determine whether the audience will be dynamic or static.
+
+</SetupTab>
+<SetupTab title="Code">
+
+<GetStartedWithKnock />
+
+Create the audience with the [Knock CLI](/cli/audience). It writes the audience to a file that you can edit and keep in your repository.
+
+```bash title="Create an audience"
+# Once per project: choose where to keep your Knock files
+knock init --knock-dir=knock
+
+# Create the audience's file. For a static audience, use --type=static
+knock audience new --key=trial-users --name="Trial users" --type=dynamic --force
+```
+
+For a dynamic audience, add the conditions a user must match to `knock/audiences/trial-users/audience.json`:
+
+```json title="audience.json"
+{
+  "name": "Trial users",
+  "type": "dynamic",
+  "segments": [
+    {
+      "conditions": [
+        {
+          "property": "recipient.plan",
+          "operator": "equal_to",
+          "argument": "trial"
+        }
+      ]
+    }
+  ]
+}
+```
+
+Then publish the audience:
+
+```bash title="Publish the audience"
+knock audience push trial-users --commit -m "Add trial users audience"
+```
+
+</SetupTab>
+</SetupTabs>
 
 ### Dynamic audiences
 
