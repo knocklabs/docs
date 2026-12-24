@@ -1,7 +1,6 @@
-import { Box, Stack } from "@telegraph/layout";
+import { Box, Stack, type StackProps } from "@telegraph/layout";
 import React from "react";
 import { Text } from "@telegraph/typography";
-import { TgphComponentProps } from "@telegraph/helpers";
 
 type CalloutType =
   | "info"
@@ -94,13 +93,13 @@ export const Callout = ({
 
   // Ensure emoji is always a string
   const emojiString = typeof emoji === "string" ? emoji : String(emoji || "💡");
-  const centeredProps: TgphComponentProps<typeof Stack> = isCentered
+  const centeredProps: StackProps<"aside"> = isCentered
     ? { mx: "auto", style: { maxWidth: "90%" } }
     : { style: { maxWidth } };
 
   const bgColorMap: Record<
     "default" | "blue" | "yellow" | "accent" | "red" | "green",
-    TgphComponentProps<typeof Stack>["backgroundColor"]
+    StackProps<"aside">["backgroundColor"]
   > = {
     default: "gray-2",
     blue: "blue-2",
@@ -111,7 +110,7 @@ export const Callout = ({
   };
 
   return (
-    <Stack
+    <Stack<"aside">
       as="aside"
       w="full"
       backgroundColor={bgColorMap[bgColor]}

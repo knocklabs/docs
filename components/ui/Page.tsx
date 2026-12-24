@@ -11,14 +11,16 @@ import { AskAiContext } from "../AskAiContext";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { ContentActions } from "./ContentActions";
 import { Feedback } from "./Feedback";
+import { useInitialScrollState } from "./Page/helpers";
 import { MobileSidebar } from "./Page/MobileSidebar";
 import { OnThisPage } from "./Page/OnThisPage";
-import { Sidebar, SidebarContext } from "./Page/Sidebar";
+import { Sidebar, SidebarContext, useSidebar } from "./Page/Sidebar";
 import { PageHeader } from "./PageHeader";
 
 export const MAX_WIDTH = "1400px";
 
 const PageContext = createContext({
+  isPageReady: false,
   isSearchOpen: false,
   setIsSearchOpen: (isSearchOpen: boolean) => {},
 });
@@ -41,12 +43,19 @@ export const TopContainer = ({ children }: { children: React.ReactNode }) => {
 
 function Container({
   children,
+  scrollToSection = false,
 }: {
   children: React.ReactNode;
+  scrollToSection?: boolean;
 }): React.ReactElement {
+  // Wait for layout once per page. Observing sections before the initial
+  // scroll can replace a deep link with the first section's URL.
+  const isPageReady = useInitialScrollState(scrollToSection);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   return (
-    <PageContext.Provider value={{ isSearchOpen, setIsSearchOpen }}>
+    <PageContext.Provider
+      value={{ isPageReady, isSearchOpen, setIsSearchOpen }}
+    >
       <Box position="relative">
         {children}
         <Box
@@ -330,15 +339,18 @@ const DefaultFullSidebar = ({
   );
 };
 
-const DefaultMobileSidebar = ({ content, samePageRouting = false }) => (
-  <MobileSidebar>
-    <SidebarContext.Provider value={{ samePageRouting }}>
-      {content.map((section) => (
-        <Sidebar.Section key={section.slug} section={section} />
-      ))}
-    </SidebarContext.Provider>
-  </MobileSidebar>
-);
+const DefaultMobileSidebar = ({ content, samePageRouting = false }) => {
+  const sidebar = useSidebar();
+  return (
+    <MobileSidebar>
+      <SidebarContext.Provider value={{ ...sidebar, samePageRouting }}>
+        {content.map((section) => (
+          <Sidebar.Section key={section.slug} section={section} />
+        ))}
+      </SidebarContext.Provider>
+    </MobileSidebar>
+  );
+};
 
 const Page = Object.assign({
   Breadcrumbs,

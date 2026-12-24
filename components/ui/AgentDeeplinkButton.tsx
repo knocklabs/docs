@@ -1,12 +1,13 @@
 import React, { useEffect, useRef } from "react";
-import { Button } from "@telegraph/button";
-
-type ButtonRootProps = React.ComponentProps<typeof Button.Root>;
-type ButtonTextProps = React.ComponentProps<typeof Button.Text>;
+import {
+  Button,
+  type ButtonRootProps,
+  type ButtonTextProps,
+} from "@telegraph/button";
 
 export interface AgentDeeplinkButtonProps
   extends Omit<
-    ButtonRootProps,
+    ButtonRootProps<"a">,
     "as" | "href" | "target" | "rel" | "variant" | "children"
   > {
   text?: string;
@@ -128,7 +129,7 @@ export const AgentDeeplinkButton = ({
   }`;
 
   return (
-    <Button.Root
+    <Button.Root<"a">
       as="a"
       href={href}
       target="_blank"
@@ -139,7 +140,7 @@ export const AgentDeeplinkButton = ({
       {...rest}
     >
       <AgentGridIcon />
-      <Button.Text size="2" {...textProps}>
+      <Button.Text<"span"> size="2" {...textProps}>
         {text}
       </Button.Text>
     </Button.Root>

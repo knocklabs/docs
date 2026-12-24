@@ -1,30 +1,12 @@
-import { readFile } from "fs/promises";
-import { parse } from "yaml";
-
-const SPEC_PATHS = {
-  api: "./data/specs/api/openapi.yml",
-  mapi: "./data/specs/mapi/openapi.yml",
-};
-
-interface OpenAPIDocument {
-  openapi: string;
-  info: {
-    title: string;
-    version: string;
-  };
-  paths?: Record<string, unknown>;
-  components?: Record<string, unknown>;
-}
+import { readRawOpenApiSpec, type SpecName } from "../lib/openApiSpec";
 
 async function validateSpec(
-  name: string,
-  specPath: string,
+  name: SpecName,
 ): Promise<{ valid: boolean; errors: string[] }> {
   const errors: string[] = [];
 
   try {
-    const yamlContent = await readFile(specPath, "utf8");
-    const spec = parse(yamlContent) as OpenAPIDocument;
+    const spec = await readRawOpenApiSpec(name);
 
     if (!spec.openapi) {
       errors.push(`Missing 'openapi' field`);
@@ -52,9 +34,11 @@ async function validateSpec(
       errors.push(`Failed to convert YAML to JSON`);
     }
 
-    console.log(
-      `✓ ${name}: OpenAPI ${spec.openapi} - ${spec.info?.title} v${spec.info?.version}`,
-    );
+    if (!errors.length) {
+      console.log(
+        `✓ ${name}: OpenAPI ${spec.openapi} - ${spec.info?.title} v${spec.info?.version}`,
+      );
+    }
   } catch (error) {
     errors.push(`Failed to parse: ${(error as Error).message}`);
   }
@@ -62,17 +46,17 @@ async function validateSpec(
   return { valid: errors.length === 0, errors };
 }
 
-async function main() {
+export async function validateOpenApiSpecs() {
   console.log("Validating OpenAPI specifications...\n");
 
   let hasErrors = false;
 
-  for (const [name, specPath] of Object.entries(SPEC_PATHS)) {
-    const { valid, errors } = await validateSpec(name, specPath);
+  for (const name of ["api", "mapi"] as const) {
+    const { valid, errors } = await validateSpec(name);
 
     if (!valid) {
       hasErrors = true;
-      console.error(`\n✗ ${name} (${specPath}):`);
+      console.error(`\n✗ ${name} (./data/specs/${name}/openapi.yml):`);
       errors.forEach((err) => console.error(`  - ${err}`));
     }
   }
@@ -80,14 +64,15 @@ async function main() {
   console.log("");
 
   if (hasErrors) {
-    console.error("OpenAPI validation failed.");
-    process.exit(1);
+    throw new Error("OpenAPI validation failed.");
   }
 
   console.log("All OpenAPI specifications are valid.");
 }
 
-main().catch((error) => {
-  console.error("Validation failed:", error);
-  process.exit(1);
-});
+if (import.meta.url === `file://${process.argv[1]}`) {
+  validateOpenApiSpecs().catch((error) => {
+    console.error("Validation failed:", error);
+    process.exitCode = 1;
+  });
+}

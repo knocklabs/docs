@@ -37,37 +37,10 @@ function MapiReferenceOverview({
   );
 }
 
-export const getStaticPaths: GetStaticPaths = async () => {
-  // Generate paths for all overview sections from the sidebar config
-  const overviewPages = MAPI_REFERENCE_OVERVIEW_CONTENT[0]?.pages || [];
-
-  const paths = [
-    // Base overview path (no section)
-    { params: { section: [] } },
-    // All section paths
-    ...overviewPages.map((page) => ({
-      params: {
-        section: page.slug === "/" ? [] : [page.slug.replace(/^\//, "")],
-      },
-    })),
-  ];
-
-  // Remove duplicates (the "/" slug creates a duplicate of the base path)
-  const uniquePaths = paths.filter(
-    (path, index, self) =>
-      index ===
-      self.findIndex(
-        (p) =>
-          JSON.stringify(p.params.section) ===
-          JSON.stringify(path.params.section),
-      ),
-  );
-
-  return {
-    paths: uniquePaths,
-    fallback: false,
-  };
-};
+export const getStaticPaths: GetStaticPaths = async () => ({
+  paths: [{ params: { section: [] } }],
+  fallback: false,
+});
 
 export const getStaticProps: GetStaticProps<
   MapiReferenceOverviewProps

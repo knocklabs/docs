@@ -5,10 +5,27 @@ const withRemoteRefresh = require("next-remote-refresh")({
   paths: [path.resolve(__dirname, "content")],
 });
 
+// One rewrite per resource keeps the client route manifest small. Only
+// sections from the spec and overview sidebar should resolve to the page.
+function referenceRewrites(sections) {
+  return Object.entries(sections)
+    .filter(([, paths]) => paths.length > 0)
+    .map(([destination, paths]) => {
+      // Next's client router can URL-encode the $ in $shared.
+      const resource = destination.replace("$", "(\\$|%24)");
+      const suffixes = paths.map(RegExp.escape).join("|");
+      return { source: `${resource}/(${suffixes})`, destination };
+    });
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   pageExtensions: ["js", "jsx", "mdx", "ts", "tsx"],
   poweredByHeader: false,
+  // All navigable docs live in pages/. The App Router filter incorrectly
+  // matches /api-reference/users, forcing a full reload on section links.
+  // Revisit this when adding navigable pages under app/.
+  experimental: { clientRouterFilter: false },
   outputFileTracingIncludes: {
     "/api/md/*": ["./public/**/*.md"],
   },
@@ -871,7 +888,17 @@ const nextConfig = {
   },
 
   async rewrites() {
-    return [
+    // Resolve section URLs before Vercel looks up static files. A later
+    // rewrite can serve the resource HTML for a /_next/data JSON request.
+    const beforeFiles = [
+      ...referenceRewrites(
+        require("./data/specs/api/resources/_sections.json"),
+      ),
+      ...referenceRewrites(
+        require("./data/specs/mapi/resources/_sections.json"),
+      ),
+    ];
+    const afterFiles = [
       // OpenAPI specs at conventional paths
       // API spec (primary Knock API)
       {
@@ -909,6 +936,7 @@ const nextConfig = {
         destination: "/api/openapi?spec=mapi&format=yaml",
       },
     ];
+    return { beforeFiles, afterFiles };
   },
 };
 

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Box } from "@telegraph/layout";
-import { TgphComponentProps } from "@telegraph/helpers";
+import { Box, type BoxProps } from "@telegraph/layout";
 
 export function useOnRefReady<T extends HTMLElement>(
   ref: React.RefObject<T | null>,
@@ -66,8 +65,6 @@ export function useMutationObserver<T extends HTMLElement>(
   }, [ref, callback]);
 }
 
-type GradientProps = TgphComponentProps<typeof Box>;
-
 // Component that shows a gradient on the bottom of a scroller to indicate that there is more content below
 // Opacity is tied to the scroll position of the scroller
 // If the scroller is taller than the content, the gradient will be hidden
@@ -76,7 +73,7 @@ export const ScrollerBottomGradient = ({
   scrollerRef,
   managePadding = true,
 }: {
-  gradientProps?: GradientProps;
+  gradientProps?: BoxProps;
   scrollerRef: React.RefObject<HTMLDivElement>;
   managePadding?: boolean;
 }) => {
@@ -136,7 +133,7 @@ export const ScrollerBottomGradient = ({
   }, [scroller, gradient, setGradientOpacity]);
 
   return (
-    <Box
+    <Box<"div">
       position="absolute"
       left="0"
       bottom="0"

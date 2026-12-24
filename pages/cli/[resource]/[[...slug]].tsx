@@ -86,6 +86,30 @@ export const getStaticPaths: GetStaticPaths = async () => {
   };
 };
 
+// CLI deep links need their own canonical URLs, but share a single MDX file.
+// Cache the promise so a batch of paths can compile it once per build worker.
+const cliSources = new Map<string, Promise<MDXRemoteSerializeResult>>();
+
+function getCliSource(contentPath: string) {
+  const cached = cliSources.get(contentPath);
+  if (cached) return cached;
+
+  const fileContent = fs.readFileSync(contentPath, "utf-8");
+
+  const mdx = serialize(fileContent, {
+    parseFrontmatter: true,
+    mdxOptions: {
+      remarkPlugins: [remarkGfm],
+      rehypePlugins: [rehypeHighlightCode, rehypeMdxCodeProps],
+    },
+    blockJS: false,
+    blockDangerousJS: true,
+  });
+
+  if (process.env.NODE_ENV === "production") cliSources.set(contentPath, mdx);
+  return mdx;
+}
+
 export const getStaticProps: GetStaticProps<CliPageProps> = async ({
   params,
 }) => {
@@ -100,18 +124,7 @@ export const getStaticProps: GetStaticProps<CliPageProps> = async ({
     return { notFound: true };
   }
 
-  const fileContent = fs.readFileSync(contentPath, "utf-8");
-
-  const mdx = await serialize(fileContent, {
-    parseFrontmatter: true,
-    mdxOptions: {
-      remarkPlugins: [remarkGfm],
-      rehypePlugins: [rehypeHighlightCode, rehypeMdxCodeProps],
-    },
-    blockJS: false,
-    blockDangerousJS: true,
-  });
-
+  const mdx = await getCliSource(contentPath);
   const frontmatter = (mdx.frontmatter || {}) as {
     title: string;
     description: string;

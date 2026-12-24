@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { Button } from "@telegraph/button";
-import { TgphComponentProps } from "@telegraph/helpers";
 import { Box, Stack } from "@telegraph/layout";
-import { Heading, Text } from "@telegraph/typography";
+import { Heading, Text, type TextProps } from "@telegraph/typography";
 import { ArrowRight } from "lucide-react";
 import type { CSSProperties } from "react";
 
@@ -13,10 +12,7 @@ import * as posthog from "@/lib/posthog";
 import "./KnockAiBanner.css";
 
 type KnockAiBannerProps = {
-  subheadingProps?: Omit<
-    TgphComponentProps<typeof Text<"p">>,
-    "as" | "children"
-  >;
+  subheadingProps?: Omit<TextProps<"p">, "as" | "children">;
 };
 
 /**
@@ -86,7 +82,7 @@ export const KnockAiBanner = ({ subheadingProps }: KnockAiBannerProps = {}) => {
             <Heading as="h2" size="3" weight="medium">
               Agent-first setup
             </Heading>
-            <Text
+            <Text<"p">
               as="p"
               size="1"
               color="gray"

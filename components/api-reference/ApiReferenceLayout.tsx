@@ -90,7 +90,7 @@ export function ApiReferenceLayout({
   };
 
   return (
-    <TelegraphPage.Container>
+    <TelegraphPage.Container scrollToSection>
       <Meta
         title={`${title} | Knock Docs`}
         description={description}

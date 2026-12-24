@@ -1,9 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { unified } from "unified";
-import remarkParse from "remark-parse";
-import remarkFrontmatter from "remark-frontmatter";
-import yaml from "yaml";
+import { parseFrontmatter } from "../lib/content.server";
 import {
   SidebarContent,
   type SidebarPage,
@@ -85,18 +82,6 @@ function processSdkSidebar(sidebar: SidebarSection[], name: string) {
 let totalPages = 0;
 let totalSections = 0;
 
-// Utility functions
-async function parseFrontmatter(markdownContent) {
-  const file = await unified()
-    .use(remarkParse)
-    .use(remarkFrontmatter, ["yaml"])
-    .parse(markdownContent);
-
-  const yamlNode = file.children.find((node) => node.type === "yaml");
-  if (!yamlNode) return null;
-  return yaml.parse(yamlNode.value);
-}
-
 async function writePublicMarkdown(slug, content) {
   try {
     const publicPath = path.join(
@@ -127,7 +112,7 @@ async function getMarkdownContent(slug) {
 
     if (fs.existsSync(markdownPath)) {
       const content = fs.readFileSync(markdownPath, "utf-8");
-      const frontmatter = await parseFrontmatter(content);
+      const frontmatter = parseFrontmatter(content);
       // Resolve <Typedoc> references and convert <Attributes> components to
       // markdown so pages built from typed components copy as real content
       // rather than an unresolved component tag.

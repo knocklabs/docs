@@ -4,7 +4,7 @@ import {
   getSidebarData,
   SplitResourceData,
   SidebarData,
-  getAllApiReferencePaths,
+  getResourcePaths,
 } from "@/lib/openApiSpec";
 import { ApiReferenceLayout } from "@/components/api-reference";
 import { ResourceFullPage } from "@/components/api-reference";
@@ -46,25 +46,10 @@ export default function ResourcePage({
   );
 }
 
-export const getStaticPaths: GetStaticPaths = async () => {
-  // Generate all paths including deep links (methods, schemas, subresources)
-  // This ensures client-side navigation works properly since each path
-  // is an actual page with its own JSON data file.
-  const allPaths = await getAllApiReferencePaths("mapi");
-
-  const paths = allPaths.map((p) => ({
-    params: {
-      resource: p.params.resource,
-      // slug is optional - undefined for resource root, array for deep paths
-      slug: p.params.slug,
-    },
-  }));
-
-  return {
-    paths,
-    fallback: false,
-  };
-};
+export const getStaticPaths: GetStaticPaths = async () => ({
+  paths: await getResourcePaths("mapi"),
+  fallback: false,
+});
 
 export const getStaticProps: GetStaticProps<ResourcePageProps> = async ({
   params,
