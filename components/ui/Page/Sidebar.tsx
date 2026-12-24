@@ -15,6 +15,7 @@ import {
   getPagePath,
   highlightResource,
   isPathTheSame,
+  isWithinResource,
   stripPrefix,
   stripTrailingSlash,
   updateNavStyles,
@@ -83,7 +84,7 @@ const ItemWithSubpages = ({
   depth = 0,
   defaultOpen,
 }: ItemProps) => {
-  const { samePageRouting } = useSidebar();
+  const { samePageRouting, currentResourcePath } = useSidebar();
   const pathNoHash = useSidebarPath();
   // Extract basePath from path without hash to avoid "api-reference#section" issues
   const basePath = pathNoHash.split("/")[1];
@@ -131,6 +132,16 @@ const ItemWithSubpages = ({
     if (!samePageRouting || !isPageReady) return;
 
     const debouncedHighlight = debounce((path: string) => {
+      // Back and Forward change the URL before the new resource has loaded.
+      // Ignore scroll restoration on the outgoing page during that interval.
+      const pathname = getPagePath(window.location.pathname);
+      if (
+        currentResourcePath &&
+        !isWithinResource(pathname, currentResourcePath)
+      ) {
+        return;
+      }
+
       // Open the collapsible nav item, unless the reader collapsed it
       if (!isManuallyCollapsedRef.current) {
         setIsOpen(true);
@@ -180,6 +191,7 @@ const ItemWithSubpages = ({
     };
   }, [
     basePath,
+    currentResourcePath,
     resourceSection,
     pathNoHash,
     isSearchOpen,

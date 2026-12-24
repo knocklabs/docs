@@ -2,6 +2,7 @@ import { Text, type TextProps } from "@telegraph/typography";
 import Link from "next/link";
 import {
   highlightResource,
+  isWithinResource,
   stripTrailingSlash,
   updateNavStyles,
 } from "./Page/helpers";
@@ -30,16 +31,10 @@ const NavItem = ({
   const { isOpen: isMobileSidebarOpen, closeSidebar: closeMobileSidebar } =
     useMobileSidebar();
 
-  // Determine if this link should use same-page routing (scroll to element)
-  // If currentResourcePath is set, only use same-page routing for links that:
-  // 1. Exactly match currentResourcePath (e.g., /api-reference/users)
-  // 2. OR are sub-paths of currentResourcePath (e.g., /api-reference/users/get)
-  // This prevents /api-reference matching /api-reference/overview/... or /api-reference/users
-  const isWithinCurrentResource = currentResourcePath
-    ? href === currentResourcePath || href.startsWith(currentResourcePath + "/")
-    : false;
-
-  const shouldUseSamePageRouting = samePageRouting && isWithinCurrentResource;
+  const shouldUseSamePageRouting =
+    samePageRouting &&
+    currentResourcePath &&
+    isWithinResource(href, currentResourcePath);
 
   const onClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (shouldUseSamePageRouting) {

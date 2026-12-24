@@ -35,6 +35,9 @@ export function useHighlightedPath() {
 export const getPagePath = (asPath: string) =>
   asPath.split(/[?#]/)[0].replace(/%24/g, "$");
 
+export const isWithinResource = (path: string, resource: string) =>
+  path === resource || path.startsWith(resource + "/");
+
 export const stripPrefix = (path: string) => {
   return path.replace(/^\/[^/]+/, "");
 };
