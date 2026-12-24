@@ -1,0 +1,84 @@
+---
+title: Personalizing with agent steps
+description: Use the agent function to enrich, classify, or write content for each recipient inside a workflow, then use its output in templates and branches.
+tags:
+  ["use cases", "agentic", "ai", "agent function", "personalization", "recipe"]
+section: Use cases
+---
+
+Merge fields can put a name in a subject line. An agent step can do more: research a new signup's company, decide which onboarding path fits them, or write an opening line from their own data. This recipe adds an agent step to a workflow and uses its structured output to personalize what each recipient gets.
+
+## What you'll build
+
+- A welcome workflow for B2B signups with an [agent function](/workflows/functions/agent) step.
+- An agent step that returns JSON: the company's industry and a suggested use case.
+- A branch and a template that use that output.
+
+## How agent steps work
+
+When a run reaches an agent step, Knock renders your prompt with the run's data (`recipient`, `tenant`, `data`, `actor`, and `vars`), sends it to the model you picked, and stores the response on the run as `data.<step_ref>`. Later steps and templates can read it like any other data. See [how it works](/workflows/functions/agent#how-it-works).
+
+## Steps
+
+### 1. Add an agent step
+
+In the `welcome` workflow, add an agent step after the trigger, with a step ref such as `enrich`. Pick a model. If you want the agent to look up the company's website, choose a model that supports [web search](/workflows/functions/agent#web-search) and enable it.
+
+### 2. Write the prompt
+
+Structure the prompt with a goal, inputs, and a process:
+
+```markdown title="Agent step prompt"
+## Goal
+
+Identify the company's industry and the use case they most likely signed up for.
+
+## Inputs
+
+Company domain: {{ recipient.company_domain }}
+Job title: {{ recipient.job_title }}
+
+## Process
+
+Look at the company's website. Pick one industry and one use case from
+these options: transactional, product notifications, lifecycle, promotional.
+```
+
+### 3. Ask for JSON
+
+Set the [response format](/workflows/functions/agent#response-format) to JSON and provide a schema, so later steps get predictable fields:
+
+```json title="Response schema"
+{
+  "type": "object",
+  "properties": {
+    "industry": { "type": "string" },
+    "use_case": { "type": "string" }
+  },
+  "required": ["industry", "use_case"]
+}
+```
+
+### 4. Use the output
+
+- Add a [branch](/workflows/functions/branch) on `data.enrich.use_case` to send a different welcome email for each use case.
+- Use the industry in a template, with a fallback in case the agent returns nothing:
+
+```liquid title="Use the agent's output in a template"
+Teams in {{ data.enrich.industry | default: "your industry" }} use Knock to...
+```
+
+### 5. Test and launch
+
+[Test the agent step](/workflows/functions/agent#testing-agent-steps) with a few real recipients and read the output in the run logs. Agent steps use credits, so check the [credit reference](/workflows/functions/agent#credits-and-billing) before sending to a large audience.
+
+## Variations
+
+- **Classify and route.** Classify an incoming support ticket or alert, then branch to notify the right team in [Slack](/use-cases/product-notifications/slack-and-teams).
+- **Write the copy.** Return text instead of JSON and drop it into the template, for example a one-line summary of why a recommended feature fits this user.
+- **Use your own data.** Add a [fetch function](/workflows/functions/fetch) before the agent step to load data from your API, then reference it in the prompt.
+
+## Related
+
+- [AI summaries and digests](/use-cases/agentic/ai-summaries-and-digests)
+- [Agent function](/workflows/functions/agent)

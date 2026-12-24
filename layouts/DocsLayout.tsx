@@ -13,12 +13,12 @@ const DocsLayout = ({ frontMatter, sourcePath, children }) => {
   // Do not use router.query.slug here (KNO-14307).
   const pathKey = router.asPath.split("#")[0].split("?")[0];
 
-  const { content: sidebarContent, parentSection } = useSidebarContent();
+  const { content: sidebarContent } = useSidebarContent();
 
   const { breadcrumbs, nextPage, prevPage } = useMemo(() => {
     const paths = getPathsFromRouter({ asPath: pathKey });
-    return getSidebarInfo(paths, sidebarContent, parentSection);
-  }, [pathKey, sidebarContent, parentSection]);
+    return getSidebarInfo(paths, sidebarContent);
+  }, [pathKey, sidebarContent]);
 
   return (
     <Page.Container>

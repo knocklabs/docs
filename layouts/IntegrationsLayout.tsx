@@ -1,9 +1,6 @@
 import React, { useMemo } from "react";
 import { useRouter } from "next/router";
-import {
-  INTEGRATIONS_SIDEBAR,
-  parentSection,
-} from "../data/sidebars/integrationsSidebar";
+import { INTEGRATIONS_SIDEBAR } from "../data/sidebars/integrationsSidebar";
 import Meta from "../components/Meta";
 import { getPathsFromRouter, getSidebarInfo } from "../lib/content";
 import { Page } from "@/components/ui/Page";
@@ -32,7 +29,7 @@ const IntegrationsLayout = ({ frontMatter, sourcePath, children }) => {
       ];
     }
 
-    return getSidebarInfo(sidebarPaths, INTEGRATIONS_SIDEBAR, parentSection);
+    return getSidebarInfo(sidebarPaths, INTEGRATIONS_SIDEBAR);
   }, [pathKey]);
 
   return (

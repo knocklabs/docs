@@ -15,18 +15,18 @@ Incoming webhooks, CDPs, and [custom sources](/integrations/sources/custom) are 
 
 When a source event is received, you can configure Knock to execute any of the following actions:
 
-| Action                 | Description                                                            |
-| ---------------------- | ---------------------------------------------------------------------- |
-| Trigger workflow       | Start a [workflow](/concepts/workflows) run for one or more recipients |
-| Identify user          | Create or update a [user](/concepts/users) in Knock                    |
-| Subscribe user         | Add a user to an [object's subscribers list](/concepts/subscriptions)  |
-| Unsubscribe user       | Remove a user from an object's subscribers list                        |
-| Set object             | Create or update an [object](/concepts/objects)                        |
-| Delete object          | Remove an object                                                       |
-| Set tenant             | Create or update a [tenant](/multi-tenancy/overview)                   |
-| Delete tenant          | Remove a tenant                                                        |
-| Add audience member    | Add a member to an [audience](/concepts/audiences)                     |
-| Remove audience member | Remove a member from an audience                                       |
+| Action                 | Description                                                             |
+| ---------------------- | ----------------------------------------------------------------------- |
+| Trigger workflow       | Start a [workflow](/workflows/overview) run for one or more recipients  |
+| Identify user          | Create or update a [user](/recipients/users) in Knock                   |
+| Subscribe user         | Add a user to an [object's subscribers list](/recipients/subscriptions) |
+| Unsubscribe user       | Remove a user from an object's subscribers list                         |
+| Set object             | Create or update an [object](/recipients/objects)                       |
+| Delete object          | Remove an object                                                        |
+| Set tenant             | Create or update a [tenant](/recipients/tenants/overview)               |
+| Delete tenant          | Remove a tenant                                                         |
+| Add audience member    | Add a member to an [audience](/recipients/audiences)                    |
+| Remove audience member | Remove a member from an audience                                        |
 
 ### Event-to-action mapping
 
@@ -86,13 +86,13 @@ Source events can't be mapped directly to a cancel action. Use one of the follow
 
 ### Wait for event step
 
-A [wait for event step](/designing-workflows/wait-for-event-function) pauses a workflow run at a specific point and stops it if a matching source event arrives during the wait. If the event doesn't arrive, the run continues once the wait ends. It's most useful when the event comes from a source and only matters at one point in the workflow, such as right before a reminder goes out.
+A [wait for event step](/workflows/functions/wait-for-event) pauses a workflow run at a specific point and stops it if a matching source event arrives during the wait. If the event doesn't arrive, the run continues once the wait ends. It's most useful when the event comes from a source and only matters at one point in the workflow, such as right before a reminder goes out.
 
-For example, a workflow triggered by a Stripe `invoice.created` event sends a payment reminder, and an `invoice.paid` event for the same customer should stop it. Add a wait for event step that listens for `invoice.paid` before the step that sends the reminder. See [wait for an external action](/designing-workflows/wait-for-event-function#wait-for-an-external-action-before-sending-a-follow-up) for how to configure the step.
+For example, a workflow triggered by a Stripe `invoice.created` event sends a payment reminder, and an `invoice.paid` event for the same customer should stop it. Add a wait for event step that listens for `invoice.paid` before the step that sends the reminder. See [wait for an external action](/workflows/functions/wait-for-event#wait-for-an-external-action-before-sending-a-follow-up) for how to configure the step.
 
 ### Exit criteria
 
-Add [exit criteria](/designing-workflows/exit-criteria#source-event) to a workflow to stop a run if a matching source event arrives at any point while it's paused. Exit criteria are most useful when the event that should cancel the run comes from a source and should exit the workflow no matter which step it is paused on. In the Stripe example above, exit criteria on `invoice.paid` stop the reminder whether the run is paused at a delay, a batch, or a wait for event step.
+Add [exit criteria](/workflows/exit-criteria#source-event) to a workflow to stop a run if a matching source event arrives at any point while it's paused. Exit criteria are most useful when the event that should cancel the run comes from a source and should exit the workflow no matter which step it is paused on. In the Stripe example above, exit criteria on `invoice.paid` stop the reminder whether the run is paused at a delay, a batch, or a wait for event step.
 
 ### Cancellation API
 
@@ -101,7 +101,7 @@ Map a cancellation key from the event payload that triggers your workflow, then 
 1. In the trigger workflow mapping, set **Cancellation key** to the path of a value in the event payload that uniquely identifies the run. In the Stripe `invoice.paid` example above, `data.object.id` represents the invoice ID and can be mapped as the run's `cancellation_key`.
 2. When the run should stop, call the cancel workflow API with the workflow key and the same `cancellation_key` value.
 
-See [canceling workflows](/send-notifications/canceling-workflows) for more information.
+See [canceling workflows](/workflows/canceling-workflows) for more information.
 
 ## Event size limits
 
@@ -120,7 +120,7 @@ Knock marks each value it truncates:
 - **Lists.** Knock keeps the first items and appends a string with the count it dropped, such as `"[3 items truncated]"`.
 - **Maps.** Knock keeps a subset of entries and adds `"__knock_truncated__": true`. Map entries have no guaranteed order, so you cannot control which entries Knock keeps.
 
-To avoid truncation, send only the data your mappings and workflows need. For large records, send an identifier instead and use a [fetch function](/designing-workflows/fetch-function) to load the full record during the workflow run.
+To avoid truncation, send only the data your mappings and workflows need. For large records, send an identifier instead and use a [fetch function](/workflows/functions/fetch) to load the full record during the workflow run.
 
 ## Debugging source events
 
