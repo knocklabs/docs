@@ -17,13 +17,18 @@ type Props = {
 export const LOCAL_STORAGE_KEY = "@knocklabs/example-lang";
 export const EVENT_NAME = "language.change";
 
+const DEFAULT_LANGUAGE: SupportedLanguage = "node";
+
 const MultiLangCodeBlock: React.FC<Props> = ({ title, snippet, ...props }) => {
   const isMounted = useIsMounted();
   const eventEmitter = useEventEmitter();
-  const [language, setLanguage] = useLocalStorage<SupportedLanguage>(
+  const [storedLanguage, setLanguage] = useLocalStorage<SupportedLanguage>(
     LOCAL_STORAGE_KEY,
-    "node",
+    DEFAULT_LANGUAGE,
   );
+  // The server can't read the stored language, so the first render uses the
+  // default. That keeps the sample in the HTML for readers without JavaScript.
+  const language = isMounted ? storedLanguage : DEFAULT_LANGUAGE;
 
   useEffect(() => {
     // When the language changes, set the new language
@@ -33,8 +38,8 @@ const MultiLangCodeBlock: React.FC<Props> = ({ title, snippet, ...props }) => {
 
   useEffect(() => {
     // When the language changes, notify any other components currently rendered
-    eventEmitter.emit(EVENT_NAME, language);
-  }, [language, eventEmitter]);
+    eventEmitter.emit(EVENT_NAME, storedLanguage);
+  }, [storedLanguage, eventEmitter]);
 
   // Set the list of languages in the switcher according to the languages in the snippet and ordered by SNIPPET_LANGUAGE_ORDER
   const languages = useMemo(() => {
@@ -62,8 +67,6 @@ const MultiLangCodeBlock: React.FC<Props> = ({ title, snippet, ...props }) => {
       },
     };
   }, [language, languages, snippet, title]);
-
-  if (!isMounted) return null;
 
   return (
     <CodeBlock
