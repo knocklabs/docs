@@ -17,6 +17,14 @@ export const TUTORIALS_SIDEBAR: SidebarContent[] = [
     title: "Implementing Knock",
   },
   {
+    slug: `${baseSlug}/onboarding-journey`,
+    title: "Build an onboarding journey",
+  },
+  {
+    slug: `${baseSlug}/design-emails-without-code`,
+    title: "Design emails without code",
+  },
+  {
     slug: `${baseSlug}/integrating-into-cicd`,
     title: "Integrating into CI/CD",
   },
