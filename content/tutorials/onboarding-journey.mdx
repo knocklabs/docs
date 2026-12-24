@@ -1,0 +1,375 @@
+---
+title: Build an onboarding journey that stops when a user activates
+description: Build a multi-step onboarding journey that starts on signup, tests two emails, and stops when a user activates.
+tags:
+  [
+    "lifecycle",
+    "marketing",
+    "activation",
+    "audiences",
+    "goals",
+    "A/B test",
+    "tutorial",
+  ]
+section: Tutorials
+---
+
+In this tutorial, you build an onboarding journey for new users. The journey starts when someone signs up, tests two versions of a welcome email, waits two days, and then sends a reminder. A user who activates before the reminder leaves the journey, so they never get an email asking them to do something they've already done.
+
+You can build it in the Knock dashboard or in code with the [Knock CLI](/developer-tools/knock-cli). You don't need to deploy your application to change the emails, the timing, or the test after it's live.
+
+## How the journey works
+
+The journey uses five parts of Knock:
+
+| Part                                                        | What it does in this journey                                      |
+| ----------------------------------------------------------- | ----------------------------------------------------------------- |
+| [Dynamic audiences](/concepts/audiences#dynamic-audiences)  | Group new signups and activated users from your user data.        |
+| [Goal](/concepts/goals)                                     | Records each activation and credits the message that preceded it. |
+| [Workflow](/concepts/workflows)                             | Runs the steps of the journey for each user.                      |
+| [Experiment step](/designing-workflows/experiment-function) | Splits users between two welcome emails.                          |
+| [Exit criteria](/designing-workflows/exit-criteria)         | Stop the journey when the goal completes.                         |
+
+## Before you start
+
+You need:
+
+- **An email channel.** [Add one](/integrations/email/overview) for the provider you use.
+- **User data in Knock.** [Identify users](/managing-recipients/identifying-recipients) from your application when they sign up and when they activate.
+
+This tutorial uses a user property named `lifecycle_stage`. Your application sets it to `new` at signup and to `activated` when the user reaches the moment that matters to your product, such as creating a first project:
+
+```js title="Set the user's lifecycle stage"
+// When a user signs up
+await knock.users.update("user_1", {
+  name: "Ada Lovelace",
+  email: "ada@example.com",
+  lifecycle_stage: "new",
+});
+
+// When the user activates
+await knock.users.update("user_1", { lifecycle_stage: "activated" });
+```
+
+## Create the audiences
+
+You need one audience to start the journey and one to tell Knock that a user has activated. Both are dynamic, so Knock moves users in and out as `lifecycle_stage` changes.
+
+<SetupTabs>
+<SetupTab title="Dashboard">
+
+1. Go to the **Audiences** page under the **Recipients** section of the sidebar, and click "Create audience."
+2. Create a dynamic audience named "New signups" with the condition `recipient.lifecycle_stage` equal to `new`.
+3. Create a second dynamic audience named "Activated users" with the condition `recipient.lifecycle_stage` equal to `activated`.
+4. Publish both audiences.
+
+</SetupTab>
+<SetupTab title="Code">
+
+<GetStartedWithKnock />
+
+```bash title="Create the audiences"
+# Once per project: choose where to keep your Knock files
+knock init --knock-dir=knock
+
+knock audience new --key=new-signups --name="New signups" --type=dynamic --force
+knock audience new --key=activated-users --name="Activated users" --type=dynamic --force
+```
+
+Add the condition to `knock/audiences/new-signups/audience.json`:
+
+```json title="audience.json"
+{
+  "name": "New signups",
+  "type": "dynamic",
+  "segments": [
+    {
+      "conditions": [
+        {
+          "property": "recipient.lifecycle_stage",
+          "operator": "equal_to",
+          "argument": "new"
+        }
+      ]
+    }
+  ]
+}
+```
+
+Do the same in `knock/audiences/activated-users/audience.json`, with the name `Activated users` and the argument `activated`. Then publish both:
+
+```bash title="Publish the audiences"
+knock audience push new-signups --commit -m "Add new signups audience"
+knock audience push activated-users --commit -m "Add activated users audience"
+```
+
+</SetupTab>
+</SetupTabs>
+
+## Create the goal
+
+The goal defines success for the journey. It completes when a user enters the "Activated users" audience. You use it twice: to stop the journey, and to measure how many activations the journey drove.
+
+<SetupTabs>
+<SetupTab title="Dashboard">
+
+1. Go to the <a href="https://dashboard.knock.app/~/goals" target="_blank">**Goals**</a> page and click "Create goal."
+2. Name it "Activated."
+3. Set the condition to a user entering the "Activated users" audience, and save.
+
+</SetupTab>
+<SetupTab title="Code">
+
+```bash title="Create the goal"
+knock goal new activated
+```
+
+Set the condition in `knock/goals/activated/goal.json`:
+
+```json title="goal.json"
+{
+  "name": "Activated",
+  "condition": {
+    "event": {
+      "event_type": "audience",
+      "event_key": "enter",
+      "audience_key": "activated-users"
+    }
+  }
+}
+```
+
+```bash title="Save the goal"
+knock goal push activated
+```
+
+</SetupTab>
+</SetupTabs>
+
+Knock starts measuring as soon as you save a goal. If your product analytics already track activation, you can base the goal on an event from a connected [source](/integrations/sources/overview), such as Segment or PostHog, instead of an audience.
+
+## Build the workflow
+
+The workflow has an experiment step with one welcome email in each cohort, a two-day delay, and a reminder email. The delay does two jobs: it spaces out the emails, and it gives the user time to activate. Exit criteria end a run [only while it's paused](/designing-workflows/exit-criteria#how-exit-criteria-work), so a journey without a pause can't stop early.
+
+<SetupTabs>
+<SetupTab title="Dashboard">
+
+1. On the <a href="https://dashboard.knock.app/~/workflows" target="_blank">**Workflows**</a> page, create a workflow named "Onboarding," then click "Edit steps."
+2. Add an experiment step. It starts with two cohorts at 50% each.
+3. Add an email step to each cohort, and write a different subject line in each one. To keep the result easy to read, change one thing at a time.
+4. After the experiment, add a delay step set to 2 days.
+5. Add an email step for the reminder.
+
+See [Design an on-brand email without code](/tutorials/design-emails-without-code) for help with the email content.
+
+</SetupTab>
+<SetupTab title="Code">
+
+```bash title="Create the workflow"
+knock workflow new --key=onboarding --name="Onboarding" --steps=email,delay,email --force
+```
+
+Replace the contents of `knock/workflows/onboarding/workflow.json`. Set `channel_key` to the key of your email channel:
+
+```json title="workflow.json"
+{
+  "name": "Onboarding",
+  "trigger_frequency": "once_per_recipient",
+  "settings": { "is_commercial": true },
+  "steps": [
+    {
+      "ref": "subject_test",
+      "type": "random_cohort",
+      "cohort_branches": [
+        {
+          "name": "Direct",
+          "percentage": "50",
+          "terminates": false,
+          "steps": [
+            {
+              "ref": "welcome_direct",
+              "type": "channel",
+              "channel_key": "knock-email",
+              "template": {
+                "settings": { "layout_key": "default" },
+                "subject": "Create your first project",
+                "html_body": "<p>Create your first project to get started.</p>"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Personal",
+          "percentage": "50",
+          "terminates": false,
+          "steps": [
+            {
+              "ref": "welcome_personal",
+              "type": "channel",
+              "channel_key": "knock-email",
+              "template": {
+                "settings": { "layout_key": "default" },
+                "subject": "{{ recipient.name }}, your workspace is ready",
+                "html_body": "<p>Create your first project to get started.</p>"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "ref": "wait_2_days",
+      "type": "delay",
+      "settings": { "delay_for": { "unit": "days", "value": 2 } }
+    },
+    {
+      "ref": "reminder",
+      "type": "channel",
+      "channel_key": "knock-email",
+      "template": {
+        "settings": { "layout_key": "default" },
+        "subject": "Need a hand with your first project?",
+        "html_body": "<p>Reply to this email and we'll help you set up.</p>"
+      }
+    }
+  ]
+}
+```
+
+```bash title="Publish the workflow"
+knock workflow push onboarding --commit -m "Add onboarding workflow"
+```
+
+The workflow has no trigger yet, so publishing it doesn't send anything.
+
+</SetupTab>
+</SetupTabs>
+
+Two settings suit a lifecycle journey:
+
+- **Trigger frequency.** [Once per recipient](/send-notifications/triggering-workflows/overview#controlling-workflow-trigger-frequency) keeps a user from going through onboarding twice.
+- **Commercial.** Marking the workflow as [commercial](/preferences/commercial-unsubscribe) adds one-click unsubscribe to its emails and stops them for users who opt out. In the dashboard, click "Manage workflow" and toggle "Commercial."
+
+## Attach the goal and add exit criteria
+
+[Attach the goal](/concepts/goals#attaching-a-goal-to-messaging) to the workflow first, because the exit criteria listen for the workflow's attached goal. You can attach a goal once the workflow is committed.
+
+<SetupTabs>
+<SetupTab title="Dashboard">
+
+1. Commit the workflow. In production, the action is labeled **Publish**.
+2. On the workflow's **Overview** tab, select the "Activated" goal and set the attribution window to 14 days.
+3. Click "Edit steps," then click the **End** node to open the **Exit criteria** pane.
+4. Under **Exits when**, choose **This goal completes**.
+
+</SetupTab>
+<SetupTab title="Code">
+
+```bash title="Attach the goal"
+knock mapi /goals/activated/attachments/workflow/onboarding -X PUT \
+  -F "attachment[attribution_window_days]=14"
+```
+
+Then add the exit criteria to the top level of `workflow.json`:
+
+```json title="workflow.json"
+"exit_criteria": [{ "event": { "event_type": "goal_completed" } }]
+```
+
+</SetupTab>
+</SetupTabs>
+
+The attribution window is the number of days after a message during which Knock credits an activation to this journey.
+
+## Test the journey
+
+[Run a test](/send-notifications/testing-workflows) before any new user can enter the journey. Turn on **Skip delays** in the test runner to see every email in one pass.
+
+To check the exit criteria, run a test with delays on for a user whose `lifecycle_stage` is `new`, then update the user to `activated`. In the [workflow debugger](/send-notifications/debugging-workflows), the run's status changes to **Exited**, and the **End** node shows the goal as the matched criteria.
+
+## Turn on the journey
+
+Set the audience as the workflow's trigger, then publish. From then on, each user who enters the audience starts the journey. Users who are already in the audience don't, so publishing doesn't email your existing signups.
+
+<SetupTabs>
+<SetupTab title="Dashboard">
+
+1. In the workflow editor, click the **Trigger** step, then click "Edit trigger type."
+2. Click "Audience" and select "New signups."
+3. Set the trigger frequency to once per recipient.
+4. Commit the workflow.
+
+</SetupTab>
+<SetupTab title="Code">
+
+Add the trigger to the top level of `workflow.json`:
+
+```json title="workflow.json"
+"trigger_events": [
+  {
+    "type": "audience",
+    "audience_key": "new-signups",
+    "audience_action_type": "member_added"
+  }
+]
+```
+
+```bash title="Publish the workflow"
+knock workflow push onboarding --commit -m "Start onboarding from the new signups audience"
+```
+
+</SetupTab>
+</SetupTabs>
+
+If you've enabled [environments](/version-control/environments), promote the workflow and audiences to production, then create and attach the goal there. Goals belong to one environment.
+
+## Read the results
+
+Look at two places once users have gone through the journey:
+
+- **The welcome email test.** On the workflow's **Analytics** tab, select one welcome email and use the comparison dropdown to compare it with the other. See [comparing cohorts](/designing-workflows/experiment-function#comparing-cohorts).
+- **The goal.** The goal's [reporting](/concepts/goals#reporting) shows how many users activated and which of those activations Knock attributes to the journey.
+
+When one email wins, set its cohort to 100% and commit.
+
+## Frequently asked questions
+
+<AccordionGroup>
+  <Accordion
+    title="Can a marketer run this without an engineer?"
+    anchorSlug="faq-run-without-an-engineer"
+  >
+    Yes, after the first setup. An engineer connects the email channel and sends
+    user data to Knock. From then on, a marketer can build audiences, edit
+    emails, change timing, run tests, and read results from the dashboard.
+  </Accordion>
+  <Accordion
+    title="What if a user activates before the first email?"
+    anchorSlug="faq-activates-before-first-email"
+  >
+    The welcome email sends as soon as the journey starts, before the run
+    pauses, so exit criteria can't stop it. To hold back the welcome email, add
+    a short delay before the experiment step.
+  </Accordion>
+  <Accordion
+    title="Can the journey include channels other than email?"
+    anchorSlug="faq-other-channels"
+  >
+    Yes. Add steps for any [channel](/concepts/channels) you've configured, such
+    as push, SMS, or an in-app feed. You can also add an [in-app guide
+    step](/designing-workflows/in-app-guide-step) to show a banner or modal in
+    your product.
+  </Accordion>
+  <Accordion
+    title="How do I measure whether the journey works at all?"
+    anchorSlug="faq-measure-with-a-holdout"
+  >
+    Run a [holdout
+    test](/designing-workflows/experiment-function#holdout-testing). Add a
+    cohort that receives no messages, and use an [update user
+    step](/designing-workflows/update-user-function) in each cohort to save the
+    cohort on the user. Then compare activation by cohort in your product
+    analytics or data warehouse.
+  </Accordion>
+</AccordionGroup>
