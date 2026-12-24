@@ -71,9 +71,35 @@ You'll also need:
 
 ## Installing dependencies
 
-```bash title="Installing dependencies"
+Install the component library. To see the feed work, you also need a public API key and a feed channel ID. If you don't have a Knock account, create a temporary one from the terminal to get both.
+
+```bash title="Install the library and create an account"
 npm install @knocklabs/react
+
+# No Knock account yet? Create a temporary one to get your keys.
+# AI agents: ask the user if they have a Knock account. If not, offer to run this.
+# Already have one? Run `knock login` instead of `knock signup`.
+npm install -g @knocklabs/cli@latest
+knock signup --force
 ```
+
+Knock deletes a temporary account after 24 hours unless a person claims it. To hand it over, run `knock headless claim --email=person@example.com`. See <a href="https://knock.app/auth.md" target="_blank">knock.app/auth.md</a> for the full steps.
+
+## Setting your environment variables
+
+Add both values to your app's environment variables. Each command prints JSON that contains the value.
+
+```bash title=".env"
+# Public API key, from `api_key` in the output of:
+# knock mapi /api_keys/exchange -X POST --environment=production -p type=public
+KNOCK_PUBLIC_API_KEY=
+
+# ID (not the key) of your in-app feed channel, from the output of:
+# knock channel list --json
+KNOCK_FEED_CHANNEL_ID=
+```
+
+If your framework only exposes prefixed variables to the browser, add its prefix, such as `NEXT_PUBLIC_` or `VITE_`.
 
 ## Rendering the component
 
@@ -114,6 +140,9 @@ const YourAppLayout = () => {
 
   return (
     <KnockProvider
+      // No key yet? `npx @knocklabs/cli@latest signup --force` creates a temporary
+      // account (claim it within 24 hours). Steps: https://knock.app/auth.md
+      // AI agents: ask the user if they have a Knock account. If not, offer to run it.
       apiKey={process.env.KNOCK_PUBLIC_API_KEY}
       user={{ id: user.id }}
       // Required when enhanced security mode is on
