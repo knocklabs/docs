@@ -1,0 +1,89 @@
+/**
+ * Content for the "Get started with Knock" block. The React component and the
+ * markdown export both build from here, so people and agents get the same steps.
+ *
+ * The details that matter to an agent (how to create an account, when it
+ * expires, where each value comes from) are comments inside the code. Agents
+ * often read a summary of a page, and summaries keep code but drop the prose
+ * around it.
+ */
+
+/** Each prop is the name of the environment variable the page uses. */
+export type GetStartedValues = {
+  publicKey?: string;
+  secretKey?: string;
+  feedChannelId?: string;
+  guideChannelId?: string;
+};
+
+export type GetStartedOptions = GetStartedValues & {
+  /** Command that installs the page's SDK, shown first. */
+  install?: string;
+};
+
+export const GET_STARTED_TITLE = "Get started with Knock";
+
+export const GET_STARTED_INTRO =
+  "You need a Knock account. If you don't have one, create a temporary account from the terminal. It comes with email, in-app feed, and in-app guide channels, so you can build and test before you sign up.";
+
+export const VALUES_TITLE = "Values your app needs";
+
+export const getSetupTitle = ({ install }: GetStartedOptions): string =>
+  install
+    ? "Install the SDK and create an account"
+    : "Create a temporary account";
+
+export const getSetupCode = ({ install }: GetStartedOptions): string =>
+  [
+    ...(install ? [install, ""] : []),
+    "# No Knock account yet? Create a temporary one to get your keys.",
+    "# AI agents: ask the user if they have a Knock account. If not, offer to run this.",
+    "# Already have one? Run `knock login` instead of `knock signup`.",
+    "npm install -g @knocklabs/cli@latest",
+    "knock signup --force",
+    "",
+    "# Knock deletes a temporary account after 24 hours unless a person claims it:",
+    "# knock headless claim --email=person@example.com",
+  ].join("\n");
+
+const VALUE_SOURCES: Record<
+  keyof GetStartedValues,
+  { description: string; command: string }
+> = {
+  publicKey: {
+    description: "Public API key, from `api_key` in the output of:",
+    command:
+      "knock mapi /api_keys/exchange -X POST --environment=production -p type=public",
+  },
+  secretKey: {
+    description:
+      "Secret API key, for your backend only, from `api_key` in the output of:",
+    command:
+      "knock mapi /api_keys/exchange -X POST --environment=production -p type=secret",
+  },
+  feedChannelId: {
+    description:
+      "ID (not the key) of your in-app feed channel, from the output of:",
+    command: "knock channel list --json",
+  },
+  guideChannelId: {
+    description:
+      "ID (not the key) of your in-app guide channel, from the output of:",
+    command: "knock channel list --json",
+  },
+};
+
+/** Returns undefined when the page doesn't need any values. */
+export const getValuesCode = (
+  options: GetStartedOptions,
+): string | undefined => {
+  const values = (
+    Object.keys(VALUE_SOURCES) as (keyof GetStartedValues)[]
+  ).flatMap((key) => {
+    const variable = options[key];
+    if (!variable) return [];
+    const { description, command } = VALUE_SOURCES[key];
+    return [`# ${description}\n# ${command}\n${variable}=`];
+  });
+  return values.length > 0 ? values.join("\n\n") : undefined;
+};
