@@ -44,6 +44,7 @@ import FeaturesMatrix from "@/components/ui/FeaturesMatrix";
 import { PreTextDiagram } from "@/components/ui/PreTextDiagram";
 import { AgentDeeplinkButton } from "@/components/ui/AgentDeeplinkButton";
 import { AgentFirstSetup } from "@/components/ui/AgentFirstSetup";
+import { GetStartedWithKnock } from "@/components/ui/GetStartedWithKnock";
 import { AgentSetupPrompt } from "@/components/ui/AgentSetupPrompt";
 import { ContentButton } from "@/components/ui/ContentButton";
 import { KnockAiBanner } from "@/components/ui/KnockAiBanner";
@@ -93,6 +94,7 @@ export const MDX_COMPONENTS = {
   th: (props) => <ThElement {...props} />,
   td: (props) => <TdElement {...props} />,
   Callout,
+  GetStartedWithKnock,
   Image,
   MultiLangCodeBlock,
   LocaleTable,
