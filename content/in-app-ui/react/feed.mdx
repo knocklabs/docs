@@ -118,6 +118,8 @@ const YourAppLayout = () => {
       user={{ id: user.id }}
       // Required when enhanced security mode is on
       // userToken={user.knockUserToken}
+      // Returns a new token before the current one expires
+      // onUserTokenExpiring={refreshKnockToken}
     >
       <KnockFeedProvider feedId={process.env.KNOCK_FEED_CHANNEL_ID}>
         <>
@@ -136,6 +138,12 @@ const YourAppLayout = () => {
   );
 };
 ```
+
+### Component props
+
+- [`KnockProvider`](/in-app-ui/react/sdk/components/knock-provider) takes your public `apiKey` and the `user`. With enhanced security mode, also pass a signed `userToken` and an `onUserTokenExpiring` callback that [returns a new token](/in-app-ui/security-and-authentication#handling-token-expiration).
+- [`KnockFeedProvider`](/in-app-ui/react/sdk/components/knock-feed-provider) takes the `feedId`, and optionally `colorMode` and `defaultFeedOptions`.
+- [`NotificationFeedPopover`](/in-app-ui/react/sdk/components/notification-feed-popover) requires `isVisible`, `onClose`, and `buttonRef`. You can also set `onOpen`, `placement` (defaults to `bottom-end`), `closeOnClickOutside` (defaults to `true`), and any [`NotificationFeed`](/in-app-ui/react/sdk/components/notification-feed) prop, such as `renderItem` or `onNotificationClick`.
 
 ## UI/UX overrides
 
@@ -290,13 +298,13 @@ const onOpen = ({ store, feedClient }) => {
   title="Allow Knock's WebSocket hosts in your Content Security Policy."
   text={
     <>
-      If your application experiences errors establishing a real-time socket
-      connection, you may need to{" "}
+      If your application sets a Content Security Policy, you need to{" "}
       <a href="/in-app-ui/security-and-authentication#errors-establishing-a-real-time-socket-connection">
-        update your application's Content Security Policy
+        update its <code>connect-src</code> directive
       </a>{" "}
       to allow connections to <code>https://*.knock.app</code> and{" "}
-      <code>wss://*.knock.app</code>.
+      <code>wss://*.knock.app</code>. The WebSocket host can differ from{" "}
+      <code>api.knock.app</code>.
     </>
   }
 />
