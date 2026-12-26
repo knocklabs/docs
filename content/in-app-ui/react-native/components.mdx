@@ -26,11 +26,6 @@ section: Building in-app UI
 
 <Attributes>
   <Attribute
-    name="initialFilterStatus"
-    type="FilterStatus"
-    description="The initial filter applied to the notification feed. Defaults to 'All'."
-  />
-  <Attribute
     name="notificationRowStyle"
     type="NotificationFeedCellStyle"
     description="Customizes the style of the notification rows in the feed."
@@ -38,7 +33,7 @@ section: Building in-app UI
   <Attribute
     name="headerConfig"
     type="NotificationFeedHeaderConfig"
-    description="Configures the header of the notification feed."
+    description="Configures the header of the notification feed, including its `filters` and `topHeaderActions`. The first status in `filters` is the initial filter applied to the feed. Without one, the feed starts on `FilterStatus.All`. A `headerConfig` replaces the default header, so include every filter and top action you want to show."
   />
   <Attribute
     name="emptyFeedStyle"
@@ -107,12 +102,22 @@ const App: React.FC = () => {
 };
 
 export default App;
-import { NotificationFeed, FilterStatus } from "@knocklabs/react-native";
+import {
+  FilterStatus,
+  NotificationFeed,
+  TopHeaderAction,
+} from "@knocklabs/react-native";
 
 const MyNotificationFeed = () => {
   return (
     <NotificationFeed
-      initialFilterStatus={FilterStatus.Unread}
+      headerConfig={{
+        filters: [FilterStatus.Unread, FilterStatus.All, FilterStatus.Unseen],
+        topHeaderActions: [
+          TopHeaderAction.MARK_ALL_AS_READ,
+          TopHeaderAction.ARCHIVE_READ,
+        ],
+      }}
       onCellActionButtonTap={({ button, item }) => {
         console.log("Action button tapped", button, item);
       }}
