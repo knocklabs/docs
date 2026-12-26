@@ -81,12 +81,12 @@ Fetches guides from the API based on the current targeting parameters and option
 **Example**:
 
 ```javascript title="Fetching guides"
-import Knock from "@knocklabs/client";
+import Knock, { KnockGuideClient } from "@knocklabs/client";
 
 const knock = new Knock(process.env.KNOCK_PUBLIC_API_KEY);
 knock.authenticate({ id: user.id });
 
-const guideClient = knock.guides.initialize("in-app-guide-channel");
+const guideClient = new KnockGuideClient(knock, "in-app-guide-channel");
 
 // Fetch all eligible guides
 const status = await guideClient.fetch();
@@ -106,7 +106,7 @@ Subscribes to real-time guide updates via websocket connection.
 **Example**:
 
 ```javascript title="Subscribing to real-time updates"
-const guideClient = knock.guides.initialize("in-app-guide-channel");
+const guideClient = new KnockGuideClient(knock, "in-app-guide-channel");
 
 // Subscribe to real-time updates
 guideClient.subscribe();
@@ -132,7 +132,7 @@ Performs complete cleanup of the guide client, including unsubscribing from webs
 ```javascript title="Cleaning up guide client"
 // In React useEffect cleanup or component unmount
 useEffect(() => {
-  const guideClient = knock.guides.initialize("in-app-guide-channel");
+  const guideClient = new KnockGuideClient(knock, "in-app-guide-channel");
 
   return () => {
     guideClient.cleanup();
@@ -181,7 +181,7 @@ Selects multiple guides based on the current state and optional filters.
 **Example**:
 
 ```javascript title="Selecting multiple guides"
-const guideClient = knock.guides.initialize("in-app-guide-channel");
+const guideClient = new KnockGuideClient(knock, "in-app-guide-channel");
 
 // Get all guides
 const allGuides = guideClient.selectGuides(guideClient.store.state);
@@ -216,7 +216,7 @@ Selects a single guide based on priority, throttling rules, and group staging lo
 **Example**:
 
 ```javascript title="Selecting a single guide"
-const guideClient = knock.guides.initialize("in-app-guide-channel");
+const guideClient = new KnockGuideClient(knock, "in-app-guide-channel");
 
 // Get the highest priority guide
 const guide = guideClient.selectGuide(guideClient.store.state);
@@ -258,7 +258,7 @@ Manually sets the current location for guide activation rule evaluation.
 **Example**:
 
 ```javascript title="Setting location manually"
-const guideClient = knock.guides.initialize("in-app-guide-channel");
+const guideClient = new KnockGuideClient(knock, "in-app-guide-channel");
 
 // Manually set location (useful for SPAs)
 guideClient.setLocation("/dashboard/analytics");
@@ -342,7 +342,7 @@ Marks a guide step as archived by the user.
 **Example**:
 
 ```javascript title="Using engagement methods"
-const guideClient = knock.guides.initialize("in-app-guide-channel");
+const guideClient = new KnockGuideClient(knock, "in-app-guide-channel");
 const guide = guideClient.selectGuide(guideClient.store.state);
 
 if (guide) {
@@ -354,8 +354,7 @@ if (guide) {
 
     // Mark as interacted when user clicks
     await step.markAsInteracted({
-      action: "clicked",
-      element: "cta-button",
+      metadata: { action: "clicked", element: "cta-button" },
     });
 
     // Mark as archived when user dismisses
