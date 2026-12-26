@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { SNIPPET_LANGUAGE_ORDER, snippets } from "../data/code";
 import { KNOCK_IN_APP_SETUP_PROMPT, KNOCK_SETUP_PROMPT } from "./agentPrompts";
 
 /**
@@ -19,6 +20,10 @@ import { KNOCK_IN_APP_SETUP_PROMPT, KNOCK_SETUP_PROMPT } from "./agentPrompts";
  *   - `<AgentFirstSetup>`, which shows a copyable agent prompt beside the manual
  *     steps. The prompt lives in a component, so without converting it the
  *     markdown has no prompt at all.
+ *
+ *   - `<MultiLangCodeBlock snippet="..." />`, which shows one code sample in
+ *     several languages. The code lives in `/data/code`, so without converting
+ *     it the markdown has an empty tag where the sample should be.
  *
  * We convert these to markdown so the copied content is actually useful to an
  * LLM. The attribute list format mirrors the one produced by
@@ -413,15 +418,109 @@ export const convertAgentSetupToMarkdown = (content: string): string => {
   );
 };
 
+/** Markdown fence languages that differ from our snippet keys. */
+const FENCE_LANGUAGES: Record<string, string> = {
+  curl: "bash",
+  shell: "bash",
+  node: "javascript",
+  jsweb: "javascript",
+};
+
+const LANGUAGE_LABELS: Record<string, string> = {
+  curl: "cURL",
+  shell: "Shell",
+  node: "Node.js",
+  javascript: "JavaScript",
+  jsweb: "JavaScript (web)",
+  ruby: "Ruby",
+  python: "Python",
+  php: "PHP",
+  go: "Go",
+  java: "Java",
+  csharp: "C#",
+  elixir: "Elixir",
+  swift: "Swift",
+  kotlin: "Kotlin",
+  json: "JSON",
+  yaml: "YAML",
+};
+
+/** Drops blank lines around a sample and the indentation its lines share. */
+const dedent = (code: string): string => {
+  const lines = code
+    .replace(/^(?:[ \t]*\n)+/, "")
+    .trimEnd()
+    .split("\n");
+  const indents = lines
+    .filter((line) => line.trim())
+    .map((line) => line.length - line.trimStart().length);
+  const shared = Math.min(...indents);
+  return lines.map((line) => line.slice(shared)).join("\n");
+};
+
+/**
+ * Replaces each `<MultiLangCodeBlock>` with its title and one fenced code block
+ * per language. Blocks keep the tag's indentation, so samples inside lists and
+ * accordions stay nested. An unknown snippet throws, because the page itself
+ * would fail to render.
+ */
+export const convertMultiLangCodeBlocksToMarkdown = (
+  content: string,
+): string => {
+  const openTag = "<MultiLangCodeBlock";
+  const start = content.indexOf(openTag);
+  if (start === -1) return content;
+
+  const { end, selfClosing } = findOpeningTagEnd(
+    content,
+    start + openTag.length,
+  );
+  const attributes = parseJsxAttributes(
+    content.slice(start + openTag.length, selfClosing ? end - 2 : end - 1),
+  );
+  const name = asString(attributes.snippet);
+  const snippet = snippets[name];
+  if (!snippet) {
+    throw new Error(`Unknown code snippet in LLM markdown: ${name}`);
+  }
+
+  const title = asString(attributes.title);
+  const blocks = SNIPPET_LANGUAGE_ORDER.filter(
+    (language) => language in snippet,
+  ).map((language) => {
+    const fence = FENCE_LANGUAGES[language] ?? language;
+    return `${LANGUAGE_LABELS[language]}:\n\n\`\`\`${fence}\n${dedent(
+      snippet[language],
+    )}\n\`\`\``;
+  });
+
+  const lineStart = content.lastIndexOf("\n", start - 1) + 1;
+  const indent = content.slice(lineStart, start).match(/^[ \t]*$/)?.[0] ?? "";
+  const converted = [...(title ? [`**${title}**`] : []), ...blocks]
+    .join("\n\n")
+    .replace(/\n(?=[^\n])/g, `\n${indent}`);
+
+  return (
+    content.slice(0, start) +
+    converted +
+    convertMultiLangCodeBlocksToMarkdown(content.slice(end))
+  );
+};
+
 /**
  * Prepares raw MDX for LLM/markdown output: inlines `<Typedoc>` references, then
- * converts the `<AgentFirstSetup>` and `<Attributes>` components (including any
- * that came from the inlined typedoc content) into markdown.
+ * converts the `<AgentFirstSetup>`, `<MultiLangCodeBlock>`, and `<Attributes>`
+ * components (including any that came from the inlined typedoc content) into
+ * markdown.
  */
 export const convertMdxForLlm = (
   content: string,
   typedocsDir: string,
 ): string => {
   const withTypedocs = resolveTypedocReferences(content, typedocsDir);
-  return convertAttributesToMarkdown(convertAgentSetupToMarkdown(withTypedocs));
+  return convertAttributesToMarkdown(
+    convertMultiLangCodeBlocksToMarkdown(
+      convertAgentSetupToMarkdown(withTypedocs),
+    ),
+  );
 };
