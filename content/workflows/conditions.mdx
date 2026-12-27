@@ -104,9 +104,40 @@ See the [conditions scope](#conditions-scope) for a list of available prefixes.
 
 The timestamp operators (`is_timestamp_before`, `is_timestamp_on_or_after`, and `is_timestamp_between`) accept timestamp arguments in three formats:
 
-- **Relative.** A time relative to when the condition is evaluated. Relative timestamps include a value, a unit (`minutes`, `hours`, `days`, or `weeks`), and a modifier (`from now` or `ago`). For example, "7 days ago" or "3 days from now".
+- **Relative.** A time relative to when the condition is evaluated. Relative timestamps include a value, a unit (`minutes`, `hours`, `days`, or `weeks`), and a direction (`from now` or `ago`). For example, "7 days ago" or "3 days from now".
 - **Absolute.** A fixed date and time. In JSON, this is represented in ISO 8601 format (e.g., `"2025-06-15T14:30:00Z"`).
 - **Dynamic.** A Liquid template variable that resolves to a timestamp at runtime (e.g., `{{ recipient.subscription_ends_at }}`). Dynamic timestamp arguments are available in workflows, broadcasts, and guides.
+
+In the dashboard, you pick these values in the [conditions editor](#the-conditions-editor). When you write conditions as JSON with the [Management API](/mapi-reference/overview) or the [Knock CLI](/cli/overview), the argument is always a string. Relative timestamps and ranges are JSON objects encoded as a string.
+
+| Timestamp                        | `argument` value                                                          |
+| -------------------------------- | ------------------------------------------------------------------------- |
+| 30 days ago                      | `"{\"value\":-30,\"unit\":\"days\"}"`                                     |
+| 3 days from now                  | `"{\"value\":3,\"unit\":\"days\"}"`                                       |
+| A fixed date                     | `"2025-06-15T14:30:00Z"`                                                  |
+| A range (`is_timestamp_between`) | `"{\"start\":\"2025-01-01T00:00:00Z\",\"end\":\"2025-12-31T23:59:59Z\"}"` |
+
+The sign of `value` sets the direction. A negative number is in the past, and a positive number is in the future. There is no separate field for "ago" or "from now".
+
+For example, this [audience](/recipients/audiences) condition matches users who signed up in the last 30 days. Audience conditions use `property` in place of `variable`.
+
+```json title="Signed up in the last 30 days"
+{
+  "property": "signed_up_at",
+  "operator": "is_timestamp_on_or_after",
+  "argument": "{\"value\":-30,\"unit\":\"days\"}"
+}
+```
+
+This workflow condition is true when the recipient's trial ends 3 or more days from now:
+
+```json title="Trial ends 3 or more days from now"
+{
+  "variable": "recipient.trial_ends_at",
+  "operator": "is_timestamp_on_or_after",
+  "argument": "{\"value\":3,\"unit\":\"days\"}"
+}
+```
 
 <Callout
   type="info"
@@ -298,8 +329,8 @@ You can use any of the following operators in condition comparisons:
 
     | Example condition | Evaluation |
     | --- | --- |
-    | `created_at is is_timestamp_between ["2025-01-01", "2025-12-31"]` where `created_at` is `2025-06-15` | true |
-    | `created_at is is_timestamp_between ["2025-01-01", "2025-12-31"]` where `created_at` is `2024-12-31` | false |
+    | `created_at is is_timestamp_between 2025-01-01 and 2025-12-31` where `created_at` is `2025-06-15` | true |
+    | `created_at is is_timestamp_between 2025-01-01 and 2025-12-31` where `created_at` is `2024-12-31` | false |
 
   </Accordion>
   <Accordion title="`is_timestamp_before_now`" anchorSlug="is_timestamp_before_now">
