@@ -23,18 +23,20 @@ const knock = new Knock({
   apiKey: process.env.KNOCK_API_KEY
 });
 
-await knock.users.bulk.identify([
-  {
-    id: "1",
-    name: "John Hammond",
-    email: "jhammond@ingen.net",
-  },
-  {
-    id: "2",
-    name: "Ellie Sattler",
-    email: "esattler@ingen.net",
-  },
-]);
+await knock.users.bulk.identify({
+  users: [
+    {
+      id: "1",
+      name: "John Hammond",
+      email: "jhammond@ingen.net",
+    },
+    {
+      id: "2",
+      name: "Ellie Sattler",
+      email: "esattler@ingen.net",
+    },
+  ],
+});
 `,
   elixir: `
 MyApp.Knock.client()
