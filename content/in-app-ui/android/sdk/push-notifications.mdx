@@ -160,6 +160,8 @@ To detect when a push notification is received in the foreground:
 
 - **Manually:**
 
+  The example reads two intent extras. `knock_message_id` is the Knock message ID from the push payload, which Android adds to the intent when a user taps a notification delivered in the background. `knock_pending_notification_key` holds the `RemoteMessage` that `presentNotification` attaches to a notification it presents in the foreground.
+
   ```kotlin
   class MainActivity: AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -177,15 +179,15 @@ To detect when a push notification is received in the foreground:
     }
 
     fun checkForPushNotificationTap(intent: Intent?) {
-        intent?.extras?.getString(Knock.KNOCK_MESSAGE_ID_KEY)?.let {
+        intent?.extras?.getString("knock_message_id")?.let {
             Knock.shared.updateMessageStatus(it, KnockMessageStatusUpdateType.INTERACTED) {}
 
             // Push notification tapped in background
 
-        } ?: (intent?.extras?.get(Knock.KNOCK_PENDING_NOTIFICATION_KEY) as? RemoteMessage)?.let { message ->
+        } ?: (intent?.extras?.get("knock_pending_notification_key") as? RemoteMessage)?.let { message ->
             // Clear the intent extra
-            intent.extras?.remove(Knock.KNOCK_PENDING_NOTIFICATION_KEY)
-            message.data[Knock.KNOCK_MESSAGE_ID_KEY]?.let {
+            intent.removeExtra("knock_pending_notification_key")
+            message.data["knock_message_id"]?.let {
                 Knock.shared.updateMessageStatus(it, KnockMessageStatusUpdateType.INTERACTED) {}
             }
 
