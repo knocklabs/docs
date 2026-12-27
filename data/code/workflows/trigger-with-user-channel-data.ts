@@ -13,7 +13,7 @@ await knock.workflows.trigger("new-comment", {
       id: "1",
       email: "jhammond@ingen.net",
       channel_data: {
-        APNS_CHANNEL_ID: {
+        [APNS_CHANNEL_ID]: {
           tokens: ["apns-push-token"]
         }
       }
