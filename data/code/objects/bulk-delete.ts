@@ -15,7 +15,9 @@ const knock = new Knock({
 
 const objectIds = ["project-1", "project-2"];
 
-await knock.objects.bulk.delete("projects", objectIds);
+await knock.objects.bulk.delete("projects", {
+  object_ids: objectIds,
+});
 `,
   elixir: `
 knock_client = MyApp.Knock.client()
