@@ -13,7 +13,7 @@ const knock = new Knock({
   apiKey: process.env.KNOCK_API_KEY
 });
 
-const bulkOperation = await knock.users.bulk.delete(userIds);
+const bulkOperation = await knock.users.bulk.delete({ user_ids: userIds });
 `,
   elixir: `
 knock_client = MyApp.Knock.client()
