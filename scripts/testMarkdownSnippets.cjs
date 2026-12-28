@@ -64,3 +64,9 @@ assert.equal(
 );
 
 console.log("markdown snippet tests passed");
+
+// Whether the block starts open on the page doesn't change the markdown.
+assert.equal(
+  convertGetStartedToMarkdown("<GetStartedWithKnock defaultOpen />"),
+  convertGetStartedToMarkdown("<GetStartedWithKnock />"),
+);
