@@ -11,6 +11,7 @@ import {
   getSetupCode,
   getSetupTitle,
   getValuesCode,
+  type LinkedText,
 } from "./getStarted";
 import { KNOCK_IN_APP_SETUP_PROMPT, KNOCK_SETUP_PROMPT } from "./agentPrompts";
 
@@ -538,22 +539,20 @@ export const convertGetStartedToMarkdown = (content: string): string =>
         guideChannelId: asString(attributes.guideChannelId),
       };
       const valuesCode = getValuesCode(options);
+      const toMarkdown = ({ before, link, after }: LinkedText) =>
+        `${before}[${link.label}](${link.href})${after}`;
       const codeOnly = attributes.codeOnly === true;
-      const steps = getDashboardSteps(options).map(
-        ({ before, link, after }) =>
-          `${before}[${link.label}](${link.href})${after}`,
-      );
+      const steps = getDashboardSteps(options).map(toMarkdown);
       return [
         `**${GET_STARTED_TITLE}**`,
         ...(codeOnly ? [] : [`**${CODE_TAB_TITLE}**`]),
-        GET_STARTED_INTRO,
+        toMarkdown(GET_STARTED_INTRO),
         `\`\`\`bash title="${getSetupTitle(options)}"\n${getSetupCode(
           options,
         )}\n\`\`\``,
         ...(valuesCode
           ? [`\`\`\`bash title="${VALUES_TITLE}"\n${valuesCode}\n\`\`\``]
           : []),
-        "To learn more about temporary accounts, see [agent registration](/developer-tools/agent-registration).",
         ...(codeOnly
           ? []
           : [
