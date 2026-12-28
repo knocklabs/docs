@@ -227,6 +227,11 @@ resources:
   api_keys:
     methods:
       exchange: post /v1/api_keys/exchange
+      delete: delete /v1/api_keys/{id}
+      list: get /v1/api_keys
+      create: post /v1/api_keys
+    models:
+      api_key: "#/components/schemas/ApiKey"
   channel_groups:
     models:
       channel_group: "#/components/schemas/ChannelGroup"
@@ -521,6 +526,21 @@ resources:
       guide_group_display_interval: "#/components/schemas/GuideGroupDisplayInterval"
       guide_group: "#/components/schemas/GuideGroup"
       guide_group_display_sequence: "#/components/schemas/GuideGroupDisplaySequence"
+  domains:
+    methods:
+      list: get /v1/domains
+      delete: delete /v1/domains/{hostname}
+      retrieve: get /v1/domains/{hostname}
+      update: put /v1/domains/{hostname}
+      verify: put /v1/domains/{hostname}/verify
+    models:
+      domain: "#/components/schemas/Domain"
+  signing_keys:
+    methods:
+      list: get /v1/signing_keys
+      create: post /v1/signing_keys
+    models:
+      signing_key: "#/components/schemas/SigningKey"
 settings:
   disable_mock_tests: true
   license: Apache-2.0
@@ -569,6 +589,14 @@ openapi:
       args:
         target: "$..properties[?(@ && @.type === 'string' && @.format === 'time')]"
         keys: [ "format" ]
+    # The API accepts these read-only flags on an upsert so that a warehouse can be
+    # read and sent back. Go leaves `readOnly` fields out of request structs but
+    # still generates union accessors for them, so the SDK doesn't compile.
+    - command: remove
+      reason: drop read-only fields from the warehouse request to work around Go build errors
+      args:
+        target: "$.components.schemas.WarehouseRequest.properties.connection_settings.anyOf[*].properties"
+        keys: [ "password_set", "service_account_key_set", "client_secret_set" ]
 query_settings:
   nested_format: brackets
   array_format: brackets

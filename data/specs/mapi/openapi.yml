@@ -513,6 +513,53 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.PreviewEmailLayoutRequest
       x-validate: null
+    SnowflakeConnectionSettings:
+      additionalProperties: false
+      description: Saved Snowflake connection settings.
+      example:
+        database: analytics
+        host: acme.snowflakecomputing.com
+        port: 443
+        username: knock
+      properties:
+        database:
+          description: The database to read from.
+          example: analytics
+          type: string
+          x-struct: null
+          x-validate: null
+        host:
+          description: The warehouse hostname.
+          example: acme.snowflakecomputing.com
+          type: string
+          x-struct: null
+          x-validate: null
+        port:
+          description: The connection port.
+          example: 443
+          type: integer
+          x-struct: null
+          x-validate: null
+        public_key:
+          description: The public key to install in Snowflake. Knock generates one if omitted.
+          type: string
+          x-struct: null
+          x-validate: null
+        username:
+          description: The database user.
+          example: knock
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - port
+        - host
+        - username
+        - database
+      title: SnowflakeConnectionSettings
+      type: object
+      x-struct: null
+      x-validate: null
     AssetUploadRequest:
       description: A request for a time-limited URL the client uses to upload an asset file.
       example:
@@ -812,6 +859,110 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.AuditLog
       x-validate: null
+    PostgresConnectionSettingsRequest:
+      additionalProperties: false
+      description: Settings for connecting to Postgres.
+      example:
+        database: analytics
+        host: db.example.com
+        password: <password>
+        port: 5432
+        username: knock
+      properties:
+        database:
+          description: The database to read from.
+          example: analytics
+          type: string
+          x-struct: null
+          x-validate: null
+        host:
+          description: The warehouse hostname.
+          example: db.example.com
+          type: string
+          x-struct: null
+          x-validate: null
+        password:
+          description: The Postgres password. Send it again to change the connection.
+          example: <password>
+          type: string
+          writeOnly: true
+          x-struct: null
+          x-validate: null
+        password_set:
+          description: Whether the Postgres password is set.
+          example: true
+          readOnly: true
+          type: boolean
+          x-struct: null
+          x-validate: null
+        port:
+          description: The connection port.
+          example: 5432
+          type: integer
+          x-struct: null
+          x-validate: null
+        ssh_public_key:
+          description: The public key to install on the SSH host. Knock generates one if omitted.
+          nullable: true
+          type: string
+          x-struct: null
+          x-validate: null
+        ssh_tunnel_host:
+          description: The SSH tunnel hostname.
+          nullable: true
+          type: string
+          x-struct: null
+          x-validate: null
+        ssh_tunnel_port:
+          description: The SSH tunnel port.
+          nullable: true
+          type: integer
+          x-struct: null
+          x-validate: null
+        ssh_tunnel_username:
+          description: The SSH tunnel user.
+          nullable: true
+          type: string
+          x-struct: null
+          x-validate: null
+        username:
+          description: The database user.
+          example: knock
+          type: string
+          x-struct: null
+          x-validate: null
+      title: PostgresConnectionSettingsRequest
+      type: object
+      x-struct: null
+      x-validate: null
+    PaginatedSigningKeyResponse:
+      description: A paginated list of SigningKey. Contains a list of entries and page information.
+      example:
+        entries:
+          - created_at: "2026-01-15T10:30:00Z"
+            id: 01234567-89ab-cdef-0123-456789abcdef
+        page_info:
+          after: null
+          before: null
+          page_size: 25
+      properties:
+        entries:
+          description: A list of entries.
+          items:
+            $ref: '#/components/schemas/SigningKey'
+          nullable: false
+          type: array
+          x-struct: null
+          x-validate: null
+        page_info:
+          $ref: '#/components/schemas/PageInfo'
+      required:
+        - entries
+        - page_info
+      title: PaginatedSigningKeyResponse
+      type: object
+      x-struct: null
+      x-validate: null
     RecipientReference:
       description: A recipient reference, used when referencing a recipient by either their ID (for a user), or by a reference for an object.
       example:
@@ -850,6 +1001,20 @@ components:
       title: RecipientReference
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.RecipientReference
+      x-validate: null
+    WrappedDomainRequestRequest:
+      description: Wraps the DomainRequest request under the domain key.
+      example:
+        domain:
+          type: preference_center
+      properties:
+        domain:
+          $ref: '#/components/schemas/DomainRequest'
+      required:
+        - domain
+      title: WrappedDomainRequestRequest
+      type: object
+      x-struct: null
       x-validate: null
     RequestTemplateHeaders:
       description: The headers of the request. Can be a template string or a list of key-value pairs.
@@ -1022,6 +1187,108 @@ components:
       title: MessageTypeRequest
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.MessageTypeRequest
+      x-validate: null
+    Domain:
+      description: A custom domain on the account. Every type has the same fields; a field the type doesn't use is null.
+      example:
+        created_at: "2026-01-01T00:00:00Z"
+        dns_records:
+          - name: preferences.example.com
+            type: CNAME
+            value: cname.knock.app
+        domain: preferences.example.com
+        environments:
+          - production
+        link_types: null
+        status: verified
+        status_reason: null
+        type: preference_center
+        updated_at: "2026-01-01T00:00:00Z"
+      properties:
+        created_at:
+          description: The timestamp of when the domain was created.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+        dns_records:
+          description: The DNS records to publish so the domain can be verified.
+          items:
+            $ref: '#/components/schemas/DnsRecord'
+          type: array
+          x-struct: null
+          x-validate: null
+        domain:
+          description: The domain's hostname, which identifies it within the account.
+          type: string
+          x-struct: null
+          x-validate: null
+        environments:
+          description: The slugs of the environments in this project the domain is active in. Only verified domains can be active.
+          items:
+            type: string
+            x-struct: null
+            x-validate: null
+          type: array
+          x-struct: null
+          x-validate: null
+        link_types:
+          description: For a tracking link domain, the kinds of tracking it serves. Null for other types.
+          items:
+            enum:
+              - longlink
+              - shortlink
+              - tracking_pixel
+            type: string
+            x-struct: null
+            x-validate: null
+          nullable: true
+          type: array
+          x-struct: null
+          x-validate: null
+        status:
+          description: Where the domain is in verification. `pending` while Knock checks its DNS records.
+          enum:
+            - not_started
+            - pending
+            - verified
+            - failed
+          type: string
+          x-struct: null
+          x-validate: null
+        status_reason:
+          description: Why the last verification failed, if it did.
+          nullable: true
+          type: string
+          x-struct: null
+          x-validate: null
+        type:
+          description: What the domain is used for. `preference_center` serves the Knock-hosted preference center; `tracking_link` serves tracked links and open pixels in messages.
+          enum:
+            - preference_center
+            - tracking_link
+          type: string
+          x-struct: null
+          x-validate: null
+        updated_at:
+          description: The timestamp of when the domain was last updated.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - domain
+        - type
+        - status
+        - status_reason
+        - environments
+        - link_types
+        - dns_records
+        - created_at
+        - updated_at
+      title: Domain
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.Domain
       x-validate: null
     VariableRequest:
       description: A request to create or update a variable.
@@ -1218,6 +1485,16 @@ components:
       title: GuideActivationUrlRule
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.GuideActivationUrlRule
+      x-validate: null
+    DomainRequest:
+      anyOf:
+        - $ref: '#/components/schemas/PreferenceCenterDomainRequest'
+        - $ref: '#/components/schemas/TrackingLinkDomainRequest'
+      description: A request to create or update a domain. The fields it takes depend on `type`, which is optional on updates, so an update can match more than one schema.
+      example:
+        type: preference_center
+      title: DomainRequest
+      x-struct: Elixir.ControlWeb.V1.Specs.DomainRequest
       x-validate: null
     GuideRequest:
       description: A request to create or update a guide.
@@ -2258,8 +2535,294 @@ components:
         type: snowflake
       properties:
         connection_settings:
-          additionalProperties: true
-          description: 'How Knock connects to the warehouse. The fields depend on the type. Redshift: `host`, `port`, `database`, `username`, `cluster_identifier`, `region`, and `iam_role_arn`, with optional `ssh_tunnel_host`, `ssh_tunnel_port`, `ssh_tunnel_username`, and `ssh_public_key`. Snowflake: `host`, `port`, `database`, `username`, and an optional `public_key`. Postgres: `host`, `port`, `database`, `username`, and `password`, with the same optional SSH tunnel fields as Redshift. BigQuery: `project_id`, `region`, and `service_account_email`. Databricks: `host`, `port`, `http_path`, `catalog`, `client_id`, and `client_secret`. Left out, Knock generates the Snowflake `public_key`, or the `ssh_public_key` for an SSH tunnel, and returns it for you to install. The `password` and `client_secret` are write-only, and needed again with any change to the connection. Fields left out keep their current values.'
+          anyOf:
+            - additionalProperties: false
+              description: Settings for connecting to Redshift.
+              example:
+                cluster_identifier: analytics
+                database: analytics
+                host: db.example.com
+                iam_role_arn: arn:aws:iam::123456789012:role/knock
+                port: 5439
+                region: us-east-2
+                username: knock
+              properties:
+                cluster_identifier:
+                  description: The Redshift cluster identifier.
+                  example: analytics
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                database:
+                  description: The database to read from.
+                  example: analytics
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                host:
+                  description: The warehouse hostname.
+                  example: db.example.com
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                iam_role_arn:
+                  description: The AWS IAM role to assume.
+                  example: arn:aws:iam::123456789012:role/knock
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                port:
+                  description: The connection port.
+                  example: 5439
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+                region:
+                  description: The AWS region of the cluster.
+                  example: us-east-2
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                ssh_public_key:
+                  description: The public key to install on the SSH host. Knock generates one if omitted.
+                  nullable: true
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                ssh_tunnel_host:
+                  description: The SSH tunnel hostname.
+                  nullable: true
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                ssh_tunnel_port:
+                  description: The SSH tunnel port.
+                  nullable: true
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+                ssh_tunnel_username:
+                  description: The SSH tunnel user.
+                  nullable: true
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                username:
+                  description: The database user.
+                  example: knock
+                  type: string
+                  x-struct: null
+                  x-validate: null
+              title: RedshiftConnectionSettingsRequest
+              type: object
+              x-struct: null
+              x-validate: null
+            - additionalProperties: false
+              description: Settings for connecting to Snowflake.
+              example:
+                database: analytics
+                host: acme.snowflakecomputing.com
+                port: 443
+                username: knock
+              properties:
+                database:
+                  description: The database to read from.
+                  example: analytics
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                host:
+                  description: The warehouse hostname.
+                  example: acme.snowflakecomputing.com
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                port:
+                  description: The connection port.
+                  example: 443
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+                public_key:
+                  description: The public key to install in Snowflake. Knock generates one if omitted.
+                  nullable: true
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                username:
+                  description: The database user.
+                  example: knock
+                  type: string
+                  x-struct: null
+                  x-validate: null
+              title: SnowflakeConnectionSettingsRequest
+              type: object
+              x-struct: null
+              x-validate: null
+            - additionalProperties: false
+              description: Settings for connecting to Postgres.
+              example:
+                database: analytics
+                host: db.example.com
+                password: <password>
+                port: 5432
+                username: knock
+              properties:
+                database:
+                  description: The database to read from.
+                  example: analytics
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                host:
+                  description: The warehouse hostname.
+                  example: db.example.com
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                password:
+                  description: The Postgres password. Send it again to change the connection.
+                  example: <password>
+                  type: string
+                  writeOnly: true
+                  x-struct: null
+                  x-validate: null
+                port:
+                  description: The connection port.
+                  example: 5432
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+                ssh_public_key:
+                  description: The public key to install on the SSH host. Knock generates one if omitted.
+                  nullable: true
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                ssh_tunnel_host:
+                  description: The SSH tunnel hostname.
+                  nullable: true
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                ssh_tunnel_port:
+                  description: The SSH tunnel port.
+                  nullable: true
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+                ssh_tunnel_username:
+                  description: The SSH tunnel user.
+                  nullable: true
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                username:
+                  description: The database user.
+                  example: knock
+                  type: string
+                  x-struct: null
+                  x-validate: null
+              title: PostgresConnectionSettingsRequest
+              type: object
+              x-struct: null
+              x-validate: null
+            - additionalProperties: false
+              description: Settings for connecting to BigQuery.
+              example:
+                project_id: acme-analytics
+                region: us
+                service_account_email: reader@acme-analytics.iam.gserviceaccount.com
+                service_account_key: '{"type":"service_account","private_key":"<private key>","client_email":"reader@acme-analytics.iam.gserviceaccount.com"}'
+              properties:
+                project_id:
+                  description: The Google Cloud project ID.
+                  example: acme-analytics
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                region:
+                  description: The BigQuery dataset location.
+                  example: us
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                service_account_email:
+                  description: The Google service account email.
+                  example: reader@acme-analytics.iam.gserviceaccount.com
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                service_account_key:
+                  description: The entire Google service account JSON file as a string. Required for new connections, changes to key-based connections, and switching service accounts. Omit it to keep an existing role connection.
+                  example: '{"type":"service_account","private_key":"<private key>","client_email":"reader@acme-analytics.iam.gserviceaccount.com"}'
+                  type: string
+                  writeOnly: true
+                  x-struct: null
+                  x-validate: null
+              title: BigQueryConnectionSettingsRequest
+              type: object
+              x-struct: null
+              x-validate: null
+            - additionalProperties: false
+              description: Settings for connecting to Databricks.
+              example:
+                catalog: main
+                client_id: client-id
+                client_secret: <client secret>
+                host: acme.cloud.databricks.com
+                http_path: /sql/1.0/warehouses/abc123
+                port: 443
+              properties:
+                catalog:
+                  description: The catalog to read from.
+                  example: main
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                client_id:
+                  description: The service principal client ID.
+                  example: client-id
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                client_secret:
+                  description: The Databricks client secret. Send it again to change the connection.
+                  example: <client secret>
+                  type: string
+                  writeOnly: true
+                  x-struct: null
+                  x-validate: null
+                host:
+                  description: The warehouse hostname.
+                  example: acme.cloud.databricks.com
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                http_path:
+                  description: The SQL warehouse HTTP path.
+                  example: /sql/1.0/warehouses/abc123
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                port:
+                  description: The connection port.
+                  example: 443
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+              title: DatabricksConnectionSettingsRequest
+              type: object
+              x-struct: null
+              x-validate: null
+            - enum:
+                - null
+              nullable: true
+              type: object
+              x-struct: null
+              x-validate: null
+          description: Connection settings for the warehouse type. Omitted fields keep their current values.
+          nullable: true
           type: object
           x-struct: null
           x-validate: null
@@ -2308,9 +2871,316 @@ components:
           x-struct: null
           x-validate: null
         connection_settings:
-          additionalProperties: true
-          description: 'How Knock connects to the warehouse. The fields depend on the warehouse type, such as `host`, `port`, `database`, and `username`, or `project_id`, `region`, and `service_account_email` for BigQuery. Secrets are never returned: a Postgres warehouse has `password_set` and a Databricks warehouse has `client_secret_set` instead, true once Knock has the secret for the saved connection.'
+          description: The saved connection settings for the warehouse type. Secrets are never returned.
           nullable: true
+          oneOf:
+            - additionalProperties: false
+              description: Saved Redshift connection settings.
+              example:
+                cluster_identifier: analytics
+                database: analytics
+                host: db.example.com
+                iam_role_arn: arn:aws:iam::123456789012:role/knock
+                port: 5439
+                region: us-east-2
+                username: knock
+              properties:
+                cluster_identifier:
+                  description: The Redshift cluster identifier.
+                  example: analytics
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                database:
+                  description: The database to read from.
+                  example: analytics
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                host:
+                  description: The warehouse hostname.
+                  example: db.example.com
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                iam_role_arn:
+                  description: The AWS IAM role to assume.
+                  example: arn:aws:iam::123456789012:role/knock
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                port:
+                  description: The connection port.
+                  example: 5439
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+                region:
+                  description: The AWS region of the cluster.
+                  example: us-east-2
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                ssh_public_key:
+                  description: The public key to install on the SSH host. Knock generates one if omitted.
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                ssh_tunnel_host:
+                  description: The SSH tunnel hostname.
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                ssh_tunnel_port:
+                  description: The SSH tunnel port.
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+                ssh_tunnel_username:
+                  description: The SSH tunnel user.
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                username:
+                  description: The database user.
+                  example: knock
+                  type: string
+                  x-struct: null
+                  x-validate: null
+              required:
+                - port
+                - host
+                - region
+                - username
+                - database
+                - cluster_identifier
+                - iam_role_arn
+              title: RedshiftConnectionSettings
+              type: object
+              x-struct: null
+              x-validate: null
+            - additionalProperties: false
+              description: Saved Snowflake connection settings.
+              example:
+                database: analytics
+                host: acme.snowflakecomputing.com
+                port: 443
+                username: knock
+              properties:
+                database:
+                  description: The database to read from.
+                  example: analytics
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                host:
+                  description: The warehouse hostname.
+                  example: acme.snowflakecomputing.com
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                port:
+                  description: The connection port.
+                  example: 443
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+                public_key:
+                  description: The public key to install in Snowflake. Knock generates one if omitted.
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                username:
+                  description: The database user.
+                  example: knock
+                  type: string
+                  x-struct: null
+                  x-validate: null
+              required:
+                - port
+                - host
+                - username
+                - database
+              title: SnowflakeConnectionSettings
+              type: object
+              x-struct: null
+              x-validate: null
+            - additionalProperties: false
+              description: Saved Postgres connection settings.
+              example:
+                database: analytics
+                host: db.example.com
+                password_set: true
+                port: 5432
+                username: knock
+              properties:
+                database:
+                  description: The database to read from.
+                  example: analytics
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                host:
+                  description: The warehouse hostname.
+                  example: db.example.com
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                password_set:
+                  description: Whether the Postgres password is set.
+                  example: true
+                  readOnly: true
+                  type: boolean
+                  x-struct: null
+                  x-validate: null
+                port:
+                  description: The connection port.
+                  example: 5432
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+                ssh_public_key:
+                  description: The public key to install on the SSH host. Knock generates one if omitted.
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                ssh_tunnel_host:
+                  description: The SSH tunnel hostname.
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                ssh_tunnel_port:
+                  description: The SSH tunnel port.
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+                ssh_tunnel_username:
+                  description: The SSH tunnel user.
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                username:
+                  description: The database user.
+                  example: knock
+                  type: string
+                  x-struct: null
+                  x-validate: null
+              required:
+                - port
+                - host
+                - username
+                - database
+                - password_set
+              title: PostgresConnectionSettings
+              type: object
+              x-struct: null
+              x-validate: null
+            - additionalProperties: false
+              description: Saved BigQuery connection settings.
+              example:
+                project_id: acme-analytics
+                region: us
+                service_account_email: reader@acme-analytics.iam.gserviceaccount.com
+                service_account_key_set: true
+              properties:
+                project_id:
+                  description: The Google Cloud project ID.
+                  example: acme-analytics
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                region:
+                  description: The BigQuery dataset location.
+                  example: us
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                service_account_email:
+                  description: The Google service account email.
+                  example: reader@acme-analytics.iam.gserviceaccount.com
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                service_account_key_set:
+                  description: Whether a service account JSON key has been set.
+                  example: true
+                  readOnly: true
+                  type: boolean
+                  x-struct: null
+                  x-validate: null
+              required:
+                - region
+                - project_id
+                - service_account_email
+                - service_account_key_set
+              title: BigQueryConnectionSettings
+              type: object
+              x-struct: null
+              x-validate: null
+            - additionalProperties: false
+              description: Saved Databricks connection settings.
+              example:
+                catalog: main
+                client_id: client-id
+                client_secret_set: true
+                host: acme.cloud.databricks.com
+                http_path: /sql/1.0/warehouses/abc123
+                port: 443
+              properties:
+                catalog:
+                  description: The catalog to read from.
+                  example: main
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                client_id:
+                  description: The service principal client ID.
+                  example: client-id
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                client_secret_set:
+                  description: Whether the Databricks client secret is set.
+                  example: true
+                  readOnly: true
+                  type: boolean
+                  x-struct: null
+                  x-validate: null
+                host:
+                  description: The warehouse hostname.
+                  example: acme.cloud.databricks.com
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                http_path:
+                  description: The SQL warehouse HTTP path.
+                  example: /sql/1.0/warehouses/abc123
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                port:
+                  description: The connection port.
+                  example: 443
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+              required:
+                - port
+                - host
+                - client_id
+                - catalog
+                - http_path
+                - client_secret_set
+              title: DatabricksConnectionSettings
+              type: object
+              x-struct: null
+              x-validate: null
+            - enum:
+                - null
+              nullable: true
+              type: object
+              x-struct: null
+              x-validate: null
           type: object
           x-struct: null
           x-validate: null
@@ -3330,6 +4200,23 @@ components:
       title: PaginatedEmailLayoutResponse
       type: object
       x-struct: null
+      x-validate: null
+    CreateSigningKeyRequest:
+      description: A request to create a signing key.
+      example:
+        public_key: |
+          -----BEGIN PUBLIC KEY-----
+          MIICIjANBgkq...
+          -----END PUBLIC KEY-----
+      properties:
+        public_key:
+          description: The public key of a key pair you generated, PEM-encoded with a `BEGIN PUBLIC KEY` header. It must be an RSA key of 2048 to 4096 bits with the public exponent 65537, and it can't already be in use by an environment in your account. Use a separate key pair for each environment, and never reuse one you have replaced, because user tokens signed with it may still be accepted in its previous environment. When omitted, Knock generates the key pair.
+          type: string
+          x-struct: null
+          x-validate: null
+      title: CreateSigningKeyRequest
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.CreateSigningKeyRequest
       x-validate: null
     WrappedBroadcastResponse:
       description: Wraps the Broadcast response under the `broadcast` key.
@@ -4867,6 +5754,51 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.WarehouseSyncSettingsRequest
       x-validate: null
+    BigQueryConnectionSettingsRequest:
+      additionalProperties: false
+      description: Settings for connecting to BigQuery.
+      example:
+        project_id: acme-analytics
+        region: us
+        service_account_email: reader@acme-analytics.iam.gserviceaccount.com
+        service_account_key: '{"type":"service_account","private_key":"<private key>","client_email":"reader@acme-analytics.iam.gserviceaccount.com"}'
+      properties:
+        project_id:
+          description: The Google Cloud project ID.
+          example: acme-analytics
+          type: string
+          x-struct: null
+          x-validate: null
+        region:
+          description: The BigQuery dataset location.
+          example: us
+          type: string
+          x-struct: null
+          x-validate: null
+        service_account_email:
+          description: The Google service account email.
+          example: reader@acme-analytics.iam.gserviceaccount.com
+          type: string
+          x-struct: null
+          x-validate: null
+        service_account_key:
+          description: The entire Google service account JSON file as a string. Required for new connections, changes to key-based connections, and switching service accounts. Omit it to keep an existing role connection.
+          example: '{"type":"service_account","private_key":"<private key>","client_email":"reader@acme-analytics.iam.gserviceaccount.com"}'
+          type: string
+          writeOnly: true
+          x-struct: null
+          x-validate: null
+        service_account_key_set:
+          description: Whether a service account JSON key has been set.
+          example: true
+          readOnly: true
+          type: boolean
+          x-struct: null
+          x-validate: null
+      title: BigQueryConnectionSettingsRequest
+      type: object
+      x-struct: null
+      x-validate: null
     WrappedGuideRequestRequest:
       description: Wraps the GuideRequest request under the guide key.
       example:
@@ -5767,6 +6699,77 @@ components:
       type: array
       x-struct: null
       x-validate: null
+    PostgresConnectionSettings:
+      additionalProperties: false
+      description: Saved Postgres connection settings.
+      example:
+        database: analytics
+        host: db.example.com
+        password_set: true
+        port: 5432
+        username: knock
+      properties:
+        database:
+          description: The database to read from.
+          example: analytics
+          type: string
+          x-struct: null
+          x-validate: null
+        host:
+          description: The warehouse hostname.
+          example: db.example.com
+          type: string
+          x-struct: null
+          x-validate: null
+        password_set:
+          description: Whether the Postgres password is set.
+          example: true
+          readOnly: true
+          type: boolean
+          x-struct: null
+          x-validate: null
+        port:
+          description: The connection port.
+          example: 5432
+          type: integer
+          x-struct: null
+          x-validate: null
+        ssh_public_key:
+          description: The public key to install on the SSH host. Knock generates one if omitted.
+          type: string
+          x-struct: null
+          x-validate: null
+        ssh_tunnel_host:
+          description: The SSH tunnel hostname.
+          type: string
+          x-struct: null
+          x-validate: null
+        ssh_tunnel_port:
+          description: The SSH tunnel port.
+          type: integer
+          x-struct: null
+          x-validate: null
+        ssh_tunnel_username:
+          description: The SSH tunnel user.
+          type: string
+          x-struct: null
+          x-validate: null
+        username:
+          description: The database user.
+          example: knock
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - port
+        - host
+        - username
+        - database
+        - password_set
+      title: PostgresConnectionSettings
+      type: object
+      x-struct: null
+      x-validate: null
     PaginatedTranslationResponse:
       description: A paginated list of Translation. Contains a list of entries and page information.
       example:
@@ -6462,6 +7465,36 @@ components:
       title: PreviewPartialRequest
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.PreviewPartialRequest
+      x-validate: null
+    DnsRecord:
+      description: A DNS record to publish for a custom domain.
+      example:
+        name: preferences.example.com
+        type: CNAME
+        value: cname.knock.app
+      properties:
+        name:
+          description: The fully qualified record name.
+          type: string
+          x-struct: null
+          x-validate: null
+        type:
+          description: The record type, such as `CNAME`.
+          type: string
+          x-struct: null
+          x-validate: null
+        value:
+          description: The record's value.
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - type
+        - name
+        - value
+      title: DnsRecord
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.DnsRecord
       x-validate: null
     WrappedWorkflowRequestRequest:
       description: Wraps the WorkflowRequest request under the workflow key.
@@ -7669,6 +8702,45 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.WorkflowInAppFeedStep
       x-validate: null
+    PaginatedDomainResponse:
+      description: A paginated list of Domain. Contains a list of entries and page information.
+      example:
+        entries:
+          - created_at: "2026-01-01T00:00:00Z"
+            dns_records:
+              - name: preferences.example.com
+                type: CNAME
+                value: cname.knock.app
+            domain: preferences.example.com
+            environments:
+              - production
+            link_types: null
+            status: verified
+            status_reason: null
+            type: preference_center
+            updated_at: "2026-01-01T00:00:00Z"
+        page_info:
+          after: null
+          before: null
+          page_size: 25
+      properties:
+        entries:
+          description: A list of entries.
+          items:
+            $ref: '#/components/schemas/Domain'
+          nullable: false
+          type: array
+          x-struct: null
+          x-validate: null
+        page_info:
+          $ref: '#/components/schemas/PageInfo'
+      required:
+        - entries
+        - page_info
+      title: PaginatedDomainResponse
+      type: object
+      x-struct: null
+      x-validate: null
     WrappedFeedbackResponse:
       description: Wraps the Feedback response under the `feedback` key.
       example:
@@ -8024,6 +9096,36 @@ components:
       title: ListGoalAttachmentsResponse
       type: object
       x-struct: null
+      x-validate: null
+    SigningKey:
+      description: A signing key for an environment, used to sign user tokens when enhanced security mode is enabled.
+      example:
+        created_at: "2026-01-15T10:30:00Z"
+        id: 01234567-89ab-cdef-0123-456789abcdef
+      properties:
+        created_at:
+          description: The timestamp of when the signing key was created.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+        id:
+          description: The unique identifier of the signing key.
+          format: uuid
+          type: string
+          x-struct: null
+          x-validate: null
+        private_key:
+          description: The RSA private key used to sign user tokens, PEM-encoded in PKCS#8 format. Only returned when Knock generates the key, in the response that creates it. Knock does not store it, so it can't be retrieved later.
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - id
+        - created_at
+      title: SigningKey
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.SigningKey
       x-validate: null
     ReusableRequestRequest:
       description: A reusable request object with attributes to update or create a reusable request.
@@ -9089,6 +10191,49 @@ components:
       type: object
       x-struct: null
       x-validate: null
+    BigQueryConnectionSettings:
+      additionalProperties: false
+      description: Saved BigQuery connection settings.
+      example:
+        project_id: acme-analytics
+        region: us
+        service_account_email: reader@acme-analytics.iam.gserviceaccount.com
+        service_account_key_set: true
+      properties:
+        project_id:
+          description: The Google Cloud project ID.
+          example: acme-analytics
+          type: string
+          x-struct: null
+          x-validate: null
+        region:
+          description: The BigQuery dataset location.
+          example: us
+          type: string
+          x-struct: null
+          x-validate: null
+        service_account_email:
+          description: The Google service account email.
+          example: reader@acme-analytics.iam.gserviceaccount.com
+          type: string
+          x-struct: null
+          x-validate: null
+        service_account_key_set:
+          description: Whether a service account JSON key has been set.
+          example: true
+          readOnly: true
+          type: boolean
+          x-struct: null
+          x-validate: null
+      required:
+        - region
+        - project_id
+        - service_account_email
+        - service_account_key_set
+      title: BigQueryConnectionSettings
+      type: object
+      x-struct: null
+      x-validate: null
     WrappedGoalResourceAttachmentResponse:
       description: Wraps the GoalResourceAttachment response under the `attachment` key.
       example:
@@ -9675,6 +10820,79 @@ components:
       title: WorkflowInAppGuideStep
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.WorkflowInAppGuideStep
+      x-validate: null
+    ApiKey:
+      description: An API key that authenticates requests to the Knock API in an environment.
+      example:
+        created_at: "2021-01-01T00:00:00Z"
+        id: 01234567-89ab-cdef-0123-456789abcdef
+        name: Backend server
+        obfuscated_key: sk_test_••••••••x789
+        scope: environment
+        type: secret
+        updated_at: "2021-01-01T00:00:00Z"
+      properties:
+        created_at:
+          description: The timestamp of when the API key was created.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+        id:
+          description: The unique identifier for the API key.
+          format: uuid
+          type: string
+          x-struct: null
+          x-validate: null
+        key:
+          description: The API key itself, to send as the bearer token in requests to the Knock API. Only returned when the API key is created.
+          type: string
+          x-struct: null
+          x-validate: null
+        name:
+          description: The name of the API key. `null` when the key was created without one.
+          nullable: true
+          type: string
+          x-struct: null
+          x-validate: null
+        obfuscated_key:
+          description: The API key with everything but its prefix and last 4 characters hidden, to help you recognize it.
+          type: string
+          x-struct: null
+          x-validate: null
+        scope:
+          description: What the API key can access. An `environment` key can be used without a user token. A `user` key needs a user token signed with the environment's signing key, and can only act for that user. Secret keys are always `environment`.
+          enum:
+            - environment
+            - user
+          type: string
+          x-struct: null
+          x-validate: null
+        type:
+          description: The type of the API key. Use `secret` keys on your server only, and `public` keys in client-side code.
+          enum:
+            - secret
+            - public
+          type: string
+          x-struct: null
+          x-validate: null
+        updated_at:
+          description: The timestamp of when the API key was last updated.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - id
+        - name
+        - type
+        - scope
+        - obfuscated_key
+        - created_at
+        - updated_at
+      title: ApiKey
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.ApiKey
       x-validate: null
     WrappedGoalResponse:
       description: Wraps the Goal response under the `goal` key.
@@ -10954,6 +12172,39 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.SourceLogAction
       x-validate: null
+    PaginatedApiKeyResponse:
+      description: A paginated list of ApiKey. Contains a list of entries and page information.
+      example:
+        entries:
+          - created_at: "2021-01-01T00:00:00Z"
+            id: 01234567-89ab-cdef-0123-456789abcdef
+            name: Backend server
+            obfuscated_key: sk_test_••••••••x789
+            scope: environment
+            type: secret
+            updated_at: "2021-01-01T00:00:00Z"
+        page_info:
+          after: null
+          before: null
+          page_size: 25
+      properties:
+        entries:
+          description: A list of entries.
+          items:
+            $ref: '#/components/schemas/ApiKey'
+          nullable: false
+          type: array
+          x-struct: null
+          x-validate: null
+        page_info:
+          $ref: '#/components/schemas/PageInfo'
+      required:
+        - entries
+        - page_info
+      title: PaginatedApiKeyResponse
+      type: object
+      x-struct: null
+      x-validate: null
     BroadcastRunRequest:
       additionalProperties: false
       description: A request to run a broadcast for a recipient.
@@ -11097,6 +12348,49 @@ components:
       title: ChannelGroupRuleRequest
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.ChannelGroupRuleRequest
+      x-validate: null
+    TrackingLinkDomainRequest:
+      description: A request to create or update a tracking link domain.
+      example:
+        link_types:
+          - longlink
+          - tracking_pixel
+        type: tracking_link
+      properties:
+        environments:
+          description: The slugs of the environments in this project to use the domain in, replacing the current ones. Omit to leave them unchanged. Only a verified domain can change environments. Only one is used when verified domains overlap, so avoid assigning the same link type and environment to more than one.
+          items:
+            type: string
+            x-struct: null
+            x-validate: null
+          nullable: true
+          type: array
+          x-struct: null
+          x-validate: null
+        link_types:
+          description: The kinds of tracking the domain serves, replacing the current ones. Omit to leave them unchanged. Can be set on create, then changed only once the domain is verified. Only one is used when verified domains overlap, so avoid assigning the same link type and environment to more than one.
+          items:
+            enum:
+              - longlink
+              - shortlink
+              - tracking_pixel
+            type: string
+            x-struct: null
+            x-validate: null
+          nullable: true
+          type: array
+          x-struct: null
+          x-validate: null
+        type:
+          description: Required when creating the domain. Can't be changed afterwards.
+          enum:
+            - tracking_link
+          type: string
+          x-struct: null
+          x-validate: null
+      title: TrackingLinkDomainRequest
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.TrackingLinkDomainRequest
       x-validate: null
     WrappedGoalRequestRequest:
       description: Wraps the GoalRequest request under the goal key.
@@ -13146,6 +14440,32 @@ components:
       type: object
       x-struct: null
       x-validate: null
+    WrappedDomainResponse:
+      description: Wraps the Domain response under the `domain` key.
+      example:
+        domain:
+          created_at: "2026-01-01T00:00:00Z"
+          dns_records:
+            - name: preferences.example.com
+              type: CNAME
+              value: cname.knock.app
+          domain: preferences.example.com
+          environments:
+            - production
+          link_types: null
+          status: verified
+          status_reason: null
+          type: preference_center
+          updated_at: "2026-01-01T00:00:00Z"
+      properties:
+        domain:
+          $ref: '#/components/schemas/Domain'
+      required:
+        - domain
+      title: WrappedDomainResponse
+      type: object
+      x-struct: null
+      x-validate: null
     ChannelEnvironmentSettings:
       description: Environment-specific settings for a channel.
       example:
@@ -14543,6 +15863,33 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.WorkflowTriggerEvents.SourceEventTrigger.TriggerParameters
       x-validate: null
+    CreateApiKeyRequest:
+      description: A request to create an API key.
+      example:
+        name: Backend server
+        type: secret
+      properties:
+        name:
+          description: A name that helps you recognize the API key.
+          maxLength: 255
+          type: string
+          x-struct: null
+          x-validate: null
+        type:
+          description: The type of API key to create. Use `secret` keys on your server only, and `public` keys in client-side code.
+          enum:
+            - secret
+            - public
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - name
+        - type
+      title: CreateApiKeyRequest
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.CreateApiKeyRequest
+      x-validate: null
     RequestTemplateHeadersString:
       description: A template string that should resolve to a JSON object representing the headers.
       example: '{{ data.request_headers }}'
@@ -14742,6 +16089,65 @@ components:
         - entries
         - page_info
       title: PaginatedChannelGroupResponse
+      type: object
+      x-struct: null
+      x-validate: null
+    DatabricksConnectionSettings:
+      additionalProperties: false
+      description: Saved Databricks connection settings.
+      example:
+        catalog: main
+        client_id: client-id
+        client_secret_set: true
+        host: acme.cloud.databricks.com
+        http_path: /sql/1.0/warehouses/abc123
+        port: 443
+      properties:
+        catalog:
+          description: The catalog to read from.
+          example: main
+          type: string
+          x-struct: null
+          x-validate: null
+        client_id:
+          description: The service principal client ID.
+          example: client-id
+          type: string
+          x-struct: null
+          x-validate: null
+        client_secret_set:
+          description: Whether the Databricks client secret is set.
+          example: true
+          readOnly: true
+          type: boolean
+          x-struct: null
+          x-validate: null
+        host:
+          description: The warehouse hostname.
+          example: acme.cloud.databricks.com
+          type: string
+          x-struct: null
+          x-validate: null
+        http_path:
+          description: The SQL warehouse HTTP path.
+          example: /sql/1.0/warehouses/abc123
+          type: string
+          x-struct: null
+          x-validate: null
+        port:
+          description: The connection port.
+          example: 443
+          type: integer
+          x-struct: null
+          x-validate: null
+      required:
+        - port
+        - host
+        - client_id
+        - catalog
+        - http_path
+        - client_secret_set
+      title: DatabricksConnectionSettings
       type: object
       x-struct: null
       x-validate: null
@@ -16081,6 +17487,88 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.Source
       x-validate: null
+    RedshiftConnectionSettingsRequest:
+      additionalProperties: false
+      description: Settings for connecting to Redshift.
+      example:
+        cluster_identifier: analytics
+        database: analytics
+        host: db.example.com
+        iam_role_arn: arn:aws:iam::123456789012:role/knock
+        port: 5439
+        region: us-east-2
+        username: knock
+      properties:
+        cluster_identifier:
+          description: The Redshift cluster identifier.
+          example: analytics
+          type: string
+          x-struct: null
+          x-validate: null
+        database:
+          description: The database to read from.
+          example: analytics
+          type: string
+          x-struct: null
+          x-validate: null
+        host:
+          description: The warehouse hostname.
+          example: db.example.com
+          type: string
+          x-struct: null
+          x-validate: null
+        iam_role_arn:
+          description: The AWS IAM role to assume.
+          example: arn:aws:iam::123456789012:role/knock
+          type: string
+          x-struct: null
+          x-validate: null
+        port:
+          description: The connection port.
+          example: 5439
+          type: integer
+          x-struct: null
+          x-validate: null
+        region:
+          description: The AWS region of the cluster.
+          example: us-east-2
+          type: string
+          x-struct: null
+          x-validate: null
+        ssh_public_key:
+          description: The public key to install on the SSH host. Knock generates one if omitted.
+          nullable: true
+          type: string
+          x-struct: null
+          x-validate: null
+        ssh_tunnel_host:
+          description: The SSH tunnel hostname.
+          nullable: true
+          type: string
+          x-struct: null
+          x-validate: null
+        ssh_tunnel_port:
+          description: The SSH tunnel port.
+          nullable: true
+          type: integer
+          x-struct: null
+          x-validate: null
+        ssh_tunnel_username:
+          description: The SSH tunnel user.
+          nullable: true
+          type: string
+          x-struct: null
+          x-validate: null
+        username:
+          description: The database user.
+          example: knock
+          type: string
+          x-struct: null
+          x-validate: null
+      title: RedshiftConnectionSettingsRequest
+      type: object
+      x-struct: null
+      x-validate: null
     Environment:
       description: An environment object.
       example:
@@ -16968,6 +18456,108 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.Member
       x-validate: null
+    DatabricksConnectionSettingsRequest:
+      additionalProperties: false
+      description: Settings for connecting to Databricks.
+      example:
+        catalog: main
+        client_id: client-id
+        client_secret: <client secret>
+        host: acme.cloud.databricks.com
+        http_path: /sql/1.0/warehouses/abc123
+        port: 443
+      properties:
+        catalog:
+          description: The catalog to read from.
+          example: main
+          type: string
+          x-struct: null
+          x-validate: null
+        client_id:
+          description: The service principal client ID.
+          example: client-id
+          type: string
+          x-struct: null
+          x-validate: null
+        client_secret:
+          description: The Databricks client secret. Send it again to change the connection.
+          example: <client secret>
+          type: string
+          writeOnly: true
+          x-struct: null
+          x-validate: null
+        client_secret_set:
+          description: Whether the Databricks client secret is set.
+          example: true
+          readOnly: true
+          type: boolean
+          x-struct: null
+          x-validate: null
+        host:
+          description: The warehouse hostname.
+          example: acme.cloud.databricks.com
+          type: string
+          x-struct: null
+          x-validate: null
+        http_path:
+          description: The SQL warehouse HTTP path.
+          example: /sql/1.0/warehouses/abc123
+          type: string
+          x-struct: null
+          x-validate: null
+        port:
+          description: The connection port.
+          example: 443
+          type: integer
+          x-struct: null
+          x-validate: null
+      title: DatabricksConnectionSettingsRequest
+      type: object
+      x-struct: null
+      x-validate: null
+    SnowflakeConnectionSettingsRequest:
+      additionalProperties: false
+      description: Settings for connecting to Snowflake.
+      example:
+        database: analytics
+        host: acme.snowflakecomputing.com
+        port: 443
+        username: knock
+      properties:
+        database:
+          description: The database to read from.
+          example: analytics
+          type: string
+          x-struct: null
+          x-validate: null
+        host:
+          description: The warehouse hostname.
+          example: acme.snowflakecomputing.com
+          type: string
+          x-struct: null
+          x-validate: null
+        port:
+          description: The connection port.
+          example: 443
+          type: integer
+          x-struct: null
+          x-validate: null
+        public_key:
+          description: The public key to install in Snowflake. Knock generates one if omitted.
+          nullable: true
+          type: string
+          x-struct: null
+          x-validate: null
+        username:
+          description: The database user.
+          example: knock
+          type: string
+          x-struct: null
+          x-validate: null
+      title: SnowflakeConnectionSettingsRequest
+      type: object
+      x-struct: null
+      x-validate: null
     PaginatedCommitResponse:
       description: A paginated list of Commit. Contains a list of entries and page information.
       example:
@@ -17140,6 +18730,92 @@ components:
       title: WorkflowRandomCohortStepBranch
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.WorkflowRandomCohortStep.CohortBranch
+      x-validate: null
+    RedshiftConnectionSettings:
+      additionalProperties: false
+      description: Saved Redshift connection settings.
+      example:
+        cluster_identifier: analytics
+        database: analytics
+        host: db.example.com
+        iam_role_arn: arn:aws:iam::123456789012:role/knock
+        port: 5439
+        region: us-east-2
+        username: knock
+      properties:
+        cluster_identifier:
+          description: The Redshift cluster identifier.
+          example: analytics
+          type: string
+          x-struct: null
+          x-validate: null
+        database:
+          description: The database to read from.
+          example: analytics
+          type: string
+          x-struct: null
+          x-validate: null
+        host:
+          description: The warehouse hostname.
+          example: db.example.com
+          type: string
+          x-struct: null
+          x-validate: null
+        iam_role_arn:
+          description: The AWS IAM role to assume.
+          example: arn:aws:iam::123456789012:role/knock
+          type: string
+          x-struct: null
+          x-validate: null
+        port:
+          description: The connection port.
+          example: 5439
+          type: integer
+          x-struct: null
+          x-validate: null
+        region:
+          description: The AWS region of the cluster.
+          example: us-east-2
+          type: string
+          x-struct: null
+          x-validate: null
+        ssh_public_key:
+          description: The public key to install on the SSH host. Knock generates one if omitted.
+          type: string
+          x-struct: null
+          x-validate: null
+        ssh_tunnel_host:
+          description: The SSH tunnel hostname.
+          type: string
+          x-struct: null
+          x-validate: null
+        ssh_tunnel_port:
+          description: The SSH tunnel port.
+          type: integer
+          x-struct: null
+          x-validate: null
+        ssh_tunnel_username:
+          description: The SSH tunnel user.
+          type: string
+          x-struct: null
+          x-validate: null
+        username:
+          description: The database user.
+          example: knock
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - port
+        - host
+        - region
+        - username
+        - database
+        - cluster_identifier
+        - iam_role_arn
+      title: RedshiftConnectionSettings
+      type: object
+      x-struct: null
       x-validate: null
     WorkflowUpdateObjectStep:
       description: An update object step. Updates properties of a specific object referenced in the workflow.
@@ -17952,6 +19628,32 @@ components:
       title: PaginatedPartialResponse
       type: object
       x-struct: null
+      x-validate: null
+    PreferenceCenterDomainRequest:
+      description: A request to create or update a preference center domain.
+      example:
+        type: preference_center
+      properties:
+        environments:
+          description: The slugs of the environments in this project to activate the domain in, replacing the current ones. Omit to leave them unchanged. Only a verified domain can change environments. Activating a domain in an environment moves it from the domain that had it.
+          items:
+            type: string
+            x-struct: null
+            x-validate: null
+          nullable: true
+          type: array
+          x-struct: null
+          x-validate: null
+        type:
+          description: Required when creating the domain. Can't be changed afterwards.
+          enum:
+            - preference_center
+          type: string
+          x-struct: null
+          x-validate: null
+      title: PreferenceCenterDomainRequest
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.PreferenceCenterDomainRequest
       x-validate: null
     WrappedGoalAttachmentRequestRequest:
       description: Wraps the GoalAttachmentRequest request under the attachment key.
@@ -24547,6 +26249,185 @@ paths:
           		option.WithServiceToken("My Service Token"),
           	)
           	page, err := client.Guides.List(context.TODO(), knockmapi.GuideListParams{})
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", page)
+          }
+  /v1/domains:
+    get:
+      callbacks: {}
+      description: Returns a paginated list of the account's custom domains, newest first.
+      operationId: listDomains
+      parameters:
+        - description: Only return domains of this type.
+          in: query
+          name: type
+          required: false
+          schema:
+            enum:
+              - preference_center
+              - tracking_link
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The cursor to fetch entries after.
+          in: query
+          name: after
+          required: false
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The cursor to fetch entries before.
+          in: query
+          name: before
+          required: false
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The number of entries to fetch per-page.
+          in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                description: A paginated list of Domain. Contains a list of entries and page information.
+                example:
+                  entries:
+                    - created_at: "2026-01-01T00:00:00Z"
+                      dns_records:
+                        - name: preferences.example.com
+                          type: CNAME
+                          value: cname.knock.app
+                      domain: preferences.example.com
+                      environments:
+                        - production
+                      link_types: null
+                      status: verified
+                      status_reason: null
+                      type: preference_center
+                      updated_at: "2026-01-01T00:00:00Z"
+                  page_info:
+                    after: null
+                    before: null
+                    page_size: 25
+                properties:
+                  entries:
+                    description: A list of entries.
+                    items:
+                      $ref: '#/components/schemas/Domain'
+                    nullable: false
+                    type: array
+                    x-struct: null
+                    x-validate: null
+                  page_info:
+                    $ref: '#/components/schemas/PageInfo'
+                required:
+                  - entries
+                  - page_info
+                title: PaginatedDomainResponse
+                type: object
+                x-struct: null
+                x-validate: null
+          description: OK
+        "400":
+          content:
+            application/json:
+              example:
+                code: bearer_token_invalid
+                message: The bearer token supplied is invalid
+                status: 400
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The bearer token is invalid.
+        "401":
+          content:
+            application/json:
+              example:
+                code: bearer_token_missing
+                message: A valid bearer token must be supplied
+                status: 401
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No bearer token was supplied.
+        "403":
+          content:
+            application/json:
+              example:
+                code: insufficient_permissions
+                message: This token does not have the required permissions to perform this action
+                status: 403
+                type: authorization_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The token doesn't have the permissions this request needs, or the account can't use this feature.
+        "422":
+          content:
+            application/json:
+              example:
+                code: invalid_params
+                errors:
+                  - field: name
+                    message: can't be blank
+                    type: required
+                message: One or more parameters supplied were invalid
+                status: 422
+                type: invalid_request_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The request is invalid. The error `code` says why, and `errors` lists each problem when the `code` is `invalid_params`.
+      summary: List domains
+      tags:
+        - Domains
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          // Automatically fetches more pages as needed.
+          for await (const domain of client.domains.list()) {
+            console.log(domain.created_at);
+          }
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          page = client.domains.list()
+          page = page.entries[0]
+          print(page.created_at)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	page, err := client.Domains.List(context.TODO(), knockmapi.DomainListParams{})
           	if err != nil {
           		panic(err.Error())
           	}
@@ -32369,6 +34250,137 @@ paths:
           	}
           	fmt.Printf("%+v\n", response.MessageType)
           }
+  /v1/api_keys/{id}:
+    delete:
+      callbacks: {}
+      description: Permanently deletes an API key. The key stops working immediately, so any integration still using it will fail. A revoked key can't be restored.
+      operationId: revokeApiKey
+      parameters:
+        - description: The ID of the API key to revoke.
+          in: path
+          name: id
+          required: true
+          schema:
+            format: uuid
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              example:
+                code: bearer_token_invalid
+                message: The bearer token supplied is invalid
+                status: 400
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The bearer token is invalid.
+        "401":
+          content:
+            application/json:
+              example:
+                code: bearer_token_missing
+                message: A valid bearer token must be supplied
+                status: 401
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No bearer token was supplied.
+        "403":
+          content:
+            application/json:
+              example:
+                code: insufficient_permissions
+                message: This token does not have the required permissions to perform this action
+                status: 403
+                type: authorization_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The token doesn't have the permissions this request needs, or the account can't use this feature.
+        "404":
+          content:
+            application/json:
+              example:
+                code: resource_missing
+                message: The resource you requested does not exist
+                status: 404
+                type: api_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The resource, environment or branch in the request doesn't exist.
+        "422":
+          content:
+            application/json:
+              example:
+                code: invalid_params
+                errors:
+                  - field: name
+                    message: can't be blank
+                    type: required
+                message: One or more parameters supplied were invalid
+                status: 422
+                type: invalid_request_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The request is invalid. The error `code` says why, and `errors` lists each problem when the `code` is `invalid_params`.
+      summary: Revoke an API key
+      tags:
+        - API keys
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          await client.apiKeys.delete('182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e');
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          client.api_keys.delete(
+              id="182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
+          )
+        go: |
+          package main
+
+          import (
+          	"context"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	err := client.APIKeys.Delete(
+          		context.TODO(),
+          		"182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e",
+          		knockmapi.APIKeyDeleteParams{},
+          	)
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          }
   /v1/members/{id}:
     delete:
       callbacks: {}
@@ -33740,7 +35752,7 @@ paths:
     put:
       callbacks: {}
       description: |
-        Tests the warehouse's connection now, such as after installing its public key in the warehouse. Returns the warehouse with the result in `connection_status`, `connection_error`, and `last_tested_at`. A Postgres or Databricks connection whose last save failed needs its secret again, so upsert it instead.
+        Tests the warehouse's connection now, such as after installing its public key in the warehouse. Returns the warehouse with the result in `connection_status`, `connection_error`, and `last_tested_at`. A connection whose last credential save failed needs its secret again, so upsert it instead.
       operationId: testWarehouseConnection
       parameters:
         - description: The key of the warehouse to test.
@@ -35585,7 +37597,7 @@ paths:
       description: |
         Creates a warehouse, or updates its name or connection if it exists. A warehouse belongs to the project and is shared by every environment. Its `type` can't change after it's created. Connection fields left out keep their current values.
 
-        A Postgres `password` or a Databricks `client_secret` is write-only: Knock passes it to the warehouse service and never stores or returns it. Send it again with any change to the connection. A save with a secret tests the connection before returning. Otherwise, the connection is tested in the background. Either way, check `connection_status` for the result, since a failed connection still saves.
+        A Postgres `password`, Databricks `client_secret`, or BigQuery `service_account_key` is write-only. Knock passes it to the warehouse service. Send it again when changing the connection. A save with a secret tests the connection before returning. Otherwise, the connection is tested in the background. Either way, check `connection_status` for the result, since a failed connection still saves.
 
         Requires permission to manage extensions. On an account that restricts production changes, a warehouse a production sync reads from can't be changed through the API.
       operationId: upsertWarehouse
@@ -38323,6 +40335,436 @@ paths:
           	}
           	fmt.Printf("%+v\n", response.ReusableRequest)
           }
+  /v1/domains/{hostname}:
+    delete:
+      callbacks: {}
+      description: |
+        Deletes a domain. A preference center domain that is active in any environment returns a 422
+        with the code `domain_in_use`; set its `environments` to an empty list first. That only
+        clears this project's environments, so a domain still active in another project of the
+        account stays in use until it's removed there too. A tracking link domain can be deleted at
+        any time.
+      operationId: deleteDomain
+      parameters:
+        - description: The domain's hostname. Matched without regard to case.
+          in: path
+          name: hostname
+          required: true
+          schema:
+            example: preferences.example.com
+            type: string
+            x-struct: null
+            x-validate: null
+      responses:
+        "204":
+          content:
+            application/json: {}
+          description: No Content
+        "400":
+          content:
+            application/json:
+              example:
+                code: bearer_token_invalid
+                message: The bearer token supplied is invalid
+                status: 400
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The bearer token is invalid.
+        "401":
+          content:
+            application/json:
+              example:
+                code: bearer_token_missing
+                message: A valid bearer token must be supplied
+                status: 401
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No bearer token was supplied.
+        "403":
+          content:
+            application/json:
+              example:
+                code: insufficient_permissions
+                message: This token does not have the required permissions to perform this action
+                status: 403
+                type: authorization_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The token doesn't have the permissions this request needs, or the account can't use this feature.
+        "404":
+          content:
+            application/json:
+              example:
+                code: resource_missing
+                message: The resource you requested does not exist
+                status: 404
+                type: api_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The resource, environment or branch in the request doesn't exist.
+        "422":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `domain_in_use` when the domain is in use.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Unprocessable Entity
+      summary: Delete a domain
+      tags:
+        - Domains
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          await client.domains.delete('preferences.example.com');
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          client.domains.delete(
+              "preferences.example.com",
+          )
+        go: |
+          package main
+
+          import (
+          	"context"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	err := client.Domains.Delete(context.TODO(), "preferences.example.com")
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          }
+    get:
+      callbacks: {}
+      description: Returns a custom domain by its hostname.
+      operationId: getDomain
+      parameters:
+        - description: The domain's hostname. Matched without regard to case.
+          in: path
+          name: hostname
+          required: true
+          schema:
+            example: preferences.example.com
+            type: string
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Domain'
+          description: OK
+        "400":
+          content:
+            application/json:
+              example:
+                code: bearer_token_invalid
+                message: The bearer token supplied is invalid
+                status: 400
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The bearer token is invalid.
+        "401":
+          content:
+            application/json:
+              example:
+                code: bearer_token_missing
+                message: A valid bearer token must be supplied
+                status: 401
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No bearer token was supplied.
+        "403":
+          content:
+            application/json:
+              example:
+                code: insufficient_permissions
+                message: This token does not have the required permissions to perform this action
+                status: 403
+                type: authorization_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The token doesn't have the permissions this request needs, or the account can't use this feature.
+        "404":
+          content:
+            application/json:
+              example:
+                code: resource_missing
+                message: The resource you requested does not exist
+                status: 404
+                type: api_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The resource, environment or branch in the request doesn't exist.
+        "422":
+          content:
+            application/json:
+              example:
+                code: invalid_params
+                errors:
+                  - field: name
+                    message: can't be blank
+                    type: required
+                message: One or more parameters supplied were invalid
+                status: 422
+                type: invalid_request_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The request is invalid. The error `code` says why, and `errors` lists each problem when the `code` is `invalid_params`.
+      summary: Get a domain
+      tags:
+        - Domains
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const domain = await client.domains.retrieve('preferences.example.com');
+
+          console.log(domain.created_at);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          domain = client.domains.retrieve(
+              "preferences.example.com",
+          )
+          print(domain.created_at)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	domain, err := client.Domains.Get(context.TODO(), "preferences.example.com")
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", domain.CreatedAt)
+          }
+    put:
+      callbacks: {}
+      description: |
+        Creates a domain with this hostname, or updates the existing one. `type` is required when
+        creating and can't change afterwards. Fields left out are unchanged.
+
+        A domain's environments, and a tracking link domain's `link_types`, can only change once it is
+        verified; sending different ones before then returns a 422 with the code
+        `domain_not_verified`. Sending the current values is a no-op,
+        so a domain read with GET can always be sent back unchanged.
+      operationId: upsertDomain
+      parameters:
+        - description: The domain's hostname. Matched without regard to case.
+          in: path
+          name: hostname
+          required: true
+          schema:
+            example: preferences.example.com
+            type: string
+            x-struct: null
+            x-validate: null
+      requestBody:
+        content:
+          application/json:
+            schema:
+              description: Wraps the DomainRequest request under the domain key.
+              example:
+                domain:
+                  type: preference_center
+              properties:
+                domain:
+                  $ref: '#/components/schemas/DomainRequest'
+              required:
+                - domain
+              title: WrappedDomainRequestRequest
+              type: object
+              x-struct: null
+              x-validate: null
+        description: Params
+        required: false
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                description: Wraps the Domain response under the `domain` key.
+                example:
+                  domain:
+                    created_at: "2026-01-01T00:00:00Z"
+                    dns_records:
+                      - name: preferences.example.com
+                        type: CNAME
+                        value: cname.knock.app
+                    domain: preferences.example.com
+                    environments:
+                      - production
+                    link_types: null
+                    status: verified
+                    status_reason: null
+                    type: preference_center
+                    updated_at: "2026-01-01T00:00:00Z"
+                properties:
+                  domain:
+                    $ref: '#/components/schemas/Domain'
+                required:
+                  - domain
+                title: WrappedDomainResponse
+                type: object
+                x-struct: null
+                x-validate: null
+          description: OK
+        "400":
+          content:
+            application/json:
+              example:
+                code: bearer_token_invalid
+                message: The bearer token supplied is invalid
+                status: 400
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The bearer token is invalid.
+        "401":
+          content:
+            application/json:
+              example:
+                code: bearer_token_missing
+                message: A valid bearer token must be supplied
+                status: 401
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No bearer token was supplied.
+        "403":
+          content:
+            application/json:
+              example:
+                code: insufficient_permissions
+                message: This token does not have the required permissions to perform this action
+                status: 403
+                type: authorization_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The token doesn't have the permissions this request needs, or the account can't use this feature.
+        "404":
+          content:
+            application/json:
+              example:
+                code: resource_missing
+                message: The resource you requested does not exist
+                status: 404
+                type: api_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The resource, environment or branch in the request doesn't exist.
+        "422":
+          content:
+            application/json:
+              example:
+                code: invalid_params
+                errors:
+                  - field: name
+                    message: can't be blank
+                    type: required
+                message: One or more parameters supplied were invalid
+                status: 422
+                type: invalid_request_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The request is invalid. The error `code` says why, and `errors` lists each problem when the `code` is `invalid_params`.
+      summary: Upsert a domain
+      tags:
+        - Domains
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const domain = await client.domains.update('preferences.example.com', { domain: {} });
+
+          console.log(domain.domain);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          domain = client.domains.update(
+              hostname="preferences.example.com",
+              domain={},
+          )
+          print(domain.domain)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	domain, err := client.Domains.Update(
+          		context.TODO(),
+          		"preferences.example.com",
+          		knockmapi.DomainUpdateParams{
+          			Domain: knockmapi.DomainUpdateParamsDomainUnion{
+          				OfPreferenceCenterDomainRequest: &knockmapi.DomainUpdateParamsDomainPreferenceCenterDomainRequest{},
+          			},
+          		},
+          	)
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", domain.Domain)
+          }
   /v1/preference_categories:
     get:
       callbacks: {}
@@ -40548,6 +42990,160 @@ paths:
           	}
           	fmt.Printf("%+v\n", page)
           }
+  /v1/domains/{hostname}/verify:
+    put:
+      callbacks: {}
+      description: |
+        Starts checking the domain's DNS records and returns it with the status `pending`. Poll the
+        domain until its status is `verified` or `failed`. A domain that is already pending or
+        verified is returned unchanged.
+      operationId: verifyDomain
+      parameters:
+        - description: The domain's hostname. Matched without regard to case.
+          in: path
+          name: hostname
+          required: true
+          schema:
+            example: preferences.example.com
+            type: string
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                description: Wraps the Domain response under the `domain` key.
+                example:
+                  domain:
+                    created_at: "2026-01-01T00:00:00Z"
+                    dns_records:
+                      - name: preferences.example.com
+                        type: CNAME
+                        value: cname.knock.app
+                    domain: preferences.example.com
+                    environments:
+                      - production
+                    link_types: null
+                    status: verified
+                    status_reason: null
+                    type: preference_center
+                    updated_at: "2026-01-01T00:00:00Z"
+                properties:
+                  domain:
+                    $ref: '#/components/schemas/Domain'
+                required:
+                  - domain
+                title: WrappedDomainResponse
+                type: object
+                x-struct: null
+                x-validate: null
+          description: OK
+        "400":
+          content:
+            application/json:
+              example:
+                code: bearer_token_invalid
+                message: The bearer token supplied is invalid
+                status: 400
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The bearer token is invalid.
+        "401":
+          content:
+            application/json:
+              example:
+                code: bearer_token_missing
+                message: A valid bearer token must be supplied
+                status: 401
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No bearer token was supplied.
+        "403":
+          content:
+            application/json:
+              example:
+                code: insufficient_permissions
+                message: This token does not have the required permissions to perform this action
+                status: 403
+                type: authorization_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The token doesn't have the permissions this request needs, or the account can't use this feature.
+        "404":
+          content:
+            application/json:
+              example:
+                code: resource_missing
+                message: The resource you requested does not exist
+                status: 404
+                type: api_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The resource, environment or branch in the request doesn't exist.
+        "422":
+          content:
+            application/json:
+              example:
+                code: invalid_params
+                errors:
+                  - field: name
+                    message: can't be blank
+                    type: required
+                message: One or more parameters supplied were invalid
+                status: 422
+                type: invalid_request_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The request is invalid. The error `code` says why, and `errors` lists each problem when the `code` is `invalid_params`.
+      summary: Verify a domain
+      tags:
+        - Domains
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const response = await client.domains.verify('preferences.example.com');
+
+          console.log(response.domain);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          response = client.domains.verify(
+              "preferences.example.com",
+          )
+          print(response.domain)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	response, err := client.Domains.Verify(context.TODO(), "preferences.example.com")
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", response.Domain)
+          }
   /v1/email_layouts/{email_layout_key}/validate:
     put:
       callbacks: {}
@@ -41134,6 +43730,336 @@ paths:
           		panic(err.Error())
           	}
           	fmt.Printf("%+v\n", page)
+          }
+  /v1/api_keys:
+    get:
+      callbacks: {}
+      description: Returns a paginated list of the API keys in an environment, most recent first. The keys themselves are never returned, only an obfuscated form of each. Branches use the API keys of the environment they're based on.
+      operationId: listApiKeys
+      parameters:
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: 'Filter API keys by type: `secret` or `public`.'
+          in: query
+          name: type
+          required: false
+          schema:
+            enum:
+              - secret
+              - public
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The cursor to fetch entries after.
+          in: query
+          name: after
+          required: false
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The cursor to fetch entries before.
+          in: query
+          name: before
+          required: false
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The number of entries to fetch per-page.
+          in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                description: A paginated list of ApiKey. Contains a list of entries and page information.
+                example:
+                  entries:
+                    - created_at: "2021-01-01T00:00:00Z"
+                      id: 01234567-89ab-cdef-0123-456789abcdef
+                      name: Backend server
+                      obfuscated_key: sk_test_••••••••x789
+                      scope: environment
+                      type: secret
+                      updated_at: "2021-01-01T00:00:00Z"
+                  page_info:
+                    after: null
+                    before: null
+                    page_size: 25
+                properties:
+                  entries:
+                    description: A list of entries.
+                    items:
+                      $ref: '#/components/schemas/ApiKey'
+                    nullable: false
+                    type: array
+                    x-struct: null
+                    x-validate: null
+                  page_info:
+                    $ref: '#/components/schemas/PageInfo'
+                required:
+                  - entries
+                  - page_info
+                title: PaginatedApiKeyResponse
+                type: object
+                x-struct: null
+                x-validate: null
+          description: OK
+        "400":
+          content:
+            application/json:
+              example:
+                code: bearer_token_invalid
+                message: The bearer token supplied is invalid
+                status: 400
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The bearer token is invalid.
+        "401":
+          content:
+            application/json:
+              example:
+                code: bearer_token_missing
+                message: A valid bearer token must be supplied
+                status: 401
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No bearer token was supplied.
+        "403":
+          content:
+            application/json:
+              example:
+                code: insufficient_permissions
+                message: This token does not have the required permissions to perform this action
+                status: 403
+                type: authorization_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The token doesn't have the permissions this request needs, or the account can't use this feature.
+        "404":
+          content:
+            application/json:
+              example:
+                code: resource_missing
+                message: The resource you requested does not exist
+                status: 404
+                type: api_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The resource, environment or branch in the request doesn't exist.
+        "422":
+          content:
+            application/json:
+              example:
+                code: invalid_params
+                errors:
+                  - field: name
+                    message: can't be blank
+                    type: required
+                message: One or more parameters supplied were invalid
+                status: 422
+                type: invalid_request_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The request is invalid. The error `code` says why, and `errors` lists each problem when the `code` is `invalid_params`.
+      summary: List API keys
+      tags:
+        - API keys
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          // Automatically fetches more pages as needed.
+          for await (const apiKey of client.apiKeys.list()) {
+            console.log(apiKey.id);
+          }
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          page = client.api_keys.list()
+          page = page.entries[0]
+          print(page.id)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	page, err := client.APIKeys.List(context.TODO(), knockmapi.APIKeyListParams{})
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", page)
+          }
+    post:
+      callbacks: {}
+      description: Creates an API key in an environment. The response includes the `key` itself, which is only returned this once. A `public` key gets the `user` scope when the environment has a signing key or already has a `user`-scoped public key, and the `environment` scope otherwise.
+      operationId: createApiKey
+      parameters:
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateApiKeyRequest'
+        description: Params
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiKey'
+          description: Created
+        "400":
+          content:
+            application/json:
+              example:
+                code: bearer_token_invalid
+                message: The bearer token supplied is invalid
+                status: 400
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The bearer token is invalid.
+        "401":
+          content:
+            application/json:
+              example:
+                code: bearer_token_missing
+                message: A valid bearer token must be supplied
+                status: 401
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No bearer token was supplied.
+        "403":
+          content:
+            application/json:
+              example:
+                code: insufficient_permissions
+                message: This token does not have the required permissions to perform this action
+                status: 403
+                type: authorization_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The token doesn't have the permissions this request needs, or the account can't use this feature.
+        "404":
+          content:
+            application/json:
+              example:
+                code: resource_missing
+                message: The resource you requested does not exist
+                status: 404
+                type: api_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The resource, environment or branch in the request doesn't exist.
+        "422":
+          content:
+            application/json:
+              example:
+                code: invalid_params
+                errors:
+                  - field: name
+                    message: can't be blank
+                    type: required
+                message: One or more parameters supplied were invalid
+                status: 422
+                type: invalid_request_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The request is invalid. The error `code` says why, and `errors` lists each problem when the `code` is `invalid_params`.
+      summary: Create an API key
+      tags:
+        - API keys
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const apiKey = await client.apiKeys.create({ name: 'Backend server', type: 'secret' });
+
+          console.log(apiKey.id);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          api_key = client.api_keys.create(
+              name="Backend server",
+              type="secret",
+          )
+          print(api_key.id)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	apiKey, err := client.APIKeys.New(context.TODO(), knockmapi.APIKeyNewParams{
+          		Name: "Backend server",
+          		Type: knockmapi.APIKeyNewParamsTypeSecret,
+          	})
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", apiKey.ID)
           }
   /v1/workflows/{workflow_key}/steps/{step_ref}/preview_template:
     post:
@@ -48368,6 +51294,318 @@ paths:
           	}
           	fmt.Printf("%+v\n", branch.CreatedAt)
           }
+  /v1/signing_keys:
+    get:
+      callbacks: {}
+      description: Returns a paginated list of signing keys for a given environment. An environment has at most one signing key. The private key is never included.
+      operationId: listSigningKeys
+      parameters:
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The cursor to fetch entries after.
+          in: query
+          name: after
+          required: false
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The cursor to fetch entries before.
+          in: query
+          name: before
+          required: false
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The number of entries to fetch per-page.
+          in: query
+          name: limit
+          required: false
+          schema:
+            type: integer
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                description: A paginated list of SigningKey. Contains a list of entries and page information.
+                example:
+                  entries:
+                    - created_at: "2026-01-15T10:30:00Z"
+                      id: 01234567-89ab-cdef-0123-456789abcdef
+                  page_info:
+                    after: null
+                    before: null
+                    page_size: 25
+                properties:
+                  entries:
+                    description: A list of entries.
+                    items:
+                      $ref: '#/components/schemas/SigningKey'
+                    nullable: false
+                    type: array
+                    x-struct: null
+                    x-validate: null
+                  page_info:
+                    $ref: '#/components/schemas/PageInfo'
+                required:
+                  - entries
+                  - page_info
+                title: PaginatedSigningKeyResponse
+                type: object
+                x-struct: null
+                x-validate: null
+          description: OK
+        "400":
+          content:
+            application/json:
+              example:
+                code: bearer_token_invalid
+                message: The bearer token supplied is invalid
+                status: 400
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The bearer token is invalid.
+        "401":
+          content:
+            application/json:
+              example:
+                code: bearer_token_missing
+                message: A valid bearer token must be supplied
+                status: 401
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No bearer token was supplied.
+        "403":
+          content:
+            application/json:
+              example:
+                code: insufficient_permissions
+                message: This token does not have the required permissions to perform this action
+                status: 403
+                type: authorization_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The token doesn't have the permissions this request needs, or the account can't use this feature.
+        "404":
+          content:
+            application/json:
+              example:
+                code: resource_missing
+                message: The resource you requested does not exist
+                status: 404
+                type: api_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The resource, environment or branch in the request doesn't exist.
+        "422":
+          content:
+            application/json:
+              example:
+                code: invalid_params
+                errors:
+                  - field: name
+                    message: can't be blank
+                    type: required
+                message: One or more parameters supplied were invalid
+                status: 422
+                type: invalid_request_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The request is invalid. The error `code` says why, and `errors` lists each problem when the `code` is `invalid_params`.
+      summary: List signing keys
+      tags:
+        - Signing keys
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          // Automatically fetches more pages as needed.
+          for await (const signingKey of client.signingKeys.list()) {
+            console.log(signingKey.id);
+          }
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          page = client.signing_keys.list()
+          page = page.entries[0]
+          print(page.id)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	page, err := client.SigningKeys.List(context.TODO(), knockmapi.SigningKeyListParams{})
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", page)
+          }
+    post:
+      callbacks: {}
+      description: Creates a signing key for a given environment. By default, Knock generates it, and the response includes the `private_key`, which is only returned once. To keep the private key out of Knock, generate the key pair yourself and send its `public_key`. The response then has no `private_key`. Creating a signing key replaces the environment's existing one. User tokens signed with the previous private key may stop being accepted, or may keep working for a while. If a private key has leaked, contact support to fully revoke it. The new key takes effect asynchronously, so tokens signed with it may be rejected for a short time after this request returns. The `environment` is required, and signing keys can't be created on a branch.
+      operationId: createSigningKey
+      parameters:
+        - description: The slug of the environment to create the signing key in.
+          in: query
+          name: environment
+          required: true
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSigningKeyRequest'
+        description: Params
+        required: false
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SigningKey'
+          description: Created
+        "400":
+          content:
+            application/json:
+              example:
+                code: bearer_token_invalid
+                message: The bearer token supplied is invalid
+                status: 400
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The bearer token is invalid.
+        "401":
+          content:
+            application/json:
+              example:
+                code: bearer_token_missing
+                message: A valid bearer token must be supplied
+                status: 401
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No bearer token was supplied.
+        "403":
+          content:
+            application/json:
+              example:
+                code: insufficient_permissions
+                message: This token does not have the required permissions to perform this action
+                status: 403
+                type: authorization_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The token doesn't have the permissions this request needs, or the account can't use this feature.
+        "404":
+          content:
+            application/json:
+              example:
+                code: resource_missing
+                message: The resource you requested does not exist
+                status: 404
+                type: api_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The resource, environment or branch in the request doesn't exist.
+        "422":
+          content:
+            application/json:
+              example:
+                code: invalid_params
+                errors:
+                  - field: name
+                    message: can't be blank
+                    type: required
+                message: One or more parameters supplied were invalid
+                status: 422
+                type: invalid_request_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The request is invalid. The error `code` says why, and `errors` lists each problem when the `code` is `invalid_params`.
+      summary: Create a signing key
+      tags:
+        - Signing keys
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const signingKey = await client.signingKeys.create({ environment: 'development' });
+
+          console.log(signingKey.id);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          signing_key = client.signing_keys.create(
+              environment="development",
+          )
+          print(signing_key.id)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	signingKey, err := client.SigningKeys.New(context.TODO(), knockmapi.SigningKeyNewParams{
+          		Environment: "development",
+          	})
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", signingKey.ID)
+          }
   /v1/guide_groups/{guide_group_key}:
     get:
       callbacks: {}
@@ -49135,6 +52373,8 @@ tags:
     name: Commits
   - description: Environments are isolated instances of your account that map to your infrastructure.
     name: Environments
+  - description: API keys authenticate requests to the Knock API in an environment.
+    name: API keys
   - description: Branches in Knock are a way to isolate changes to your Knock resources.
     name: Branches
   - description: Translations are per-locale string files that can be used in your templates.
@@ -49159,7 +52399,11 @@ tags:
     name: Warehouses
   - description: Warehouse syncs read rows from a warehouse on a schedule and write them to Knock.
     name: Warehouse syncs
+  - description: Signing keys are used to sign user tokens for an environment when enhanced security mode is enabled.
+    name: Signing keys
   - description: Tags are a project-level catalog of labels that can be applied to workflows, partials, guides, and broadcasts.
     name: Tags
+  - description: Domains are custom hostnames an account uses in place of Knock's, such as for the hosted preference center.
+    name: Domains
   - description: Feedback lets you report bugs, friction, and feature requests to Knock.
     name: Feedback
