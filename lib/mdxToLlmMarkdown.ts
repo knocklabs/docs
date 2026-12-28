@@ -1,6 +1,18 @@
 import fs from "fs";
 import path from "path";
 import { SNIPPET_LANGUAGE_ORDER, snippets } from "../data/code";
+import {
+  CODE_TAB_TITLE,
+  DASHBOARD_TAB_TITLE,
+  GET_STARTED_INTRO,
+  GET_STARTED_TITLE,
+  SETUP_CODE,
+  SETUP_TITLE,
+  VALUES_TITLE,
+  getDashboardSteps,
+  getValuesCode,
+  type LinkedText,
+} from "./getStarted";
 import { KNOCK_IN_APP_SETUP_PROMPT, KNOCK_SETUP_PROMPT } from "./agentPrompts";
 
 /**
@@ -24,6 +36,9 @@ import { KNOCK_IN_APP_SETUP_PROMPT, KNOCK_SETUP_PROMPT } from "./agentPrompts";
  *   - `<MultiLangCodeBlock snippet="..." />`, which shows one code sample in
  *     several languages. The code lives in `/data/code`, so without converting
  *     it the markdown has an empty tag where the sample should be.
+ *
+ *   - `<GetStartedWithKnock>`, which shows how to create an account and get
+ *     the values a page needs. It builds from the content in `./getStarted`.
  *
  * We convert these to markdown so the copied content is actually useful to an
  * LLM. The attribute list format mirrors the one produced by
@@ -508,9 +523,46 @@ export const convertMultiLangCodeBlocksToMarkdown = (
 };
 
 /**
+ * Replaces each `<GetStartedWithKnock>` with the same steps the page shows, at
+ * the tag's indentation.
+ */
+export const convertGetStartedToMarkdown = (content: string): string =>
+  content.replace(
+    /^([ \t]*)<GetStartedWithKnock\b([^>]*?)\/>/gm,
+    (_match, indent: string, props: string) => {
+      const attributes = parseJsxAttributes(props);
+      const options = {
+        publicKey: asString(attributes.publicKey),
+        secretKey: asString(attributes.secretKey),
+        feedChannelId: asString(attributes.feedChannelId),
+        guideChannelId: asString(attributes.guideChannelId),
+      };
+      const valuesCode = getValuesCode(options);
+      const toMarkdown = ({ before, link, after }: LinkedText) =>
+        `${before}[${link.label}](${link.href})${after}`;
+      const steps = getDashboardSteps(options).map(toMarkdown);
+      return [
+        `**${GET_STARTED_TITLE}**`,
+        `**${CODE_TAB_TITLE}**`,
+        toMarkdown(GET_STARTED_INTRO),
+        `\`\`\`bash title="${SETUP_TITLE}"\n${SETUP_CODE}\n\`\`\``,
+        ...(valuesCode
+          ? [`\`\`\`bash title="${VALUES_TITLE}"\n${valuesCode}\n\`\`\``]
+          : []),
+        `**${DASHBOARD_TAB_TITLE}**`,
+        steps.length > 1
+          ? steps.map((step, index) => `${index + 1}. ${step}`).join("\n")
+          : steps[0],
+      ]
+        .join("\n\n")
+        .replace(/^(?=.)/gm, indent);
+    },
+  );
+
+/**
  * Prepares raw MDX for LLM/markdown output: inlines `<Typedoc>` references, then
- * converts the `<AgentFirstSetup>`, `<MultiLangCodeBlock>`, and `<Attributes>`
- * components (including any that came from the inlined typedoc content) into
+ * converts the `<AgentFirstSetup>`, `<GetStartedWithKnock>`,
+ * `<MultiLangCodeBlock>`, and `<Attributes>` components (including any that came from the inlined typedoc content) into
  * markdown.
  */
 export const convertMdxForLlm = (
@@ -520,7 +572,7 @@ export const convertMdxForLlm = (
   const withTypedocs = resolveTypedocReferences(content, typedocsDir);
   return convertAttributesToMarkdown(
     convertMultiLangCodeBlocksToMarkdown(
-      convertAgentSetupToMarkdown(withTypedocs),
+      convertGetStartedToMarkdown(convertAgentSetupToMarkdown(withTypedocs)),
     ),
   );
 };
