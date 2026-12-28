@@ -6,11 +6,11 @@ const knock = new Knock({ apiKey: process.env.KNOCK_API_KEY });
 // Get this value in your Knock dashboard
 const APNS_CHANNEL_ID = "some-channel-id-from-knock";
 
-await knock.users.identify("1", {
+await knock.users.update("1", {
   name: "John Hammond",
   email: "jhammond@ingen.net",
   channel_data: {
-    APNS_CHANNEL_ID: {
+    [APNS_CHANNEL_ID]: {
       tokens: ["apns-push-token"]
     }
   }
