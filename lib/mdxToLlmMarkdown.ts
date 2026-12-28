@@ -2,9 +2,12 @@ import fs from "fs";
 import path from "path";
 import { SNIPPET_LANGUAGE_ORDER, snippets } from "../data/code";
 import {
+  CODE_TAB_TITLE,
+  DASHBOARD_TAB_TITLE,
   GET_STARTED_INTRO,
   GET_STARTED_TITLE,
   VALUES_TITLE,
+  getDashboardSteps,
   getSetupCode,
   getSetupTitle,
   getValuesCode,
@@ -535,8 +538,14 @@ export const convertGetStartedToMarkdown = (content: string): string =>
         guideChannelId: asString(attributes.guideChannelId),
       };
       const valuesCode = getValuesCode(options);
+      const codeOnly = attributes.codeOnly === true;
+      const steps = getDashboardSteps(options).map(
+        ({ before, link, after }) =>
+          `${before}[${link.label}](${link.href})${after}`,
+      );
       return [
         `**${GET_STARTED_TITLE}**`,
+        ...(codeOnly ? [] : [`**${CODE_TAB_TITLE}**`]),
         GET_STARTED_INTRO,
         `\`\`\`bash title="${getSetupTitle(options)}"\n${getSetupCode(
           options,
@@ -544,7 +553,15 @@ export const convertGetStartedToMarkdown = (content: string): string =>
         ...(valuesCode
           ? [`\`\`\`bash title="${VALUES_TITLE}"\n${valuesCode}\n\`\`\``]
           : []),
-        "Already have an account? Find your keys under **Platform** > **API keys** in the [Knock dashboard](https://dashboard.knock.app), and your channel IDs under [Channels and sources](https://dashboard.knock.app/~/settings/integrations/channels). To learn more about temporary accounts, see [agent registration](/developer-tools/agent-registration).",
+        "To learn more about temporary accounts, see [agent registration](/developer-tools/agent-registration).",
+        ...(codeOnly
+          ? []
+          : [
+              `**${DASHBOARD_TAB_TITLE}**`,
+              steps.length > 1
+                ? steps.map((step, index) => `${index + 1}. ${step}`).join("\n")
+                : steps[0],
+            ]),
       ]
         .join("\n\n")
         .replace(/^(?=.)/gm, indent);

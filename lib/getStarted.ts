@@ -19,12 +19,14 @@ export type GetStartedValues = {
 export type GetStartedOptions = GetStartedValues & {
   /** Command that installs the page's SDK, shown first. */
   install?: string;
+  /** Leave out the dashboard tab. Use it where the page has its own. */
+  codeOnly?: boolean;
 };
 
 export const GET_STARTED_TITLE = "Get started with Knock";
 
 export const GET_STARTED_INTRO =
-  "You need a Knock account. If you don't have one, create a temporary account from the terminal. It comes with email, in-app feed, and in-app guide channels, so you can build and test before you sign up.";
+  "If you don't have a Knock account, create a temporary one from the terminal. It comes with email, in-app feed, and in-app guide channels, so you can build and test before you sign up.";
 
 export const VALUES_TITLE = "Values your app needs";
 
@@ -86,4 +88,73 @@ export const getValuesCode = (
     return [`# ${description}\n# ${command}\n${variable}=`];
   });
   return values.length > 0 ? values.join("\n\n") : undefined;
+};
+
+export const DASHBOARD_TAB_TITLE = "Dashboard";
+export const CODE_TAB_TITLE = "Code";
+
+const CHANNELS_LINK = {
+  label: "**Channels and sources**",
+  href: "https://dashboard.knock.app/~/settings/integrations/channels",
+};
+
+/** The labels and text use markdown for bold and code, and nothing else. */
+export type DashboardStep = {
+  before: string;
+  link: { label: string; href: string };
+  after: string;
+};
+
+/** How to get the same account and values in the dashboard. */
+export const getDashboardSteps = ({
+  publicKey,
+  secretKey,
+  feedChannelId,
+  guideChannelId,
+}: GetStartedValues): DashboardStep[] => {
+  const keys = [
+    publicKey && `your public API key to \`${publicKey}\``,
+    secretKey && `your secret API key to \`${secretKey}\``,
+  ].filter(Boolean);
+
+  return [
+    {
+      before: "",
+      link: {
+        label: "Create a Knock account",
+        href: "https://dashboard.knock.app/signup",
+      },
+      after: ", or log in if you already have one.",
+    },
+    ...(keys.length > 0
+      ? [
+          {
+            before: "Go to ",
+            link: {
+              label: "**Platform** > **API keys**",
+              href: "https://dashboard.knock.app/~/api-keys",
+            },
+            after: ` and copy ${keys.join(" and ")}.`,
+          },
+        ]
+      : []),
+    ...(feedChannelId
+      ? [
+          {
+            before: "Go to ",
+            link: CHANNELS_LINK,
+            after: `, open your in-app feed channel, and copy its channel ID to \`${feedChannelId}\`.`,
+          },
+        ]
+      : []),
+    ...(guideChannelId
+      ? [
+          {
+            before: "Go to ",
+            link: CHANNELS_LINK,
+            after: `, open your in-app guide channel, and copy its channel ID to \`${guideChannelId}\`.`,
+          },
+        ]
+      : []),
+  ];
 };
