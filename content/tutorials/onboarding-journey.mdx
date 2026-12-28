@@ -1,6 +1,6 @@
 ---
 title: Build an onboarding journey that stops when a user activates
-description: Build a multi-step onboarding journey that starts on signup, tests two emails, and stops when a user activates.
+description: Combine audiences, an experiment, a goal, and exit criteria into a lifecycle journey for new users.
 tags:
   [
     "lifecycle",
@@ -63,7 +63,7 @@ You need one audience to start the journey and one to tell Knock that a user has
 1. Go to the **Audiences** page under the **Recipients** section of the sidebar, and click "Create audience."
 2. Create a dynamic audience named "New signups" with the condition `lifecycle_stage` equal to `new`.
 3. Create a second dynamic audience named "Activated users" with the condition `lifecycle_stage` equal to `activated`.
-4. Publish both audiences.
+4. Publish both audiences. If you've enabled [environments](/version-control/environments), the button reads **Commit** outside production.
 
 </SetupTab>
 <SetupTab title="Code">
@@ -255,12 +255,12 @@ Two settings suit a lifecycle journey:
 
 ## Attach the goal and add exit criteria
 
-[Attach the goal](/concepts/goals#attaching-a-goal-to-messaging) to the workflow first, because the exit criteria listen for the workflow's attached goal. You can attach a goal once the workflow is committed.
+[Attach the goal](/concepts/goals#attaching-a-goal-to-messaging) to the workflow first, because the exit criteria listen for the workflow's attached goal. You can attach a goal once you publish the workflow.
 
 <SetupTabs>
 <SetupTab title="Dashboard">
 
-1. Commit the workflow. In production, the action is labeled **Publish**.
+1. Publish the workflow.
 2. On the workflow's **Overview** tab, select the "Activated" goal and set the attribution window to 14 days.
 3. Click "Edit steps," then click the **End** node to open the **Exit criteria** pane.
 4. Under **Exits when**, choose **This goal completes**.
@@ -277,6 +277,10 @@ Then add the exit criteria to the top level of `workflow.json`:
 
 ```json title="workflow.json"
 "exit_criteria": [{ "event": { "event_type": "goal_completed" } }]
+```
+
+```bash title="Publish the workflow"
+knock workflow push onboarding --commit -m "Stop onboarding when a user activates"
 ```
 
 </SetupTab>
@@ -300,7 +304,7 @@ Set the audience as the workflow's trigger, then publish. From then on, each use
 1. In the workflow editor, click the **Trigger** step, then click "Edit trigger type."
 2. Click "Audience" and select "New signups."
 3. Set the trigger frequency to once per recipient.
-4. Commit the workflow.
+4. Publish the workflow.
 
 </SetupTab>
 <SetupTab title="Code">
@@ -324,7 +328,7 @@ knock workflow push onboarding --commit -m "Start onboarding from the new signup
 </SetupTab>
 </SetupTabs>
 
-If you've enabled [environments](/version-control/environments), promote the workflow and audiences to production, then create and attach the goal there. Goals belong to one environment.
+If you've enabled environments, promote the workflow and audiences to production, then create and attach the goal there. Goals belong to one environment.
 
 ## Read the results
 
@@ -333,7 +337,7 @@ Look at two places once users have gone through the journey:
 - **The welcome email test.** On the workflow's **Analytics** tab, select one welcome email and use the comparison dropdown to compare it with the other. See [comparing cohorts](/designing-workflows/experiment-function#comparing-cohorts).
 - **The goal.** The goal's [reporting](/concepts/goals#reporting) shows how many users activated and which of those activations Knock attributes to the journey.
 
-When one email wins, set its cohort to 100% and commit.
+When one email wins, set its cohort to 100% and publish the change.
 
 ## Frequently asked questions
 
