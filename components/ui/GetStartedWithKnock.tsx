@@ -149,7 +149,7 @@ export const GetStartedWithKnock = ({
           {codeOnly ? (
             code
           ) : (
-            <SetupTabs>
+            <SetupTabs mt="0" mb="0">
               <SetupTab title={CODE_TAB_TITLE}>{code}</SetupTab>
               <SetupTab title={DASHBOARD_TAB_TITLE}>
                 <DashboardSteps steps={getDashboardSteps(values)} />
