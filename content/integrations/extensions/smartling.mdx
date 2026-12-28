@@ -2,11 +2,11 @@
 title: Translating Knock content with Smartling
 description: Send your Knock translations to a Smartling project and bring the published results back automatically.
 layout: integrations
-tags: ["smartling", "extensions", "translations", "localization", "i18n"]
+tags: ["extensions", "translations", "localization", "i18n"]
 section: Integrations > Extensions
 ---
 
-The Smartling extension keeps your Knock [translations](/template-editor/translations) in sync with a Smartling project. When you commit text in your default locale, Knock uploads it to Smartling. When your translators publish a locale, Knock brings the translated strings back for you to review and commit.
+The Smartling extension keeps your Knock [translations](/template-editor/translations) in sync with a Smartling project. You write in your default locale, your translators work in Smartling, and Knock moves the text between them.
 
 <Callout
   type="beta"
@@ -26,13 +26,13 @@ The Smartling extension keeps your Knock [translations](/template-editor/transla
 
 ## How it works
 
-1. **You commit.** You commit a translation in your default locale, or a workflow that uses the `{% t %}` tag, in your development environment.
+1. **You commit.** In your development environment, you [commit](/version-control/commits) a translation in your default locale, or a [workflow](/concepts/workflows) that uses the `{% t %}` tag.
 2. **Knock uploads.** Knock uploads the changed file to Smartling and, by default, opens a translation job for it.
 3. **Translators publish.** Your localization team translates and publishes the strings in Smartling.
 4. **Knock applies.** Knock downloads the published strings and saves them to the matching translation in your development environment, as a draft or as a commit.
 5. **You promote.** You [promote](/version-control/commits#promoting-commits) the translations to production with the rest of your changes.
 
-Knock owns your default locale, and Smartling owns the locales you map to it. Changes to the source text in Smartling don't come back to Knock.
+The connection is account-wide, and each account connects to one Smartling project. Edit your source text in Knock, because changes made to it in Smartling don't come back.
 
 ## Before you connect
 
@@ -40,8 +40,8 @@ You need:
 
 - **Environments enabled.** The extension reads from and writes to your development environment only. If your account has only a production environment, [enable environments](/version-control/environments#enable-environments) first.
 - **A default locale.** [Enable translations](/template-editor/translations#get-started) and set your account's default locale.
-- **The owner or admin role in Knock.** A custom permission group that's allowed to manage integrations also works. See [roles and permissions](/manage-your-account/roles-and-permissions).
-- **A Smartling project.** Its source language must be the language of your Knock default locale, and it needs a target language for each locale you want to translate into.
+- **The owner or admin [role](/manage-your-account/roles-and-permissions) in Knock.** A custom permission group that's allowed to manage integrations also works.
+- **A Smartling project.** Its source language must match your Knock default locale. Add a target language for each locale you want to translate into.
 - **A Smartling API token.** An account owner or project manager can create one in Smartling under **Account Settings** > **API**. We recommend a token that's scoped to the project. Smartling shows the user secret once, so copy it with the user identifier. See <a href="https://help.smartling.com/hc/en-us/articles/115004187694-API-Tokens" target="_blank" rel="noopener">Smartling's docs on API tokens</a>.
 
 ## Connect Smartling
@@ -50,44 +50,47 @@ Complete the following steps to connect a Smartling project.
 
 <Steps titleSize="h3">
   <Step title="Enter your credentials">
-    Go to <a href="https://dashboard.knock.app/~/settings/integrations/extensions" target="_blank">**Settings** > **Extensions**</a> and click **Connect** next to Smartling. Enter the **User Identifier**, **User Secret**, and **Smartling project ID**, then click **Continue**. Knock checks them with Smartling before it moves on.
+    Go to <a href="https://dashboard.knock.app/~/settings/integrations/extensions" target="_blank">**Settings** > **Extensions**</a> and click **Connect** next to Smartling. Enter the **User Identifier**, **User Secret**, and **Smartling project ID**, then click **Continue**. Knock checks them with Smartling before the next step.
   </Step>
   <Step title="Map your locales">
-    Choose the Knock locale for each Smartling locale. Knock suggests a match where it finds one. Select **Don't sync** to leave a locale out.
+    Choose the Knock locale for each Smartling locale. Knock suggests matches for you to check. Select **Don't sync** to leave a locale out.
 
-    The Smartling source locale always maps to your Knock default locale. Each Knock locale can be mapped once.
+    The Smartling source locale always maps to your Knock default locale. You can map each Knock locale to only one Smartling locale.
 
   </Step>
   <Step title="Choose your sync settings">
-    Choose how Knock requests translations and whether it commits the results. See [sync settings](#sync-settings) for what each one does. You can change them later.
+    Choose how Knock requests translations and whether it commits the results. See [sync settings](#sync-settings) for what each option does.
   </Step>
   <Step title="Finish connecting">
     Click **Connect**. Knock uploads every committed translation in your default locale to Smartling. This first upload doesn't open a job.
   </Step>
   <Step title="Request your first translations">
-    To translate the content you already have, click **Manage** next to Smartling, then **Sync now**. Knock sends all of your source files for translation in one job. If you chose **Upload only**, create the job in Smartling instead.
+    To translate the content you already have, go to the <a href="https://dashboard.knock.app/~/settings/integrations/extensions/smartling" target="_blank">Smartling settings page</a> and click **Sync now**. If you chose **Upload only**, create a job in Smartling instead.
   </Step>
 </Steps>
 
 ## Sync settings
 
-Change these at any time on the <a href="https://dashboard.knock.app/~/settings/integrations/extensions/smartling" target="_blank">Smartling settings page</a>. They take effect when you save.
+Change these settings on the <a href="https://dashboard.knock.app/~/settings/integrations/extensions/smartling" target="_blank">Smartling settings page</a>. They apply to your whole account and take effect when you save.
 
-| Setting                               | Default | What it does                                                                                                                             |
-| ------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| **Request translation automatically** | On      | Knock opens one Smartling job for the changes committed in each 15-minute window.                                                        |
-| **Upload only**                       | Off     | Knock uploads source files, and you create the jobs in Smartling. Choose this or **Request translation automatically**.                  |
-| **Authorize jobs automatically**      | Off     | Translation starts as soon as Knock opens a job. When it's off, each job waits for someone to authorize it in Smartling.                 |
-| **Commit translations automatically** | Off     | Knock commits the translations it brings back to your development environment. When it's off, they're saved as drafts for you to commit. |
+Under **Translation requests**, choose one option:
 
-Even with **Commit translations automatically** on, Knock saves a draft in two cases:
+- **Request translation automatically.** Knock opens one Smartling job for the changes committed in each 15-minute window. This is the default.
+- **Upload only.** Knock uploads your source files, and you create the jobs in Smartling.
 
-- The first time Smartling's strings are written to a translation, because they can change every string in it.
-- When the translation already has a draft from Smartling that no one has committed.
+Two more settings are off by default:
+
+- **Authorize jobs automatically.** Translation starts as soon as Knock opens a job. When this is off, each job waits for someone to authorize it in Smartling. It's available only with **Request translation automatically**.
+- **Commit translations automatically.** In your development environment, Knock commits the translations it receives from Smartling. When this is off, Knock saves them as drafts for you to commit.
+
+With **Commit translations automatically** on, Knock still saves a draft in two cases:
+
+- It's the first time Knock writes Smartling's strings to a translation. That update can change every string, so review it before you commit.
+- The translation already has an uncommitted draft from Smartling.
 
 ## What Knock sends to Smartling
 
-Knock uploads the committed version of each translation in your default locale. It uploads a file about 30 seconds after you commit it, or after you [merge a branch](/version-control/branches#merging-changes-from-a-branch) that changes it into the development environment. Uncommitted changes stay in Knock.
+Knock uploads the committed version of each translation in your default locale. The upload starts about 30 seconds after you commit a change in the development environment. If you use [branches](/version-control/branches), it starts after you merge the branch into the development environment.
 
 Each translation becomes one JSON file in Smartling:
 
@@ -97,25 +100,23 @@ Each translation becomes one JSON file in Smartling:
 | A namespace, such as `shipping` | `knock/ns/shipping.json` |
 | Text from `{% t %}` tags        | `knock/system.json`      |
 
-In `knock/system.json`, each string has a generated key that starts with `t_`, because the text itself is the key in Knock.
+In `knock/system.json`, each string has a generated key that starts with `t_`, because Knock uses the text itself as the key.
 
 Knock doesn't upload:
 
 - [Per-tenant translations](/multi-tenancy/per-tenant-translations).
 - Translations you already have in other locales. To reuse them, import them into Smartling's translation memory before you request translations.
-- Files larger than 10 MB. The translation shows an **Error** status. Split its content across [namespaces](/template-editor/translations#namespaced-translations) to bring each file under the limit.
+- Files larger than 10 MB. The translation shows an **Error** status. To fix it, split the content across [namespaces](/template-editor/translations#namespaced-translations) to bring each file under the limit.
 
 ### Translation jobs
 
-With **Request translation automatically** on, the first upload starts a 15-minute window. When the window ends, Knock opens one job with every file uploaded in that time, for all of your mapped locales. The job is named after the latest commit, such as `Knock: Update shipping copy (1a2b3c4d)`, and its description lists the commits it covers.
-
-If Smartling finds nothing new to translate in those files, Knock removes the empty job.
+With **Request translation automatically**, the first upload starts the 15-minute window. When the window ends, Knock opens a job that covers every file uploaded in that time and all of your mapped locales. The job is named after the latest commit, such as `Knock: Update shipping copy (1a2b3c4d)`, and its description lists the commits it covers.
 
 ## What comes back to Knock
 
-Knock applies a string after it's published in Smartling. Smartling notifies Knock when it publishes a file or completes a job, and Knock also checks for changes about every three hours. That check picks up edits to strings that were already published.
+Knock applies strings after they're published in Smartling. If a translator edits a string that's already published, the change can take about three hours to reach Knock. To get it sooner, [sync the translation](#sync-manually).
 
-Translated strings go into the translation with the same namespace in the mapped locale, and Knock creates that translation if it doesn't exist. Text from `{% t %}` tags goes into the locale's translation with no namespace. Drafts and commits from the extension are authored by "Smartling".
+Knock saves translated strings to the translation that has the mapped locale and the same namespace, and creates it if it doesn't exist. It saves text from `{% t %}` tags to the mapped locale's translation with no namespace. The author of these drafts and commits is "Smartling".
 
 Each draft sends a `translation.updated` [webhook event](/developer-tools/outbound-webhooks/event-types#translations), so expect a burst of events after a large first sync.
 
@@ -135,49 +136,49 @@ Each draft sends a `translation.updated` [webhook event](/developer-tools/outbou
 
 ### Edits made in Knock
 
-Edit translated strings in Smartling where you can. If you edit one in Knock, your edit stays until Smartling publishes a different value for that string, and then Smartling's value replaces it. The first time Smartling writes to an existing translation, its published strings replace the values you have.
+Edit translated strings in Smartling. If you edit one in Knock, your edit stays until Smartling publishes a different value for that string. Then Smartling's value replaces yours.
 
-Strings that exist only in Knock are kept, including ones you've since removed from the source.
+The first time Knock applies Smartling's strings to a translation you already have, they replace your values for the same keys.
 
-If someone has uncommitted changes on a translation, Knock holds Smartling's update and shows **Waiting for draft**. It applies the update after those changes are committed or discarded.
+Knock keeps strings that Smartling doesn't have, including ones you've removed from the source text.
 
-If you archive a translation that Smartling writes to, Knock stops updating it. Updates resume when you [unarchive it](/template-editor/translations#unarchiving-translations).
+If a translation has someone's uncommitted changes, Knock holds Smartling's update until they commit or discard them.
+
+If you archive a translation in a mapped locale, Knock stops updating it. To bring it back, open the <a href="https://dashboard.knock.app/~/translations?view=system.archived" target="_blank">**Archived** view</a> of your translations list in the development environment. You can [unarchive the translation](/template-editor/translations#unarchiving-translations), or click **Create again from Smartling** to make a new one from Smartling's published strings.
 
 ### Variables and Liquid
 
 Knock marks Liquid variables and tags as placeholders, so translators keep them as they are. When a translated string comes back, Knock checks that it has the same variables and tags as the source. Translators can move them within the string.
 
-If they don't match, Knock leaves that string out, applies the rest of the file, and shows a warning icon next to the translation's status. Hover over the icon to see which strings were left out, then fix and publish them in Smartling.
+If a string doesn't match, Knock leaves it out and applies the rest of the file. A warning icon appears next to the translation's status. Hover over it to see which strings Knock left out, then correct them in Smartling and publish them again.
 
 ## Check sync status
 
 In your development environment, the <a href="https://dashboard.knock.app/~/translations" target="_blank">**Translations**</a> page has a **Smartling** column. Hover over an icon to see its status.
 
-| Status                   | What it means                                                                                                                                   |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Synced**               | Smartling has the latest commit of this source translation.                                                                                     |
-| **Pending upload**       | The latest commit of this source translation isn't in Smartling yet.                                                                            |
-| **Not sent yet**         | The source file is in Smartling, but Knock hasn't sent it for translation. With **Upload only**, this shows until the file is fully translated. |
-| **Sent for translation** | The strings are in a Smartling job. Click the icon to open the job.                                                                             |
-| **Ready to commit**      | Smartling's translations are saved as a draft. Review and commit them.                                                                          |
-| **Waiting for draft**    | Someone has uncommitted changes on this translation. Commit or discard them to let the update through.                                          |
-| **Up to date**           | Every string is translated. A warning icon marks any that Knock left out.                                                                       |
-| **Error**                | The last upload or update failed. Hover over the icon to see why.                                                                               |
+| Status                   | What it means                                                                                                                                                         |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Synced**               | Smartling has the latest commit of this source translation.                                                                                                           |
+| **Pending upload**       | The latest commit of this source translation isn't in Smartling yet.                                                                                                  |
+| **Not sent yet**         | The source file is in Smartling, but Knock hasn't sent it for translation into this locale. With **Upload only**, this status stays until every string is translated. |
+| **Sent for translation** | The strings are in a Smartling job. Click the icon to open the job.                                                                                                   |
+| **Ready to commit**      | Smartling's translations are saved as a draft. Review and commit them.                                                                                                |
+| **Waiting for draft**    | This translation has someone's uncommitted changes. Commit or discard them, and Knock applies Smartling's update.                                                     |
+| **Up to date**           | Every string is translated. If Knock left any strings out, a warning icon appears next to this status.                                                                |
+| **Error**                | The last upload or update failed. Hover over the icon to see why.                                                                                                     |
 
-A new locale appears in the list after its first strings arrive from Smartling.
+A new locale appears in the list after Knock applies its first strings.
 
 ### Sync manually
 
 - **One translation.** Open its "..." menu and select **Sync with Smartling now** to download its published strings. You need permission to manage translations in the development environment.
-- **All source files.** Click **Sync now** on the <a href="https://dashboard.knock.app/~/settings/integrations/extensions/smartling" target="_blank">Smartling settings page</a>. Knock uploads any files that changed, then sends every source file for translation in one job, including files it already sent. With **Upload only**, it uploads the changed files and opens no job.
-
-If **Authorize jobs automatically** is on, the job from **Sync now** starts as soon as it opens.
+- **All source files.** Click **Sync now** on the <a href="https://dashboard.knock.app/~/settings/integrations/extensions/smartling" target="_blank">Smartling settings page</a>. Knock uploads any files that changed, then opens one job for every source file, including files it already sent. With **Upload only**, Knock uploads the changed files without opening a job.
 
 ## Manage your connection
 
-You manage the connection on the <a href="https://dashboard.knock.app/~/settings/integrations/extensions/smartling" target="_blank">Smartling settings page</a>.
+Go to the <a href="https://dashboard.knock.app/~/settings/integrations/extensions/smartling" target="_blank">Smartling settings page</a> to make these changes. Each one takes effect immediately.
 
-- **Add a locale.** Add the language to your project in Smartling, map it under **Locale mapping**, and click **Save**. Then click **Sync now** to request translations of your existing content.
+- **Add a locale.** Add the language to your project in Smartling, map it under **Locale mapping**, and click **Save**. Then click **Sync now** to send your existing content for translation into the new locale.
 - **Rotate credentials.** Click **Rotate credentials** and enter a new user identifier and secret. Your locale mapping and sync settings are kept.
 - **Disconnect.** Click **Disconnect**. Knock deletes the saved credentials and stops syncing. Your translations stay in Knock, and your files and jobs stay in Smartling.
 
@@ -188,20 +189,20 @@ When syncing stops, the extension shows **Needs attention**.
 <AccordionGroup>
   <Accordion title="Smartling rejected the saved credentials" anchorSlug="troubleshooting-rejected-credentials">
 
-    The API token was deleted or is no longer valid, so syncing is stopped. Create a new token in Smartling, then click **Rotate credentials**. Knock starts syncing again and catches up on the changes it missed.
+    Syncing stops when your Smartling API token is deleted or no longer valid. Create a new token in Smartling, then click **Rotate credentials** on the <a href="https://dashboard.knock.app/~/settings/integrations/extensions/smartling" target="_blank">Smartling settings page</a>. Knock starts syncing again and catches up on the changes it missed.
 
   </Accordion>
   <Accordion title="The default locale changed" anchorSlug="troubleshooting-default-locale-changed">
 
     Syncing stops when your account's default locale changes, because Smartling is still translating files in the previous one. You have two options:
 
-    - To use the new default locale as the source, check the locale mapping and click **Save**. Knock uploads the new locale's files, and Smartling treats them as its source language.
-    - To keep the previous source, change your account's default locale back.
+    - To translate from the new default locale, check that it matches your Smartling project's source language. Then click **Save** under **Locale mapping** on the <a href="https://dashboard.knock.app/~/settings/integrations/extensions/smartling" target="_blank">Smartling settings page</a>. Knock uploads the new locale's files.
+    - To keep translating from the previous locale, change your account's default locale back.
 
   </Accordion>
   <Accordion title="A translation created in production isn't syncing" anchorSlug="troubleshooting-created-in-production">
 
-    The extension only works with translations that you can edit in your development environment. A translation created directly in production isn't one of them, so Knock doesn't upload it or update it.
+    The extension syncs only the translations you can edit in your development environment. That leaves out translations created directly in production.
 
     [Clone the translation](/version-control/environments#clone-resources-across-environments) into development and commit the clone. If it's in your default locale, Knock uploads it. If it's in a mapped locale, select **Sync with Smartling now** from its "..." menu.
 
