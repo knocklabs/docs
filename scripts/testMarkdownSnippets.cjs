@@ -55,6 +55,12 @@ assert.match(
   /-p type=public\n {2}NEXT_PUBLIC_KNOCK_API_KEY=\n {2}```/,
 );
 assert.doesNotMatch(getStarted, /type=secret|channel list|<GetStarted/);
+assert.match(getStarted, /\n {2}\*\*Code\*\*\n[^]*\n {2}\*\*Dashboard\*\*\n/);
+assert.match(
+  getStarted,
+  /\n {2}2\. Go to \[.*API keys.*\]\(.*\) and copy your public API key to `NEXT_PUBLIC_KNOCK_API_KEY`\.\n/,
+);
+assert.doesNotMatch(getStarted, /secret API key|channel ID/);
 assert.match(getStarted, /\n\nAfter\.$/);
 
 // A page that needs no values gets no empty code block.
@@ -98,6 +104,12 @@ After.`,
 assert.equal(
   convertGetStartedToMarkdown("<GetStartedWithKnock defaultOpen />"),
   convertGetStartedToMarkdown("<GetStartedWithKnock />"),
+);
+
+// A page with its own dashboard tab only needs the code path.
+assert.doesNotMatch(
+  convertGetStartedToMarkdown("<GetStartedWithKnock codeOnly />"),
+  /\*\*(Code|Dashboard)\*\*|dashboard\.knock\.app/,
 );
 
 console.log("markdown snippet tests passed");
