@@ -26,20 +26,22 @@ const knock = new Knock({
   apiKey: process.env.KNOCK_API_KEY
 });
 
-await knock.objects.bulk.set("projects", [
-  {
-    id: "project-1",
-    name: "My project",
-    total_assets: 10,
-    tags: ["cool", "fun", "project"],
-  },
-  {
-    id: "project-2",
-    name: "My second project",
-    total_assets: 5,
-    tags: ["very", "cool", "project"],
-  }
-]);
+await knock.objects.bulk.set("projects", {
+  objects: [
+    {
+      id: "project-1",
+      name: "My project",
+      total_assets: 10,
+      tags: ["cool", "fun", "project"],
+    },
+    {
+      id: "project-2",
+      name: "My second project",
+      total_assets: 5,
+      tags: ["very", "cool", "project"],
+    },
+  ],
+});
 `,
   elixir: `
 MyApp.Knock.client()

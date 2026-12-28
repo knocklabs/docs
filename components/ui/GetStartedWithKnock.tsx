@@ -75,9 +75,8 @@ const DashboardSteps = ({ steps }: { steps: LinkedText[] }) => {
  * Account setup for any page where the reader may need a Knock account. Where a
  * page describes how to set something up, make it the first step. Pass the
  * environment variable names the page's own code uses, and the block shows how
- * to get each value.
- * The markdown version is in `lib/mdxToLlmMarkdown.ts`, and it always has the
- * full content.
+ * to get each value. The markdown version is in `lib/mdxToLlmMarkdown.ts`, and
+ * it always has the full content.
  *
  * This is a native `<details>` so the content stays in the page's HTML while
  * it's collapsed, and `<SetupTabs>` keeps both tabs there too. Agents that read

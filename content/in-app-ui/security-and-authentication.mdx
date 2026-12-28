@@ -412,21 +412,19 @@ Your JWT will need to be signed against your **private signing key** using an **
 To sign your JWT as middleware in a NodeJS express like app:
 
 ```js
-import { signUserToken } from "@knocklabs/node/lib/tokenSigner";
+import { signUserToken } from "@knocklabs/node";
 
 app.use(async (req, res, next) => {
   if (!req.user) {
     return next();
   }
 
-  res.locals({
-    // `signUserToken` can take an options object as the second parameter
-    knockToken: await signUserToken(req.user.id, {
-      // Optionally override the signing key (defaults to KNOCK_SIGNING_KEY env var)
-      signingKey: knockSigningKey,
-      // Optionally set custom expiration (defaults to 3600 seconds)
-      expiresInSeconds: 7200,
-    }),
+  // `signUserToken` can take an options object as the second parameter
+  res.locals.knockUserToken = await signUserToken(req.user.id, {
+    // Optionally override the signing key (defaults to KNOCK_SIGNING_KEY env var)
+    signingKey: knockSigningKey,
+    // Optionally set custom expiration (defaults to 3600 seconds)
+    expiresInSeconds: 7200,
   });
 
   next();
@@ -447,7 +445,7 @@ import Knock from "@knocklabs/client";
 const knockClient = new Knock(process.env.KNOCK_PUBLIC_API_KEY);
 
 // Tell Knock to use the user id and the token
-knockClient.authenticate({ id: currentUser.id }, currentUser.knockToken);
+knockClient.authenticate({ id: currentUser.id }, currentUser.knockUserToken);
 ```
 
 **React notification feed example**
@@ -810,9 +808,37 @@ This policy enables the user to read and update the preferences of the `project-
 
 Generally, it's advisable to set the token expiration to be equal to your session token expiration. That way you can regenerate both of the tokens together from within your application. There may, however, be cases where this is not possible, in which case it's best practice to opt for a relatively short-lived expiration time for your user tokens and refresh them from your backend before the expiration window.
 
-For convenience, the Knock JavaScript client and React package expose an `onUserTokenExpiring` callback method which will be invoked before the user token expires. This provides an easy hook for your application to refresh the user token from your backend.
+For convenience, the Knock JavaScript client and React package expose an `onUserTokenExpiring` callback, which runs 30 seconds before the user token expires. It receives the current token and its decoded payload. Return a promise that resolves to a new token from your backend, and Knock re-authenticates the user with it. To run the callback earlier, set `timeBeforeExpirationInMs`.
 
-At any time your application can call the `authenticate` method again with an updated user token and the connection to the Knock real-time service will be restarted.
+**React example**
+
+```jsx
+// Define the callback outside your component, or wrap it in `useCallback`.
+// A new function on each render makes KnockProvider create a new client.
+const refreshKnockToken = async () => {
+  // An endpoint in your app that returns a token from `signUserToken`
+  const response = await fetch("/api/knock-token");
+  const { knockUserToken } = await response.json();
+  return knockUserToken;
+};
+
+<KnockProvider
+  apiKey={process.env.KNOCK_PUBLIC_API_KEY}
+  user={{ id: currentUser.id }}
+  userToken={currentUser.knockUserToken}
+  onUserTokenExpiring={refreshKnockToken}
+>
+```
+
+**Client SDK example**
+
+```js
+knockClient.authenticate({ id: currentUser.id }, currentUser.knockUserToken, {
+  onUserTokenExpiring: refreshKnockToken,
+});
+```
+
+At any time your application can call the `authenticate` method again with an updated user token and the connection to the Knock real-time service will be restarted. Passing a different `userToken` to `KnockProvider` does the same, so keep the same token between renders instead of signing a new one each time.
 
 ## Avoiding authentication
 
@@ -835,7 +861,7 @@ KNOCK_SIGNING_KEY="LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQoK..."
 
 Knock's SDKs use WebSockets to deliver real-time updates for feeds and guides. The WebSocket can connect to any subdomain of `knock.app`, such as `api.knock.app`, `ws1.knock.app`, or your region's API host.
 
-If you encounter errors when establishing a WebSocket connection, update your client's Content Security Policy to allow connections to `knock.app` subdomains alongside your existing sources:
+If your app sets a Content Security Policy, allow connections to `knock.app` subdomains in `connect-src` alongside your existing sources. Allowing only `api.knock.app` isn't enough, because the SDK asks the API which WebSocket host to connect to:
 
 ```
 Content-Security-Policy: connect-src 'self' https://*.knock.app wss://*.knock.app
