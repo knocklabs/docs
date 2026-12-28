@@ -72,9 +72,10 @@ const DashboardSteps = ({ steps }: { steps: LinkedText[] }) => {
 };
 
 /**
- * Account setup for any page that asks the reader to set something up. It goes
- * first on the page, before the introduction. Pass the environment variable
- * names the page's own code uses, and the block shows how to get each value.
+ * Account setup for any page where the reader may need a Knock account. Where a
+ * page describes how to set something up, make it the first step. Pass the
+ * environment variable names the page's own code uses, and the block shows how
+ * to get each value.
  * The markdown version is in `lib/mdxToLlmMarkdown.ts`, and it always has the
  * full content.
  *
