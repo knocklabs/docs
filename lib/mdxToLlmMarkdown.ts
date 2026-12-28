@@ -572,8 +572,8 @@ export const convertSetupTabsToMarkdown = (content: string): string =>
 /**
  * Prepares raw MDX for LLM/markdown output: inlines `<Typedoc>` references, then
  * converts the `<AgentFirstSetup>`, `<GetStartedWithKnock>`,
- * `<SetupTabs>`, `<MultiLangCodeBlock>`, and `<Attributes>` components (including any that came from the inlined typedoc content) into
- * markdown.
+ * `<SetupTabs>`, `<MultiLangCodeBlock>`, and `<Attributes>` components
+ * (including any that came from the inlined typedoc content) into markdown.
  */
 export const convertMdxForLlm = (
   content: string,
