@@ -1,4 +1,8 @@
-import React, { type ReactElement, type ReactNode } from "react";
+import React, {
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { Tabs } from "@telegraph/tabs";
 import { Box } from "@telegraph/layout";
 
@@ -15,14 +19,20 @@ export const SetupTab = ({ children }: SetupTabProps) => <>{children}</>;
  * code. Every panel stays in the HTML, so a reader or agent that doesn't run
  * JavaScript gets all of them.
  */
-export const SetupTabs = ({ children }: { children: ReactNode }) => {
+export const SetupTabs = ({
+  children,
+  mt = "4",
+  mb = "6",
+}: {
+  children: ReactNode;
+} & Pick<ComponentProps<typeof Tabs>, "mt" | "mb">) => {
   const tabs = React.Children.toArray(children).filter(
     (child): child is ReactElement<SetupTabProps> =>
       React.isValidElement(child) && child.type === SetupTab,
   );
 
   return (
-    <Tabs defaultValue={tabs[0]?.props.title} mt="4" mb="6">
+    <Tabs defaultValue={tabs[0]?.props.title} mt={mt} mb={mb}>
       <Tabs.List borderBottom="px">
         {tabs.map(({ props: { title } }) => (
           <Tabs.Tab key={title} value={title}>
