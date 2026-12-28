@@ -35,8 +35,8 @@ await knock.objects.setChannelData(
         {
           incoming_webhook: { url: "url-from-slack" }
         },
-      },
-    ],
+      ],
+    },
   },
 );
 `,

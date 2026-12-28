@@ -11,7 +11,9 @@ curl -X POST https://api.knock.app/v1/users/user_1/merge \\
 import Knock from "@knocklabs/node";
 const knock = new Knock({ apiKey: process.env.KNOCK_API_KEY });
 
-await knock.users.merge(user.id, "user-to-merge-from");
+await knock.users.merge(user.id, {
+  from_user_id: "user-to-merge-from",
+});
 `,
   elixir: `
 knock_client = MyApp.Knock.client()
