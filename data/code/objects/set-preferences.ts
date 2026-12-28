@@ -25,7 +25,7 @@ const knock = new Knock({
   apiKey: process.env.KNOCK_API_KEY
 });
 
-await knock.objects.setPreferences("projects", "project-1", {
+await knock.objects.setPreferences("projects", "project-1", "default", {
   channel_types: {
     email: true,
     sms: false
