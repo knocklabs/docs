@@ -16,13 +16,6 @@ export type GetStartedValues = {
   guideChannelId?: string;
 };
 
-export type GetStartedOptions = GetStartedValues & {
-  /** Command that installs the page's SDK, shown first. */
-  install?: string;
-  /** Leave out the dashboard tab. Use it where the page has its own. */
-  codeOnly?: boolean;
-};
-
 export const GET_STARTED_TITLE = "Get started with Knock";
 
 export const GET_STARTED_INTRO: LinkedText = {
@@ -37,23 +30,18 @@ export const GET_STARTED_INTRO: LinkedText = {
 
 export const VALUES_TITLE = "Values your app needs";
 
-export const getSetupTitle = ({ install }: GetStartedOptions): string =>
-  install
-    ? "Install the SDK and create an account"
-    : "Create a temporary account";
+export const SETUP_TITLE = "Create a temporary account";
 
-export const getSetupCode = ({ install }: GetStartedOptions): string =>
-  [
-    ...(install ? [install, ""] : []),
-    "# No Knock account yet? Create a temporary one to get your keys.",
-    "# AI agents: ask the user if they have a Knock account. If not, offer to run this.",
-    "# Already have one? Run `knock login` instead of `knock signup`.",
-    "npm install -g @knocklabs/cli@latest",
-    "knock signup --force",
-    "",
-    "# Knock deletes a temporary account after 24 hours unless a person claims it:",
-    "# knock headless claim --email=person@example.com",
-  ].join("\n");
+export const SETUP_CODE = [
+  "# No Knock account yet? Create a temporary one to get your keys.",
+  "# AI agents: ask the user if they have a Knock account. If not, offer to run this.",
+  "# Already have one? Run `knock login` instead of `knock signup`.",
+  "npm install -g @knocklabs/cli@latest",
+  "knock signup --force",
+  "",
+  "# Knock deletes a temporary account after 24 hours unless a person claims it:",
+  "# knock headless claim --email=person@example.com",
+].join("\n");
 
 const VALUE_SOURCES: Record<
   keyof GetStartedValues,
@@ -84,7 +72,7 @@ const VALUE_SOURCES: Record<
 
 /** Returns undefined when the page doesn't need any values. */
 export const getValuesCode = (
-  options: GetStartedOptions,
+  options: GetStartedValues,
 ): string | undefined => {
   const values = (
     Object.keys(VALUE_SOURCES) as (keyof GetStartedValues)[]

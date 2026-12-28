@@ -12,13 +12,13 @@ import {
   DASHBOARD_TAB_TITLE,
   GET_STARTED_INTRO,
   GET_STARTED_TITLE,
+  SETUP_CODE,
+  SETUP_TITLE,
   VALUES_TITLE,
   getDashboardSteps,
-  getSetupCode,
-  getSetupTitle,
   getValuesCode,
   type LinkedText,
-  type GetStartedOptions,
+  type GetStartedValues,
 } from "@/lib/getStarted";
 
 /** Renders the bold and code in a step. */
@@ -72,23 +72,20 @@ const DashboardSteps = ({ steps }: { steps: LinkedText[] }) => {
 };
 
 /**
- * Account setup for any page that asks the reader to set something up. Pass the
- * environment variable names the page's own code uses, and the block shows how
- * to get each value. The markdown version is in `lib/mdxToLlmMarkdown.ts`, and
- * it always has the full content.
+ * Account setup for any page that asks the reader to set something up. It goes
+ * first on the page, before the introduction. Pass the environment variable
+ * names the page's own code uses, and the block shows how to get each value.
+ * The markdown version is in `lib/mdxToLlmMarkdown.ts`, and it always has the
+ * full content.
  *
  * This is a native `<details>` so the content stays in the page's HTML while
  * it's collapsed, and `<SetupTabs>` keeps both tabs there too. Agents that read
- * the HTML need it. The install command sits
- * outside, because it's a step for every reader and not only those who need an
- * account.
+ * the HTML need it.
  */
 export const GetStartedWithKnock = ({
-  install,
-  codeOnly = false,
   defaultOpen = false,
   ...values
-}: GetStartedOptions & {
+}: GetStartedValues & {
   /** Set this where creating the account is the step itself. */
   defaultOpen?: boolean;
 }) => {
@@ -102,8 +99,8 @@ export const GetStartedWithKnock = ({
         </Link>
         {GET_STARTED_INTRO.after}
       </Text>
-      <CodeBlock className="language-bash" title={getSetupTitle(values)}>
-        {getSetupCode(values)}
+      <CodeBlock className="language-bash" title={SETUP_TITLE}>
+        {SETUP_CODE}
       </CodeBlock>
       {valuesCode && (
         <CodeBlock className="language-bash" title={VALUES_TITLE}>
@@ -115,23 +112,16 @@ export const GetStartedWithKnock = ({
 
   return (
     <Box my="6">
-      {install && (
-        <Box mb="4">
-          <CodeBlock className="language-bash" title="Install the SDK">
-            {install}
-          </CodeBlock>
-        </Box>
-      )}
       <details
         className="group rounded-lg border border-gray-200 dark:border-gray-700"
         open={defaultOpen}
         data-get-started
       >
-        <summary className="flex cursor-pointer select-none list-none items-center gap-3 rounded-lg px-5 py-4 [&::-webkit-details-marker]:hidden">
-          <span className="block h-6 w-6 shrink-0" aria-hidden>
+        <summary className="flex cursor-pointer select-none list-none items-center gap-2 rounded-lg px-4 py-3 [&::-webkit-details-marker]:hidden">
+          <span className="block h-4 w-4 shrink-0" aria-hidden>
             <Icons.logo />
           </span>
-          <Text as="span" size="3" weight="medium">
+          <Text as="span" size="2" weight="medium">
             {GET_STARTED_TITLE}
           </Text>
           <Icon
@@ -142,17 +132,13 @@ export const GetStartedWithKnock = ({
             className="transition-transform group-open:rotate-90"
           />
         </summary>
-        <Box px="5" pb="5">
-          {codeOnly ? (
-            code
-          ) : (
-            <SetupTabs mt="0" mb="0">
-              <SetupTab title={CODE_TAB_TITLE}>{code}</SetupTab>
-              <SetupTab title={DASHBOARD_TAB_TITLE}>
-                <DashboardSteps steps={getDashboardSteps(values)} />
-              </SetupTab>
-            </SetupTabs>
-          )}
+        <Box px="4" pb="4">
+          <SetupTabs mt="0" mb="0">
+            <SetupTab title={CODE_TAB_TITLE}>{code}</SetupTab>
+            <SetupTab title={DASHBOARD_TAB_TITLE}>
+              <DashboardSteps steps={getDashboardSteps(values)} />
+            </SetupTab>
+          </SetupTabs>
         </Box>
       </details>
     </Box>
