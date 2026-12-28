@@ -94,4 +94,10 @@ After.`),
 After.`,
 );
 
+// Whether the block starts open on the page doesn't change the markdown.
+assert.equal(
+  convertGetStartedToMarkdown("<GetStartedWithKnock defaultOpen />"),
+  convertGetStartedToMarkdown("<GetStartedWithKnock />"),
+);
+
 console.log("markdown snippet tests passed");
