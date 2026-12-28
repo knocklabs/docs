@@ -25,8 +25,15 @@ export type GetStartedOptions = GetStartedValues & {
 
 export const GET_STARTED_TITLE = "Get started with Knock";
 
-export const GET_STARTED_INTRO =
-  "If you don't have a Knock account, create a temporary one from the terminal. It comes with email, in-app feed, and in-app guide channels, so you can build and test before you sign up.";
+export const GET_STARTED_INTRO: LinkedText = {
+  before: "If you don't have a Knock account, create a ",
+  link: {
+    label: "temporary account",
+    href: "/developer-tools/agent-registration",
+  },
+  after:
+    " from the terminal. It comes with email, in-app feed, and in-app guide channels, so you can build and test before you sign up.",
+};
 
 export const VALUES_TITLE = "Values your app needs";
 
@@ -98,8 +105,8 @@ const CHANNELS_LINK = {
   href: "https://dashboard.knock.app/~/settings/integrations/channels",
 };
 
-/** The labels and text use markdown for bold and code, and nothing else. */
-export type DashboardStep = {
+/** Text with one link. In the dashboard steps it can use markdown bold and code. */
+export type LinkedText = {
   before: string;
   link: { label: string; href: string };
   after: string;
@@ -111,7 +118,7 @@ export const getDashboardSteps = ({
   secretKey,
   feedChannelId,
   guideChannelId,
-}: GetStartedValues): DashboardStep[] => {
+}: GetStartedValues): LinkedText[] => {
   const keys = [
     publicKey && `your public API key to \`${publicKey}\``,
     secretKey && `your secret API key to \`${secretKey}\``,
