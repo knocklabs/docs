@@ -41,13 +41,11 @@ assert.throws(
 const getStarted = convertGetStartedToMarkdown(`Before.
 
   <GetStartedWithKnock
-    install="npm install @knocklabs/react"
     publicKey="NEXT_PUBLIC_KNOCK_API_KEY"
   />
 
 After.`);
 assert.match(getStarted, /^Before\.\n\n {2}\*\*Get started with Knock\*\*\n/);
-assert.match(getStarted, /\n {2}npm install @knocklabs\/react\n/);
 assert.match(getStarted, /\n {2}knock signup --force\n/);
 assert.match(
   getStarted,
@@ -73,12 +71,6 @@ assert.equal(
 assert.equal(
   convertGetStartedToMarkdown("<GetStartedWithKnock defaultOpen />"),
   convertGetStartedToMarkdown("<GetStartedWithKnock />"),
-);
-
-// A page with its own dashboard tab only needs the code path.
-assert.doesNotMatch(
-  convertGetStartedToMarkdown("<GetStartedWithKnock codeOnly />"),
-  /\*\*(Code|Dashboard)\*\*|dashboard\.knock\.app/,
 );
 
 console.log("markdown snippet tests passed");

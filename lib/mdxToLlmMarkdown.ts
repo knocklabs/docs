@@ -6,10 +6,10 @@ import {
   DASHBOARD_TAB_TITLE,
   GET_STARTED_INTRO,
   GET_STARTED_TITLE,
+  SETUP_CODE,
+  SETUP_TITLE,
   VALUES_TITLE,
   getDashboardSteps,
-  getSetupCode,
-  getSetupTitle,
   getValuesCode,
   type LinkedText,
 } from "./getStarted";
@@ -532,7 +532,6 @@ export const convertGetStartedToMarkdown = (content: string): string =>
     (_match, indent: string, props: string) => {
       const attributes = parseJsxAttributes(props);
       const options = {
-        install: asString(attributes.install),
         publicKey: asString(attributes.publicKey),
         secretKey: asString(attributes.secretKey),
         feedChannelId: asString(attributes.feedChannelId),
@@ -541,26 +540,19 @@ export const convertGetStartedToMarkdown = (content: string): string =>
       const valuesCode = getValuesCode(options);
       const toMarkdown = ({ before, link, after }: LinkedText) =>
         `${before}[${link.label}](${link.href})${after}`;
-      const codeOnly = attributes.codeOnly === true;
       const steps = getDashboardSteps(options).map(toMarkdown);
       return [
         `**${GET_STARTED_TITLE}**`,
-        ...(codeOnly ? [] : [`**${CODE_TAB_TITLE}**`]),
+        `**${CODE_TAB_TITLE}**`,
         toMarkdown(GET_STARTED_INTRO),
-        `\`\`\`bash title="${getSetupTitle(options)}"\n${getSetupCode(
-          options,
-        )}\n\`\`\``,
+        `\`\`\`bash title="${SETUP_TITLE}"\n${SETUP_CODE}\n\`\`\``,
         ...(valuesCode
           ? [`\`\`\`bash title="${VALUES_TITLE}"\n${valuesCode}\n\`\`\``]
           : []),
-        ...(codeOnly
-          ? []
-          : [
-              `**${DASHBOARD_TAB_TITLE}**`,
-              steps.length > 1
-                ? steps.map((step, index) => `${index + 1}. ${step}`).join("\n")
-                : steps[0],
-            ]),
+        `**${DASHBOARD_TAB_TITLE}**`,
+        steps.length > 1
+          ? steps.map((step, index) => `${index + 1}. ${step}`).join("\n")
+          : steps[0],
       ]
         .join("\n\n")
         .replace(/^(?=.)/gm, indent);
