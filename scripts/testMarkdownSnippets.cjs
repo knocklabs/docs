@@ -1,7 +1,9 @@
 // Run with: node --import tsx scripts/testMarkdownSnippets.cjs
 const assert = require("node:assert/strict");
 const {
+  convertGetStartedToMarkdown,
   convertMultiLangCodeBlocksToMarkdown,
+  convertSetupTabsToMarkdown,
 } = require("../lib/mdxToLlmMarkdown.ts");
 
 const page = convertMultiLangCodeBlocksToMarkdown(
@@ -35,6 +37,71 @@ assert.throws(
   () =>
     convertMultiLangCodeBlocksToMarkdown(`<MultiLangCodeBlock snippet="x" />`),
   /Unknown code snippet/,
+);
+
+const getStarted = convertGetStartedToMarkdown(`Before.
+
+  <GetStartedWithKnock
+    publicKey="NEXT_PUBLIC_KNOCK_API_KEY"
+  />
+
+After.`);
+assert.match(getStarted, /^Before\.\n\n {2}\*\*Get started with Knock\*\*\n/);
+assert.match(getStarted, /\n {2}knock signup --force\n/);
+assert.match(
+  getStarted,
+  /-p type=public\n {2}NEXT_PUBLIC_KNOCK_API_KEY=\n {2}```/,
+);
+assert.doesNotMatch(getStarted, /type=secret|channel list|<GetStarted/);
+assert.match(getStarted, /\n {2}\*\*Code\*\*\n[^]*\n {2}\*\*Dashboard\*\*\n/);
+assert.match(
+  getStarted,
+  /\n {2}2\. Go to \[.*API keys.*\]\(.*\) and copy your public API key to `NEXT_PUBLIC_KNOCK_API_KEY`\.\n/,
+);
+assert.doesNotMatch(getStarted, /secret API key|channel ID/);
+assert.match(getStarted, /\n\nAfter\.$/);
+
+// A page that needs no values gets no empty code block.
+assert.equal(
+  convertGetStartedToMarkdown("<GetStartedWithKnock />").match(/```bash/g)
+    .length,
+  1,
+);
+
+assert.equal(
+  convertSetupTabsToMarkdown(`Before.
+
+  <SetupTabs>
+    <SetupTab title="Dashboard">
+
+    Click it.
+
+    </SetupTab>
+    <SetupTab title="Code">
+
+    Run it.
+
+    </SetupTab>
+  </SetupTabs>
+
+After.`),
+  `Before.
+
+    **Dashboard**
+
+    Click it.
+
+    **Code**
+
+    Run it.
+
+After.`,
+);
+
+// Whether the block starts open on the page doesn't change the markdown.
+assert.equal(
+  convertGetStartedToMarkdown("<GetStartedWithKnock defaultOpen />"),
+  convertGetStartedToMarkdown("<GetStartedWithKnock />"),
 );
 
 console.log("markdown snippet tests passed");

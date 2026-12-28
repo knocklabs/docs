@@ -622,6 +622,16 @@ const nextConfig = {
         permanent: true,
       },
       {
+        source: "/tutorials/onboarding-journey",
+        destination: "/use-cases/lifecycle/building-an-onboarding-journey",
+        permanent: true,
+      },
+      {
+        source: "/tutorials/design-emails-without-code",
+        destination: "/use-cases/promotional/designing-emails-without-code",
+        permanent: true,
+      },
+      {
         source: "/tutorials/launchdarkly-knock",
         destination: "/use-cases/lifecycle/ab-testing-with-launchdarkly",
         permanent: true,

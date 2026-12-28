@@ -38,7 +38,8 @@ export const AgentFirstSetup = ({
           />
         </Box>
       </Tabs.Panel>
-      <Tabs.Panel value="manual">
+      {/* Keep the manual steps in the HTML for readers without JavaScript. */}
+      <Tabs.Panel value="manual" forceMount>
         <Box mt="4">{children}</Box>
       </Tabs.Panel>
     </Tabs>

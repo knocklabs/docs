@@ -67,6 +67,10 @@ export const USE_CASES_SIDEBAR: SidebarSection[] = [
       { slug: "/overview", title: "Overview" },
       { slug: "/onboarding-journeys", title: "Onboarding journeys" },
       {
+        slug: "/building-an-onboarding-journey",
+        title: "Build an onboarding journey",
+      },
+      {
         slug: "/trial-ending-and-conversion",
         title: "Trial ending and conversion",
       },
@@ -90,6 +94,10 @@ export const USE_CASES_SIDEBAR: SidebarSection[] = [
       {
         slug: "/newsletters-and-announcements",
         title: "Newsletters and announcements",
+      },
+      {
+        slug: "/designing-emails-without-code",
+        title: "Design emails without code",
       },
       {
         slug: "/importing-and-syncing-audiences",

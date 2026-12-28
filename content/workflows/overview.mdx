@@ -5,7 +5,7 @@ tags: ["categories", "archive", "archived"]
 section: Workflows
 ---
 
-Workflows are triggered journeys that send notifications to your recipients.
+Workflows are triggered journeys that send messages to your recipients. A workflow can send one notification about an event in your product, or run a lifecycle journey, such as onboarding, over days or weeks.
 
 Workflows are represented as a set of steps, which are either function or channel steps. Functions apply logic to your workflow run, like batching and branching. Channel steps produce notifications that are delivered via your [configured channels](/getting-started/channels).
 
@@ -16,6 +16,7 @@ Workflows in Knock:
 - Contain all of the logic and templates for the notifications you send
 - Evaluate recipient [preferences](/preferences/overview) automatically
 - Are triggered via API calls, events, audience events, or recipient schedules
+- Can stop early when a recipient converts, using [exit criteria](/workflows/exit-criteria)
 
 <Callout
   type="info"
@@ -35,6 +36,44 @@ You can read more about how to build your workflows and the features available w
 Each workflow you build will contain one or more [channel steps](/workflows/channel-step). It's these channel steps that contain the templates that will be rendered to produce a notification sent to the recipient of the workflow run.
 
 The templates associated with a channel step **only** exist in the context of that channel step. That means that templates cannot currently be shared across workflows, or even across other channel steps within the same workflow.
+
+## Creating a workflow
+
+<GetStartedWithKnock />
+
+<SetupTabs>
+<SetupTab title="Dashboard">
+
+1. Go to the <a href="https://dashboard.knock.app/~/workflows" target="_blank">**Workflows**</a> page of the Knock dashboard, create a workflow, and name it.
+2. Click "Edit steps" to open the workflow canvas, then add at least one [channel step](/workflows/channel-step).
+3. Click "Edit template" on the channel step to design its message.
+4. Publish the workflow. If you've enabled [environments](/version-control/environments), the button reads **Commit** outside production.
+
+</SetupTab>
+<SetupTab title="Code">
+
+Create the workflow with the [Knock CLI](/cli/workflow). The CLI writes the workflow to files that you can edit and keep in your repository.
+
+```bash title="Create, publish, and test a workflow"
+# Once per project: choose where to keep your Knock files
+knock init --knock-dir=knock
+
+# Create the workflow's files, with an email step and an in-app feed step
+knock workflow new --key=welcome --name="Welcome" --steps=email,in_app_feed --force
+
+# Edit the files in knock/workflows/welcome, then publish the workflow
+knock workflow push welcome --commit -m "Add welcome workflow"
+
+# Test it with one user
+knock workflow run welcome --recipients=user_1
+```
+
+See [workflow file structure](/cli/workflow/file-structure) for the steps and settings you can add to `workflow.json`.
+
+</SetupTab>
+</SetupTabs>
+
+To start the workflow from your application, see [triggering workflows](/workflows/triggering/overview).
 
 ## Managing workflows
 

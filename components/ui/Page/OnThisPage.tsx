@@ -133,7 +133,12 @@ const OnThisPage: React.FC<Props> = ({ title, sourcePath }) => {
       document.querySelectorAll<HTMLHeadingElement>(
         "[data-content-body] h1[id], [data-content-body] h2[id], [data-content-body] h3[id]",
       ),
-    ).filter((heading) => heading.id.trim().length > 0);
+    ).filter(
+      (heading) =>
+        heading.id.trim().length > 0 &&
+        // Links to headings in a closed tab would go nowhere.
+        !heading.closest('[data-tgph-tab-panel][data-state="inactive"]'),
+    );
 
     setHeaders(buildHeaderTree(documentHeaders));
   }, [title, sourcePath]);
