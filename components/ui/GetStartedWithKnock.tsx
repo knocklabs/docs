@@ -17,7 +17,7 @@ import {
   getSetupCode,
   getSetupTitle,
   getValuesCode,
-  type DashboardStep,
+  type LinkedText,
   type GetStartedOptions,
 } from "@/lib/getStarted";
 
@@ -42,7 +42,7 @@ const renderInline = (text: string) =>
     return part;
   });
 
-const DashboardSteps = ({ steps }: { steps: DashboardStep[] }) => {
+const DashboardSteps = ({ steps }: { steps: LinkedText[] }) => {
   const content = steps.map(({ before, link, after }) => (
     <React.Fragment key={before + after}>
       {before}
@@ -96,7 +96,11 @@ export const GetStartedWithKnock = ({
   const code = (
     <Stack direction="column" gap="4">
       <Text as="p" size="2" color="gray" mb="0">
-        {GET_STARTED_INTRO}
+        {GET_STARTED_INTRO.before}
+        <Link href={GET_STARTED_INTRO.link.href}>
+          {GET_STARTED_INTRO.link.label}
+        </Link>
+        {GET_STARTED_INTRO.after}
       </Text>
       <CodeBlock className="language-bash" title={getSetupTitle(values)}>
         {getSetupCode(values)}
@@ -106,13 +110,6 @@ export const GetStartedWithKnock = ({
           {valuesCode}
         </CodeBlock>
       )}
-      <Text as="p" size="2" color="gray" mb="0">
-        To learn more about temporary accounts, see{" "}
-        <Link href="/developer-tools/agent-registration">
-          agent registration
-        </Link>
-        .
-      </Text>
     </Stack>
   );
 
