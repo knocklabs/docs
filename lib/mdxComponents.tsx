@@ -47,6 +47,7 @@ import { AgentFirstSetup } from "@/components/ui/AgentFirstSetup";
 import { GetStartedWithKnock } from "@/components/ui/GetStartedWithKnock";
 import { SetupTab, SetupTabs } from "@/components/ui/SetupTabs";
 import { AgentSetupPrompt } from "@/components/ui/AgentSetupPrompt";
+import { StatusLabel } from "@/components/ui/StatusLabel";
 import { ContentButton } from "@/components/ui/ContentButton";
 import { KnockAiBanner } from "@/components/ui/KnockAiBanner";
 
@@ -139,6 +140,7 @@ export const MDX_COMPONENTS = {
   ContentActions,
   FeaturesMatrix,
   PreTextDiagram,
+  StatusLabel,
   AgentDeeplinkButton,
   AgentFirstSetup,
   AgentSetupPrompt,
