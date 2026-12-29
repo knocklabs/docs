@@ -191,6 +191,7 @@ export const INTEGRATIONS_SIDEBAR: SidebarContent[] = [
       { slug: "/datadog", title: "Datadog" },
       { slug: "/new-relic", title: "New Relic" },
       { slug: "/heap", title: "Heap" },
+      { slug: "/smartling", title: "Smartling" },
       { slug: "/vercel", title: "Vercel" },
     ],
   },

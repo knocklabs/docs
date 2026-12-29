@@ -753,6 +753,12 @@ const nextConfig = {
         destination: "https://knock.app/.well-known/api-catalog",
         permanent: true,
       },
+      // Agents look for auth.md on every host; the canonical file lives on knock.app.
+      {
+        source: "/auth.md",
+        destination: "https://knock.app/auth.md",
+        permanent: true,
+      },
       {
         source: "/integrations/extensions/data-sync",
         destination: "/integrations/extensions/warehouse-export",

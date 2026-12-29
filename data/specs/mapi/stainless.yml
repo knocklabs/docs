@@ -186,6 +186,8 @@ resources:
       condition_group_all_match: "#/components/schemas/ConditionGroupAllMatch"
       workflow_trigger_events: "#/components/schemas/WorkflowTriggerEvents"
       exit_criteria_items: "#/components/schemas/ExitCriteria/items"
+      analytics_engagement: "#/components/schemas/AnalyticsEngagement"
+      workflow_run_counts: "#/components/schemas/WorkflowRunCounts"
     methods:
       list:
         endpoint: get /v1/workflows
@@ -202,6 +204,7 @@ resources:
       delete: delete /v1/workflows/{workflow_key}
       unarchive: put /v1/workflows/{workflow_key}/unarchive
       discard: put /v1/workflows/{workflow_key}/discard
+      analytics: get /v1/workflows/{workflow_key}/analytics
     subresources:
       steps:
         methods:
@@ -227,6 +230,11 @@ resources:
   api_keys:
     methods:
       exchange: post /v1/api_keys/exchange
+      delete: delete /v1/api_keys/{id}
+      list: get /v1/api_keys
+      create: post /v1/api_keys
+    models:
+      api_key: "#/components/schemas/ApiKey"
   channel_groups:
     models:
       channel_group: "#/components/schemas/ChannelGroup"
@@ -251,6 +259,7 @@ resources:
     methods:
       list: get /v1/channels
       retrieve: get /v1/channels/{channel_key}
+      analytics: get /v1/channels/{channel_key}/analytics
   members:
     models:
       member: "#/components/schemas/Member"
@@ -339,6 +348,7 @@ resources:
         endpoint: put /v1/guides/{guide_key}/activate
       unarchive: put /v1/guides/{guide_key}/unarchive
       discard: put /v1/guides/{guide_key}/discard
+      analytics: get /v1/guides/{guide_key}/analytics
   branches:
     models:
       branch: "#/components/schemas/Branch"
@@ -353,6 +363,8 @@ resources:
       broadcast_request: "#/components/schemas/BroadcastRequest"
       broadcast: "#/components/schemas/Broadcast"
       workflow_wait_for_event_step: "#/components/schemas/WorkflowWaitForEventStep"
+      analytics_message_counts: "#/components/schemas/AnalyticsMessageCounts"
+      analytics_message_engagement: "#/components/schemas/AnalyticsMessageEngagement"
     methods:
       send: put /v1/broadcasts/{broadcast_key}/send
       validate: put /v1/broadcasts/{broadcast_key}/validate
@@ -363,6 +375,7 @@ resources:
       run: put /v1/broadcasts/{broadcast_key}/run
       delete: delete /v1/broadcasts/{broadcast_key}
       unarchive: put /v1/broadcasts/{broadcast_key}/unarchive
+      analytics: get /v1/broadcasts/{broadcast_key}/analytics
   audiences:
     models:
       audience: "#/components/schemas/Audience"
@@ -521,6 +534,26 @@ resources:
       guide_group_display_interval: "#/components/schemas/GuideGroupDisplayInterval"
       guide_group: "#/components/schemas/GuideGroup"
       guide_group_display_sequence: "#/components/schemas/GuideGroupDisplaySequence"
+  domains:
+    methods:
+      list: get /v1/domains
+      delete: delete /v1/domains/{hostname}
+      retrieve: get /v1/domains/{hostname}
+      update: put /v1/domains/{hostname}
+      verify: put /v1/domains/{hostname}/verify
+    models:
+      domain: "#/components/schemas/Domain"
+  signing_keys:
+    methods:
+      list: get /v1/signing_keys
+      create: post /v1/signing_keys
+    models:
+      signing_key: "#/components/schemas/SigningKey"
+  analytics:
+    methods:
+      messages: get /v1/analytics/messages
+    models:
+      message_analytics_breakdown: "#/components/schemas/MessageAnalyticsBreakdown"
 settings:
   disable_mock_tests: true
   license: Apache-2.0
@@ -569,6 +602,14 @@ openapi:
       args:
         target: "$..properties[?(@ && @.type === 'string' && @.format === 'time')]"
         keys: [ "format" ]
+    # The API accepts these read-only flags on an upsert so that a warehouse can be
+    # read and sent back. Go leaves `readOnly` fields out of request structs but
+    # still generates union accessors for them, so the SDK doesn't compile.
+    - command: remove
+      reason: drop read-only fields from the warehouse request to work around Go build errors
+      args:
+        target: "$.components.schemas.WarehouseRequest.properties.connection_settings.anyOf[*].properties"
+        keys: [ "password_set", "service_account_key_set", "client_secret_set" ]
 query_settings:
   nested_format: brackets
   array_format: brackets
