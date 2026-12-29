@@ -14,7 +14,7 @@ tags:
 
 <Callout
   type="alert"
-  title="Note:"
+  title="You only need this on the client side."
   text={
     <>
       This documentation references examples from our{" "}
@@ -25,9 +25,8 @@ tags:
       >
         client-side JS SDK
       </a>
-      . You only need to add the authentication outlined here if you're integrating
-      Knock on the client-side of your applications to use Knock feeds and guides,
-      or the Knock preferences model.
+      . Add the authentication outlined here if your client application uses Knock
+      feeds, guides, or preferences.
     </>
   }
 />
@@ -231,7 +230,7 @@ You can also set access `grants` on a user token to [limit what that user can do
   ]}
 />
 
-In-app feed messages accept either `message/update` or `feed/update` for status changes. The bulk endpoint needs `message/delete` for the `delete` action and an update grant for every other action.
+In-app feed messages accept either `message/update` or `feed/update` for status changes, so turn off both to block them. The bulk endpoint needs `message/delete` for the `delete` action and an update grant for every other action.
 
 ### Endpoints that require a grant
 
@@ -358,26 +357,13 @@ Default grants set what every public API key in an environment can do. Use them 
 
 Default grants apply when a request with a public API key has no user token, or has a user token without `explicit_grants`. A user token that sets `explicit_grants` to `true` replaces the default grants with its own list, so it can use a grant that's off by default, and it can't use a grant that it doesn't include. Default grants don't affect secret API keys.
 
-<Callout
-  type="warning"
-  title="Default grants don't replace enhanced security mode."
-  text={
-    <>
-      Default grants limit which actions a public API key can take, not which
-      user it can act as. Enable{" "}
-      <a href="#authentication-with-enhanced-security">
-        enhanced security mode
-      </a>{" "}
-      in production so that each request is tied to a signed-in user.
-    </>
-  }
-/>
+Default grants limit which actions a public API key can take, not which user it can act as. In production, use them together with [enhanced security mode](#authentication-with-enhanced-security), which ties each request to a signed-in user.
 
 ### Which grants are on
 
-New accounts start with `user/read`, `message/read`, `message/delete`, and `schedule/read` turned off, and every other default grant turned on. Accounts created before default grants were available start with every grant turned on.
+New accounts start with `user/read`, `message/read`, `message/delete`, and `schedule/read` turned off, and every other default grant turned on. Accounts created before default grants were available have every grant turned on until someone turns one off.
 
-Each environment has its own default grants. If you've enabled [environments](/version-control/environments), a new environment copies its default grants from production, and a [branch](/version-control/branches) uses the default grants of its parent environment.
+Each environment has its own default grants. If you've enabled [environments](/version-control/environments), a new environment copies its default grants from production, and a [branch](/version-control/branches) uses the default grants of the environment it was created from.
 
 ### Change the default grants
 
@@ -386,29 +372,28 @@ You need the owner or admin [role](/manage-your-account/roles-and-permissions), 
 1. Go to <a href="https://dashboard.knock.app/~/api-keys" target="_blank">**Platform** > **API & signing keys**</a>. If you've enabled environments, select the environment you want to change.
 2. Under **Default grants for public API keys**, select or clear the checkbox for each grant. Hover over a grant to see what it covers.
 
-Each change saves as you make it, doesn't need a commit, and applies to both existing and new public keys. Feed and guide connections that are already open keep receiving real-time updates until the client reconnects.
+Each change takes effect without a commit and applies to both existing and new public keys in that environment. Feed and guide connections that are already open keep receiving real-time updates until the client reconnects.
 
 ### What happens when a grant is off
 
 Knock rejects a request that needs the grant with a `403` status and the `default_grants_error` code. To resolve it, turn the grant on, or [sign a user token with explicit grants](#limiting-access-to-specific-resources) that include it.
 
-Some grants also affect other requests:
+Turning off a read grant also changes what these requests return:
 
-- **Read users.** With `user/read` off, `user.get()` in the JavaScript SDK and `getUser()` in the Swift and Android SDKs return the `403` error. Identifying or updating a user works, but the response leaves out the user's properties. Feeds and schedules still include the properties of recipients and actors.
+- **Read users.** With `user/read` off, `user.get()` in the JavaScript SDK, `get` in the Flutter SDK, and `getUser()` in the Swift and Android SDKs return the `403` error. Identifying or updating a user works, but the response leaves out the user's properties. Feeds and schedules still include the properties of recipients and actors.
 - **Read messages.** With `message/read` off, updating a message's status works, but the response leaves out the message's data, actors, and recipient snapshot.
 - **Read preferences.** With `preferences/read` off, updating preferences works, but the response leaves out the user's stored preferences.
-- **Update feeds.** To block status changes on in-app feed messages, turn off both `feed/update` and `message/update`.
-- **Write preferences and channel data.** Updating a user with inline `preferences` or `channel_data` needs `preferences/write` or `channel_data/write` in addition to `user/write`.
 
 <Callout
   type="warning"
-  title="Don't save the user that updateUser returns when user/read is off."
+  title="With user/read off, don't save a returned user back to Knock."
   text={
     <>
-      In the Swift and Android SDKs, <code>updateUser</code> returns a user
-      without properties such as name and email. If your app edits that user and
-      saves it again, it can overwrite those properties with empty values. Build
-      the update from your own data, or turn on <code>user/read</code>.
+      <code>updateUser</code> in the Swift and Android SDKs and{" "}
+      <code>identify</code> in the Flutter SDK return a user without properties
+      such as name and email. Saving that user again can overwrite those
+      properties with empty values. Build the update from your own data, or turn
+      on <code>user/read</code>.
     </>
   }
 />
@@ -467,9 +452,7 @@ backend. This means you can generate the authentication token out-of-band withou
 
 ### 1. Generate the signing key
 
-You can find the signing key in the Knock dashboard under <a href="https://dashboard.knock.app/~/api-keys" target="_blank">**Platform** > **API & signing keys**</a>. Save the private
-key shown to you here. Note: you won't be shown this key again, so you'll need to regenerate
-it if you lose access.
+Generate the signing key in the Knock dashboard under <a href="https://dashboard.knock.app/~/api-keys" target="_blank">**Platform** > **API & signing keys**</a>, then save the private key. Knock shows it once, so if you lose it, you need to regenerate it.
 
 The Knock dashboard will present the generated private key in two formats:
 
@@ -714,7 +697,7 @@ You can set the `grants_version` claim on your signed user token to choose which
 The **Required from version** column in the [grants table](#limiting-access-to-specific-resources) shows the version where each grant becomes required. Version 2 makes these changes. The Slack and Microsoft Teams change applies to every token, and the others apply to tokens that set `explicit_grants`.
 
 - **Messages.** Reading messages requires `message/read`, and deleting them in bulk requires `message/delete`. Updating messages outside the in-app feed requires `message/update`, so add it if your app marks push notifications as read or interacted with through the Expo, Swift, or Android SDK. When a batch includes a message the token can't update, Knock rejects the whole batch.
-- **Preference center.** Reading the preference center configuration requires `preference_center/read` on the user. For tokens on version 1, the [default grants](#default-grants) decide.
+- **Preference center.** Reading the preference center configuration requires `preference_center/read` on the user. On version 1, the token's own grants don't cover this request, so the environment's [default grants](#default-grants) decide.
 - **Slack and Microsoft Teams.** Connecting and disconnecting requires `slack/channels_write` or `ms_teams/channels_write`.
 - **Tenants.** A request that doesn't name a tenant requires a grant on the user. See [scoping a token to a tenant](#scoping-a-token-to-a-tenant).
 
