@@ -16,6 +16,38 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.InAppFeedChannelSettings
       x-validate: null
+    WorkflowAnalyticsGoalSeriesPoint:
+      description: Attributed goal completions in one interval.
+      example:
+        attributed_completions: 5
+        ending_at: "2026-11-27T00:00:00Z"
+        starting_at: "2026-11-26T00:00:00Z"
+      properties:
+        attributed_completions:
+          description: The number of attributed goal completions in the interval.
+          type: integer
+          x-struct: null
+          x-validate: null
+        ending_at:
+          description: The end of the interval.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+        starting_at:
+          description: The start of the interval.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - starting_at
+        - ending_at
+        - attributed_completions
+      title: WorkflowAnalyticsGoalSeriesPoint
+      type: object
+      x-struct: null
+      x-validate: null
     Translation:
       description: A translation object.
       example:
@@ -512,6 +544,93 @@ components:
       title: PreviewEmailLayoutRequest
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.PreviewEmailLayoutRequest
+      x-validate: null
+    AnalyticsTopLink:
+      description: Clicks on one tracked link in the messages of one workflow step.
+      example:
+        click_events: 120
+        series:
+          - click_events: 9
+            ending_at: "2026-11-27T00:00:00Z"
+            starting_at: "2026-11-26T00:00:00Z"
+            unique_clickers: 7
+        step_ref: email_1
+        unique_clickers: 85
+        url: https://example.com/welcome
+      properties:
+        click_events:
+          description: The number of clicks on the link.
+          type: integer
+          x-struct: null
+          x-validate: null
+        series:
+          description: Clicks per interval, oldest first.
+          items:
+            description: Clicks on the link in one interval.
+            example:
+              click_events: 9
+              ending_at: "2026-11-27T00:00:00Z"
+              starting_at: "2026-11-26T00:00:00Z"
+              unique_clickers: 7
+            properties:
+              click_events:
+                description: The number of clicks in the interval.
+                type: integer
+                x-struct: null
+                x-validate: null
+              ending_at:
+                description: The end of the interval.
+                format: date-time
+                type: string
+                x-struct: null
+                x-validate: null
+              starting_at:
+                description: The start of the interval.
+                format: date-time
+                type: string
+                x-struct: null
+                x-validate: null
+              unique_clickers:
+                description: The approximate number of distinct recipients who clicked.
+                type: integer
+                x-struct: null
+                x-validate: null
+            required:
+              - starting_at
+              - ending_at
+              - click_events
+              - unique_clickers
+            title: AnalyticsTopLinkSeriesPoint
+            type: object
+            x-struct: null
+            x-validate: null
+          type: array
+          x-struct: null
+          x-validate: null
+        step_ref:
+          description: The ref of the workflow step whose messages contained the link.
+          type: string
+          x-struct: null
+          x-validate: null
+        unique_clickers:
+          description: The approximate number of distinct recipients who clicked the link.
+          type: integer
+          x-struct: null
+          x-validate: null
+        url:
+          description: The normalized URL of the link.
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - step_ref
+        - url
+        - click_events
+        - unique_clickers
+        - series
+      title: AnalyticsTopLink
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.AnalyticsTopLink
       x-validate: null
     SnowflakeConnectionSettings:
       additionalProperties: false
@@ -1430,6 +1549,88 @@ components:
       title: WrappedSourceResponse
       type: object
       x-struct: null
+      x-validate: null
+    GuideAnalytics:
+      description: The audience size and engagement counts for one guide in an environment over a time range.
+      example:
+        audience_count: 1200
+        ending_at: "2026-12-10T12:00:00Z"
+        engagement:
+          messages:
+            archived: 30
+            interacted: 90
+            seen: 640
+        starting_at: "2026-11-26T00:00:00Z"
+      properties:
+        audience_count:
+          description: 'The number of users the guide targets at the time of the request, whatever the range: the members of its target audience, or every user in the environment when it has none.'
+          type: integer
+          x-struct: null
+          x-validate: null
+        ending_at:
+          description: 'The end of the range that was counted: the end of the hour that the requested end falls in, or now if that''s sooner.'
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+        engagement:
+          description: Engagement with the guide's messages.
+          example:
+            messages:
+              archived: 30
+              interacted: 90
+              seen: 640
+          properties:
+            messages:
+              description: The approximate number of the guide's messages that reached each engagement status at least once. A message seen twice counts once.
+              example:
+                archived: 30
+                interacted: 90
+                seen: 640
+              properties:
+                archived:
+                  description: Messages archived.
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+                interacted:
+                  description: Messages interacted with.
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+                seen:
+                  description: Messages seen.
+                  type: integer
+                  x-struct: null
+                  x-validate: null
+              required:
+                - seen
+                - interacted
+                - archived
+              title: GuideAnalyticsEngagementCounts
+              type: object
+              x-struct: null
+              x-validate: null
+          required:
+            - messages
+          title: GuideAnalyticsEngagement
+          type: object
+          x-struct: null
+          x-validate: null
+        starting_at:
+          description: The start of the range that was counted, on the hour. Later than the requested start when the account's data retention window cut the range.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - starting_at
+        - ending_at
+        - audience_count
+        - engagement
+      title: GuideAnalytics
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.GuideAnalytics
       x-validate: null
     RequestTemplateQueryParamsString:
       description: A template string that should resolve to a JSON object representing the query params.
@@ -2390,6 +2591,103 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.GoalResourceAttachment
       x-validate: null
+    AnalyticsEngagement:
+      description: Message engagement, as event counts and as approximate unique recipients.
+      example:
+        events:
+          archived: 30
+          interacted: 90
+          link_clicked: 120
+          read: 410
+          seen: 640
+        unique_recipients:
+          archived: 25
+          interacted: 70
+          link_clicked: 85
+          read: 300
+          seen: 380
+      properties:
+        events:
+          description: The number of engagement events of each kind.
+          properties:
+            archived:
+              description: Messages archived.
+              type: integer
+              x-struct: null
+              x-validate: null
+            interacted:
+              description: Messages marked as interacted with.
+              type: integer
+              x-struct: null
+              x-validate: null
+            link_clicked:
+              description: Clicks on tracked links in messages.
+              type: integer
+              x-struct: null
+              x-validate: null
+            read:
+              description: Messages marked as read.
+              type: integer
+              x-struct: null
+              x-validate: null
+            seen:
+              description: Messages marked as seen.
+              type: integer
+              x-struct: null
+              x-validate: null
+          required:
+            - seen
+            - read
+            - link_clicked
+            - interacted
+            - archived
+          type: object
+          x-struct: null
+          x-validate: null
+        unique_recipients:
+          description: The approximate number of distinct recipients with an engagement event of each kind.
+          properties:
+            archived:
+              description: Messages archived.
+              type: integer
+              x-struct: null
+              x-validate: null
+            interacted:
+              description: Messages marked as interacted with.
+              type: integer
+              x-struct: null
+              x-validate: null
+            link_clicked:
+              description: Clicks on tracked links in messages.
+              type: integer
+              x-struct: null
+              x-validate: null
+            read:
+              description: Messages marked as read.
+              type: integer
+              x-struct: null
+              x-validate: null
+            seen:
+              description: Messages marked as seen.
+              type: integer
+              x-struct: null
+              x-validate: null
+          required:
+            - seen
+            - read
+            - link_clicked
+            - interacted
+            - archived
+          type: object
+          x-struct: null
+          x-validate: null
+      required:
+        - events
+        - unique_recipients
+      title: AnalyticsEngagement
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.AnalyticsEngagement
+      x-validate: null
     PaginatedVariableResponse:
       description: A paginated list of Variable. Contains a list of entries and page information.
       example:
@@ -2424,6 +2722,388 @@ components:
       title: PaginatedVariableResponse
       type: object
       x-struct: null
+      x-validate: null
+    WorkflowAnalytics:
+      description: Run, message, engagement, link and goal analytics for one workflow in one environment over a time range.
+      example:
+        ending_at: "2026-12-10T15:00:00Z"
+        goal:
+          attributed_completions: 64
+          attribution_window_days: 7
+          goal_key: activated
+          series:
+            - attributed_completions: 5
+              ending_at: "2026-11-27T00:00:00Z"
+              starting_at: "2026-11-26T00:00:00Z"
+        interval: day
+        series:
+          - ending_at: "2026-11-27T00:00:00Z"
+            engagement:
+              events:
+                archived: 30
+                interacted: 90
+                link_clicked: 120
+                read: 410
+                seen: 640
+              unique_recipients:
+                archived: 25
+                interacted: 70
+                link_clicked: 85
+                read: 300
+                seen: 380
+            messages:
+              delivered: 77
+              sent: 79
+            runs:
+              cancelled: 1
+              completed: 78
+              errored: 0
+              exited: 1
+              triggered: 80
+            starting_at: "2026-11-26T00:00:00Z"
+        starting_at: "2026-11-26T00:00:00Z"
+        steps:
+          - engagement:
+              events:
+                archived: 30
+                interacted: 90
+                link_clicked: 120
+                read: 410
+                seen: 640
+              unique_recipients:
+                archived: 25
+                interacted: 70
+                link_clicked: 85
+                read: 300
+                seen: 380
+            messages:
+              bounced: 20
+              created: 1200
+              delivered: 1150
+              not_sent: 20
+              sent: 1180
+              undelivered: 10
+            removed: false
+            runs:
+              errored: 0
+              halted: 0
+              reached: 1200
+              skipped: 20
+            step_ref: email_1
+        timezone: UTC
+        top_links:
+          - click_events: 120
+            series:
+              - click_events: 9
+                ending_at: "2026-11-27T00:00:00Z"
+                starting_at: "2026-11-26T00:00:00Z"
+                unique_clickers: 7
+            step_ref: email_1
+            unique_clickers: 85
+            url: https://example.com/welcome
+        totals:
+          engagement:
+            events:
+              archived: 30
+              interacted: 90
+              link_clicked: 120
+              read: 410
+              seen: 640
+            unique_recipients:
+              archived: 25
+              interacted: 70
+              link_clicked: 85
+              read: 300
+              seen: 380
+          messages:
+            bounced: 20
+            created: 1200
+            delivered: 1150
+            not_sent: 20
+            sent: 1180
+            undelivered: 10
+          runs:
+            cancelled: 20
+            completed: 1150
+            errored: 3
+            exited: 25
+            triggered: 1200
+      properties:
+        ending_at:
+          description: The end of the range that was counted.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+        goal:
+          description: Completions of the goal attached to the workflow that were attributed to it. Null when no goal is attached.
+          example:
+            attributed_completions: 64
+            attribution_window_days: 7
+            goal_key: activated
+            series:
+              - attributed_completions: 5
+                ending_at: "2026-11-27T00:00:00Z"
+                starting_at: "2026-11-26T00:00:00Z"
+          nullable: true
+          properties:
+            attributed_completions:
+              description: The number of goal completions attributed to the workflow.
+              type: integer
+              x-struct: null
+              x-validate: null
+            attribution_window_days:
+              description: How many days after a message a goal completion can be attributed to the workflow.
+              type: integer
+              x-struct: null
+              x-validate: null
+            goal_key:
+              description: The key of the goal.
+              type: string
+              x-struct: null
+              x-validate: null
+            series:
+              description: Attributed completions per interval, oldest first.
+              items:
+                description: Attributed goal completions in one interval.
+                example:
+                  attributed_completions: 5
+                  ending_at: "2026-11-27T00:00:00Z"
+                  starting_at: "2026-11-26T00:00:00Z"
+                properties:
+                  attributed_completions:
+                    description: The number of attributed goal completions in the interval.
+                    type: integer
+                    x-struct: null
+                    x-validate: null
+                  ending_at:
+                    description: The end of the interval.
+                    format: date-time
+                    type: string
+                    x-struct: null
+                    x-validate: null
+                  starting_at:
+                    description: The start of the interval.
+                    format: date-time
+                    type: string
+                    x-struct: null
+                    x-validate: null
+                required:
+                  - starting_at
+                  - ending_at
+                  - attributed_completions
+                title: WorkflowAnalyticsGoalSeriesPoint
+                type: object
+                x-struct: null
+                x-validate: null
+              type: array
+              x-struct: null
+              x-validate: null
+          required:
+            - goal_key
+            - attribution_window_days
+            - attributed_completions
+            - series
+          title: WorkflowAnalyticsGoal
+          type: object
+          x-struct: null
+          x-validate: null
+        interval:
+          description: The width of each interval in the series.
+          enum:
+            - day
+            - hour
+          type: string
+          x-struct: null
+          x-validate: null
+        series:
+          description: Counts per interval, oldest first. The range is widened to whole intervals, so the first and last intervals can start before `starting_at` or end after `ending_at`.
+          items:
+            description: Counts for one interval.
+            example:
+              ending_at: "2026-11-27T00:00:00Z"
+              engagement:
+                events:
+                  archived: 30
+                  interacted: 90
+                  link_clicked: 120
+                  read: 410
+                  seen: 640
+                unique_recipients:
+                  archived: 25
+                  interacted: 70
+                  link_clicked: 85
+                  read: 300
+                  seen: 380
+              messages:
+                delivered: 77
+                sent: 79
+              runs:
+                cancelled: 1
+                completed: 78
+                errored: 0
+                exited: 1
+                triggered: 80
+              starting_at: "2026-11-26T00:00:00Z"
+            properties:
+              ending_at:
+                description: The end of the interval.
+                format: date-time
+                type: string
+                x-struct: null
+                x-validate: null
+              engagement:
+                $ref: '#/components/schemas/AnalyticsEngagement'
+              messages:
+                description: The number of messages sent and delivered in the interval.
+                properties:
+                  delivered:
+                    description: Messages delivered.
+                    type: integer
+                    x-struct: null
+                    x-validate: null
+                  sent:
+                    description: Messages sent.
+                    type: integer
+                    x-struct: null
+                    x-validate: null
+                required:
+                  - sent
+                  - delivered
+                type: object
+                x-struct: null
+                x-validate: null
+              runs:
+                $ref: '#/components/schemas/WorkflowRunCounts'
+              starting_at:
+                description: The start of the interval.
+                format: date-time
+                type: string
+                x-struct: null
+                x-validate: null
+            required:
+              - starting_at
+              - ending_at
+              - runs
+              - messages
+              - engagement
+            title: WorkflowAnalyticsSeriesPoint
+            type: object
+            x-struct: null
+            x-validate: null
+          type: array
+          x-struct: null
+          x-validate: null
+        starting_at:
+          description: The start of the range that was counted. Later than the requested start when the account's data retention window cut the range.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+        steps:
+          description: Totals for each step of the workflow's current version, in workflow order, followed by steps that have since been removed but ran in the range.
+          items:
+            description: Totals for one workflow step over the range.
+            example:
+              engagement:
+                events:
+                  archived: 30
+                  interacted: 90
+                  link_clicked: 120
+                  read: 410
+                  seen: 640
+                unique_recipients:
+                  archived: 25
+                  interacted: 70
+                  link_clicked: 85
+                  read: 300
+                  seen: 380
+              messages:
+                bounced: 20
+                created: 1200
+                delivered: 1150
+                not_sent: 20
+                sent: 1180
+                undelivered: 10
+              removed: false
+              runs:
+                errored: 0
+                halted: 0
+                reached: 1200
+                skipped: 20
+              step_ref: email_1
+            properties:
+              engagement:
+                $ref: '#/components/schemas/AnalyticsEngagement'
+              messages:
+                $ref: '#/components/schemas/AnalyticsMessageCounts'
+              removed:
+                description: Whether the step is no longer in the workflow's current version.
+                type: boolean
+                x-struct: null
+                x-validate: null
+              runs:
+                $ref: '#/components/schemas/WorkflowStepRunCounts'
+              step_ref:
+                description: The ref of the step. Null for a removed step whose ref can no longer be found.
+                nullable: true
+                type: string
+                x-struct: null
+                x-validate: null
+            required:
+              - step_ref
+              - removed
+              - runs
+              - messages
+              - engagement
+            title: WorkflowAnalyticsStep
+            type: object
+            x-struct: null
+            x-validate: null
+          type: array
+          x-struct: null
+          x-validate: null
+        timezone:
+          description: The IANA timezone used to bucket the series into days and to format interval timestamps.
+          type: string
+          x-struct: null
+          x-validate: null
+        top_links:
+          description: Up to 100 tracked links with the most distinct clickers in the range, most clicked first.
+          items:
+            $ref: '#/components/schemas/AnalyticsTopLink'
+          type: array
+          x-struct: null
+          x-validate: null
+        totals:
+          description: Totals over the whole range.
+          properties:
+            engagement:
+              $ref: '#/components/schemas/AnalyticsEngagement'
+            messages:
+              $ref: '#/components/schemas/AnalyticsMessageCounts'
+            runs:
+              $ref: '#/components/schemas/WorkflowRunCounts'
+          required:
+            - runs
+            - messages
+            - engagement
+          type: object
+          x-struct: null
+          x-validate: null
+      required:
+        - starting_at
+        - ending_at
+        - timezone
+        - interval
+        - totals
+        - series
+        - steps
+        - top_links
+        - goal
+      title: WorkflowAnalytics
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.WorkflowAnalytics
       x-validate: null
     WorkflowDelayStep:
       description: A delay function step. Read more in the [docs](https://docs.knock.app/designing-workflows/delay-function).
@@ -3816,6 +4496,57 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.WarehouseSyncRun
       x-validate: null
+    AnalyticsMessageCounts:
+      description: The number of message status events of each kind.
+      example:
+        bounced: 20
+        created: 1200
+        delivered: 1150
+        not_sent: 20
+        sent: 1180
+        undelivered: 10
+      properties:
+        bounced:
+          description: Messages that bounced.
+          type: integer
+          x-struct: null
+          x-validate: null
+        created:
+          description: Messages created.
+          type: integer
+          x-struct: null
+          x-validate: null
+        delivered:
+          description: Messages the provider reported as delivered.
+          type: integer
+          x-struct: null
+          x-validate: null
+        not_sent:
+          description: Messages that weren't sent because the channel is in sandbox mode.
+          type: integer
+          x-struct: null
+          x-validate: null
+        sent:
+          description: Messages sent to the provider.
+          type: integer
+          x-struct: null
+          x-validate: null
+        undelivered:
+          description: Messages the provider reported as undelivered.
+          type: integer
+          x-struct: null
+          x-validate: null
+      required:
+        - created
+        - sent
+        - delivered
+        - undelivered
+        - not_sent
+        - bounced
+      title: AnalyticsMessageCounts
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.AnalyticsMessageCounts
+      x-validate: null
     InAppFeedTemplate:
       description: An in-app feed template.
       example:
@@ -4514,6 +5245,79 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.WorkflowWaitForEventWorkflowEvent
       x-validate: null
+    WorkflowAnalyticsSeriesPoint:
+      description: Counts for one interval.
+      example:
+        ending_at: "2026-11-27T00:00:00Z"
+        engagement:
+          events:
+            archived: 30
+            interacted: 90
+            link_clicked: 120
+            read: 410
+            seen: 640
+          unique_recipients:
+            archived: 25
+            interacted: 70
+            link_clicked: 85
+            read: 300
+            seen: 380
+        messages:
+          delivered: 77
+          sent: 79
+        runs:
+          cancelled: 1
+          completed: 78
+          errored: 0
+          exited: 1
+          triggered: 80
+        starting_at: "2026-11-26T00:00:00Z"
+      properties:
+        ending_at:
+          description: The end of the interval.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+        engagement:
+          $ref: '#/components/schemas/AnalyticsEngagement'
+        messages:
+          description: The number of messages sent and delivered in the interval.
+          properties:
+            delivered:
+              description: Messages delivered.
+              type: integer
+              x-struct: null
+              x-validate: null
+            sent:
+              description: Messages sent.
+              type: integer
+              x-struct: null
+              x-validate: null
+          required:
+            - sent
+            - delivered
+          type: object
+          x-struct: null
+          x-validate: null
+        runs:
+          $ref: '#/components/schemas/WorkflowRunCounts'
+        starting_at:
+          description: The start of the interval.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - starting_at
+        - ending_at
+        - runs
+        - messages
+        - engagement
+      title: WorkflowAnalyticsSeriesPoint
+      type: object
+      x-struct: null
+      x-validate: null
     ArchiveWebhookResponse:
       description: The response from archiving a webhook.
       example:
@@ -4726,6 +5530,50 @@ components:
       title: EmailDividerBlock
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.EmailBlocks.DividerBlock
+      x-validate: null
+    GuideAnalyticsEngagement:
+      description: Engagement with the guide's messages.
+      example:
+        messages:
+          archived: 30
+          interacted: 90
+          seen: 640
+      properties:
+        messages:
+          description: The approximate number of the guide's messages that reached each engagement status at least once. A message seen twice counts once.
+          example:
+            archived: 30
+            interacted: 90
+            seen: 640
+          properties:
+            archived:
+              description: Messages archived.
+              type: integer
+              x-struct: null
+              x-validate: null
+            interacted:
+              description: Messages interacted with.
+              type: integer
+              x-struct: null
+              x-validate: null
+            seen:
+              description: Messages seen.
+              type: integer
+              x-struct: null
+              x-validate: null
+          required:
+            - seen
+            - interacted
+            - archived
+          title: GuideAnalyticsEngagementCounts
+          type: object
+          x-struct: null
+          x-validate: null
+      required:
+        - messages
+      title: GuideAnalyticsEngagement
+      type: object
+      x-struct: null
       x-validate: null
     WorkflowStep:
       anyOf:
@@ -6804,6 +7652,140 @@ components:
       type: object
       x-struct: null
       x-validate: null
+    MessageAnalytics:
+      description: Aggregate message counts for one environment over a time range, with a daily series.
+      example:
+        ending_at: "2026-12-10T15:00:00Z"
+        series:
+          - count: 80
+            date: "2026-11-26"
+            grouped_by:
+              channel:
+                knock-feed: 20
+                postmark: 60
+              channel_type:
+                email: 60
+                in_app_feed: 20
+              delivery_status:
+                bounced: 2
+                delivered: 78
+              engagement_status:
+                read: 25
+                seen: 40
+              guide: {}
+              workflow:
+                new-comment: 80
+        starting_at: "2026-11-26T00:00:00Z"
+        timezone: UTC
+        total: 1200
+        totals_by:
+          channel:
+            knock-feed: 300
+            postmark: 900
+          channel_type:
+            email: 900
+            in_app_feed: 300
+          delivery_status:
+            bounced: 50
+            delivered: 1150
+          engagement_status:
+            read: 410
+            seen: 640
+          guide: {}
+          workflow:
+            new-comment: 1200
+        unique_recipients: 410
+      properties:
+        ending_at:
+          description: The end of the range that was counted, at the end of a day in `timezone` or the time of the request if that's sooner.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+        series:
+          description: Message counts per day, oldest first.
+          items:
+            description: Message counts for one day.
+            example:
+              count: 80
+              date: "2026-11-26"
+              grouped_by:
+                channel:
+                  knock-feed: 20
+                  postmark: 60
+                channel_type:
+                  email: 60
+                  in_app_feed: 20
+                delivery_status:
+                  bounced: 2
+                  delivered: 78
+                engagement_status:
+                  read: 25
+                  seen: 40
+                guide: {}
+                workflow:
+                  new-comment: 80
+            properties:
+              count:
+                description: The number of messages that day.
+                type: integer
+                x-struct: null
+                x-validate: null
+              date:
+                description: The day, in the response's timezone.
+                format: date
+                type: string
+                x-struct: null
+                x-validate: null
+              grouped_by:
+                $ref: '#/components/schemas/MessageAnalyticsBreakdown'
+            required:
+              - date
+              - count
+              - grouped_by
+            title: MessageAnalyticsSeriesPoint
+            type: object
+            x-struct: null
+            x-validate: null
+          type: array
+          x-struct: null
+          x-validate: null
+        starting_at:
+          description: The start of the range that was counted, at the start of a day in `timezone`. Later than the requested start when the account's data retention window cut the range.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+        timezone:
+          description: The IANA timezone used to bucket the series into days.
+          type: string
+          x-struct: null
+          x-validate: null
+        total:
+          description: The number of messages in the range.
+          type: integer
+          x-struct: null
+          x-validate: null
+        totals_by:
+          $ref: '#/components/schemas/MessageAnalyticsBreakdown'
+        unique_recipients:
+          description: The number of distinct recipients of those messages.
+          nullable: true
+          type: integer
+          x-struct: null
+          x-validate: null
+      required:
+        - starting_at
+        - ending_at
+        - timezone
+        - total
+        - unique_recipients
+        - totals_by
+        - series
+      title: MessageAnalytics
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.MessageAnalytics
+      x-validate: null
     PaginatedBranchResponse:
       description: A paginated list of Branch. Contains a list of entries and page information.
       example:
@@ -7536,6 +8518,50 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.ConditionGroup
       x-validate: null
+    AnalyticsMessageEngagementCounts:
+      description: The number of messages that reached each engagement status at least once. A message read twice counts once.
+      example:
+        archived: 30
+        interacted: 90
+        link_clicked: 120
+        read: 410
+        seen: 640
+      properties:
+        archived:
+          description: Messages archived.
+          type: integer
+          x-struct: null
+          x-validate: null
+        interacted:
+          description: Messages interacted with.
+          type: integer
+          x-struct: null
+          x-validate: null
+        link_clicked:
+          description: Messages with a tracked link that was clicked.
+          type: integer
+          x-struct: null
+          x-validate: null
+        read:
+          description: Messages read.
+          type: integer
+          x-struct: null
+          x-validate: null
+        seen:
+          description: Messages seen.
+          type: integer
+          x-struct: null
+          x-validate: null
+      required:
+        - seen
+        - read
+        - link_clicked
+        - interacted
+        - archived
+      title: AnalyticsMessageEngagementCounts
+      type: object
+      x-struct: null
+      x-validate: null
     ArchiveReusableRequestResponse:
       description: The response from archiving a reusable request.
       example:
@@ -7940,6 +8966,65 @@ components:
       required:
         - warehouse_sync
       title: WrappedWarehouseSyncResponse
+      type: object
+      x-struct: null
+      x-validate: null
+    BroadcastRunCounts:
+      description: The number of workflow runs the broadcast triggered, one per recipient.
+      example:
+        triggered: 1200
+      properties:
+        triggered:
+          description: Runs triggered, whatever their outcome.
+          type: integer
+          x-struct: null
+          x-validate: null
+      required:
+        - triggered
+      title: BroadcastRunCounts
+      type: object
+      x-struct: null
+      x-validate: null
+    MessageAnalyticsSeriesPoint:
+      description: Message counts for one day.
+      example:
+        count: 80
+        date: "2026-11-26"
+        grouped_by:
+          channel:
+            knock-feed: 20
+            postmark: 60
+          channel_type:
+            email: 60
+            in_app_feed: 20
+          delivery_status:
+            bounced: 2
+            delivered: 78
+          engagement_status:
+            read: 25
+            seen: 40
+          guide: {}
+          workflow:
+            new-comment: 80
+      properties:
+        count:
+          description: The number of messages that day.
+          type: integer
+          x-struct: null
+          x-validate: null
+        date:
+          description: The day, in the response's timezone.
+          format: date
+          type: string
+          x-struct: null
+          x-validate: null
+        grouped_by:
+          $ref: '#/components/schemas/MessageAnalyticsBreakdown'
+      required:
+        - date
+        - count
+        - grouped_by
+      title: MessageAnalyticsSeriesPoint
       type: object
       x-struct: null
       x-validate: null
@@ -10697,6 +11782,66 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.SourceEventsResponse
       x-validate: null
+    AnalyticsMessageEngagement:
+      description: Engagement with messages.
+      example:
+        messages:
+          archived: 30
+          interacted: 90
+          link_clicked: 120
+          read: 410
+          seen: 640
+      properties:
+        messages:
+          description: The number of messages that reached each engagement status at least once. A message read twice counts once.
+          example:
+            archived: 30
+            interacted: 90
+            link_clicked: 120
+            read: 410
+            seen: 640
+          properties:
+            archived:
+              description: Messages archived.
+              type: integer
+              x-struct: null
+              x-validate: null
+            interacted:
+              description: Messages interacted with.
+              type: integer
+              x-struct: null
+              x-validate: null
+            link_clicked:
+              description: Messages with a tracked link that was clicked.
+              type: integer
+              x-struct: null
+              x-validate: null
+            read:
+              description: Messages read.
+              type: integer
+              x-struct: null
+              x-validate: null
+            seen:
+              description: Messages seen.
+              type: integer
+              x-struct: null
+              x-validate: null
+          required:
+            - seen
+            - read
+            - link_clicked
+            - interacted
+            - archived
+          title: AnalyticsMessageEngagementCounts
+          type: object
+          x-struct: null
+          x-validate: null
+      required:
+        - messages
+      title: AnalyticsMessageEngagement
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.AnalyticsMessageEngagement
+      x-validate: null
     WrappedPartialRequestRequest:
       description: Wraps the PartialRequest request under the partial key.
       example:
@@ -11588,6 +12733,64 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.EmailChannelSettings
       x-validate: null
+    WorkflowAnalyticsStep:
+      description: Totals for one workflow step over the range.
+      example:
+        engagement:
+          events:
+            archived: 30
+            interacted: 90
+            link_clicked: 120
+            read: 410
+            seen: 640
+          unique_recipients:
+            archived: 25
+            interacted: 70
+            link_clicked: 85
+            read: 300
+            seen: 380
+        messages:
+          bounced: 20
+          created: 1200
+          delivered: 1150
+          not_sent: 20
+          sent: 1180
+          undelivered: 10
+        removed: false
+        runs:
+          errored: 0
+          halted: 0
+          reached: 1200
+          skipped: 20
+        step_ref: email_1
+      properties:
+        engagement:
+          $ref: '#/components/schemas/AnalyticsEngagement'
+        messages:
+          $ref: '#/components/schemas/AnalyticsMessageCounts'
+        removed:
+          description: Whether the step is no longer in the workflow's current version.
+          type: boolean
+          x-struct: null
+          x-validate: null
+        runs:
+          $ref: '#/components/schemas/WorkflowStepRunCounts'
+        step_ref:
+          description: The ref of the step. Null for a removed step whose ref can no longer be found.
+          nullable: true
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - step_ref
+        - removed
+        - runs
+        - messages
+        - engagement
+      title: WorkflowAnalyticsStep
+      type: object
+      x-struct: null
+      x-validate: null
     PreviewTemplateRequest:
       description: A request to preview a template, without requiring a template to be persisted within Knock.
       example:
@@ -12392,6 +13595,45 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.TrackingLinkDomainRequest
       x-validate: null
+    AnalyticsTopLinkSeriesPoint:
+      description: Clicks on the link in one interval.
+      example:
+        click_events: 9
+        ending_at: "2026-11-27T00:00:00Z"
+        starting_at: "2026-11-26T00:00:00Z"
+        unique_clickers: 7
+      properties:
+        click_events:
+          description: The number of clicks in the interval.
+          type: integer
+          x-struct: null
+          x-validate: null
+        ending_at:
+          description: The end of the interval.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+        starting_at:
+          description: The start of the interval.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+        unique_clickers:
+          description: The approximate number of distinct recipients who clicked.
+          type: integer
+          x-struct: null
+          x-validate: null
+      required:
+        - starting_at
+        - ending_at
+        - click_events
+        - unique_clickers
+      title: AnalyticsTopLinkSeriesPoint
+      type: object
+      x-struct: null
+      x-validate: null
     WrappedGoalRequestRequest:
       description: Wraps the GoalRequest request under the goal key.
       example:
@@ -12853,6 +14095,43 @@ components:
       title: PreviewEmailLayoutResponse
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.PreviewEmailLayoutResponse
+      x-validate: null
+    WorkflowStepRunCounts:
+      description: The number of workflow runs that reached a step, by how the step ended.
+      example:
+        errored: 2
+        halted: 0
+        reached: 1200
+        skipped: 40
+      properties:
+        errored:
+          description: Runs that errored on the step.
+          type: integer
+          x-struct: null
+          x-validate: null
+        halted:
+          description: Runs a wait step halted, on a match or on a timeout.
+          type: integer
+          x-struct: null
+          x-validate: null
+        reached:
+          description: Runs that reached the step.
+          type: integer
+          x-struct: null
+          x-validate: null
+        skipped:
+          description: Runs that skipped the step for a reason other than an error. Runs whose step conditions weren't met aren't counted.
+          type: integer
+          x-struct: null
+          x-validate: null
+      required:
+        - reached
+        - skipped
+        - errored
+        - halted
+      title: WorkflowStepRunCounts
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.WorkflowStepRunCounts
       x-validate: null
     ArchivePartialResponse:
       description: The response from archiving a partial.
@@ -15755,6 +17034,50 @@ components:
       type: object
       x-struct: Elixir.ControlWeb.V1.Specs.EmailLayout
       x-validate: null
+    WorkflowRunCounts:
+      description: The number of workflow runs triggered, and of runs that ended with each outcome. A run that is still in progress has no outcome yet.
+      example:
+        cancelled: 20
+        completed: 1150
+        errored: 3
+        exited: 25
+        triggered: 1200
+      properties:
+        cancelled:
+          description: Runs that were cancelled, or triggered while the workflow was inactive.
+          type: integer
+          x-struct: null
+          x-validate: null
+        completed:
+          description: Runs that completed.
+          type: integer
+          x-struct: null
+          x-validate: null
+        errored:
+          description: Runs that ended with an error.
+          type: integer
+          x-struct: null
+          x-validate: null
+        exited:
+          description: Runs that exited early on the workflow's exit conditions.
+          type: integer
+          x-struct: null
+          x-validate: null
+        triggered:
+          description: Runs triggered.
+          type: integer
+          x-struct: null
+          x-validate: null
+      required:
+        - triggered
+        - completed
+        - cancelled
+        - exited
+        - errored
+      title: WorkflowRunCounts
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.WorkflowRunCounts
+      x-validate: null
     GoalRequest:
       description: A goal payload for upsert or validate.
       example:
@@ -16089,6 +17412,36 @@ components:
         - entries
         - page_info
       title: PaginatedChannelGroupResponse
+      type: object
+      x-struct: null
+      x-validate: null
+    GuideAnalyticsEngagementCounts:
+      description: The approximate number of the guide's messages that reached each engagement status at least once. A message seen twice counts once.
+      example:
+        archived: 30
+        interacted: 90
+        seen: 640
+      properties:
+        archived:
+          description: Messages archived.
+          type: integer
+          x-struct: null
+          x-validate: null
+        interacted:
+          description: Messages interacted with.
+          type: integer
+          x-struct: null
+          x-validate: null
+        seen:
+          description: Messages seen.
+          type: integer
+          x-struct: null
+          x-validate: null
+      required:
+        - seen
+        - interacted
+        - archived
+      title: GuideAnalyticsEngagementCounts
       type: object
       x-struct: null
       x-validate: null
@@ -17128,6 +18481,69 @@ components:
       type: object
       x-struct: null
       x-validate: null
+    BroadcastAnalytics:
+      description: Recipient, run, message and engagement counts for one sent broadcast, over all of its messages since it was sent.
+      example:
+        engagement:
+          messages:
+            archived: 30
+            interacted: 90
+            link_clicked: 120
+            read: 410
+            seen: 640
+        messages:
+          bounced: 20
+          created: 1200
+          delivered: 1150
+          not_sent: 20
+          sent: 1180
+          undelivered: 10
+        runs:
+          triggered: 1200
+        sent_at: "2026-12-01T15:00:00Z"
+        unique_recipients: 1200
+      properties:
+        engagement:
+          $ref: '#/components/schemas/AnalyticsMessageEngagement'
+        messages:
+          $ref: '#/components/schemas/AnalyticsMessageCounts'
+        runs:
+          description: The number of workflow runs the broadcast triggered, one per recipient.
+          example:
+            triggered: 1200
+          properties:
+            triggered:
+              description: Runs triggered, whatever their outcome.
+              type: integer
+              x-struct: null
+              x-validate: null
+          required:
+            - triggered
+          title: BroadcastRunCounts
+          type: object
+          x-struct: null
+          x-validate: null
+        sent_at:
+          description: When the broadcast was sent.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+        unique_recipients:
+          description: The number of distinct recipients the broadcast's messages went to. A recipient who got messages in two tenants counts twice.
+          type: integer
+          x-struct: null
+          x-validate: null
+      required:
+        - sent_at
+        - unique_recipients
+        - runs
+        - messages
+        - engagement
+      title: BroadcastAnalytics
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.BroadcastAnalytics
+      x-validate: null
     ArchiveAudienceResponse:
       description: The response from archiving an audience.
       example:
@@ -17220,6 +18636,163 @@ components:
       required:
         - guide
       title: WrappedGuideResponse
+      type: object
+      x-struct: null
+      x-validate: null
+    MessageAnalyticsBreakdown:
+      description: Message counts keyed by the value of each attribute. A dimension with no messages is an empty object.
+      example:
+        channel:
+          knock-feed: 300
+          postmark: 900
+        channel_type:
+          email: 900
+          in_app_feed: 300
+        delivery_status:
+          bounced: 50
+          delivered: 1150
+        engagement_status:
+          read: 410
+          seen: 640
+        guide: {}
+        workflow:
+          new-comment: 1200
+      properties:
+        channel:
+          additionalProperties:
+            type: integer
+            x-struct: null
+            x-validate: null
+          description: Message counts keyed by channel key. Messages sent through a channel that has since been deleted aren't counted here, so these counts can sum to less than the total.
+          type: object
+          x-struct: null
+          x-validate: null
+        channel_type:
+          additionalProperties:
+            type: integer
+            x-struct: null
+            x-validate: null
+          description: Message counts keyed by channel type.
+          type: object
+          x-struct: null
+          x-validate: null
+        delivery_status:
+          additionalProperties:
+            type: integer
+            x-struct: null
+            x-validate: null
+          description: Message counts keyed by delivery status.
+          type: object
+          x-struct: null
+          x-validate: null
+        engagement_status:
+          additionalProperties:
+            type: integer
+            x-struct: null
+            x-validate: null
+          description: Message counts keyed by engagement status.
+          type: object
+          x-struct: null
+          x-validate: null
+        guide:
+          additionalProperties:
+            type: integer
+            x-struct: null
+            x-validate: null
+          description: Message counts keyed by guide key.
+          type: object
+          x-struct: null
+          x-validate: null
+        workflow:
+          additionalProperties:
+            type: integer
+            x-struct: null
+            x-validate: null
+          description: Message counts keyed by workflow key.
+          type: object
+          x-struct: null
+          x-validate: null
+      required:
+        - workflow
+        - guide
+        - channel
+        - channel_type
+        - delivery_status
+        - engagement_status
+      title: MessageAnalyticsBreakdown
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.MessageAnalyticsBreakdown
+      x-validate: null
+    WorkflowAnalyticsGoal:
+      description: Completions of the goal attached to the workflow that were attributed to it. Null when no goal is attached.
+      example:
+        attributed_completions: 64
+        attribution_window_days: 7
+        goal_key: activated
+        series:
+          - attributed_completions: 5
+            ending_at: "2026-11-27T00:00:00Z"
+            starting_at: "2026-11-26T00:00:00Z"
+      nullable: true
+      properties:
+        attributed_completions:
+          description: The number of goal completions attributed to the workflow.
+          type: integer
+          x-struct: null
+          x-validate: null
+        attribution_window_days:
+          description: How many days after a message a goal completion can be attributed to the workflow.
+          type: integer
+          x-struct: null
+          x-validate: null
+        goal_key:
+          description: The key of the goal.
+          type: string
+          x-struct: null
+          x-validate: null
+        series:
+          description: Attributed completions per interval, oldest first.
+          items:
+            description: Attributed goal completions in one interval.
+            example:
+              attributed_completions: 5
+              ending_at: "2026-11-27T00:00:00Z"
+              starting_at: "2026-11-26T00:00:00Z"
+            properties:
+              attributed_completions:
+                description: The number of attributed goal completions in the interval.
+                type: integer
+                x-struct: null
+                x-validate: null
+              ending_at:
+                description: The end of the interval.
+                format: date-time
+                type: string
+                x-struct: null
+                x-validate: null
+              starting_at:
+                description: The start of the interval.
+                format: date-time
+                type: string
+                x-struct: null
+                x-validate: null
+            required:
+              - starting_at
+              - ending_at
+              - attributed_completions
+            title: WorkflowAnalyticsGoalSeriesPoint
+            type: object
+            x-struct: null
+            x-validate: null
+          type: array
+          x-struct: null
+          x-validate: null
+      required:
+        - goal_key
+        - attribution_window_days
+        - attributed_completions
+        - series
+      title: WorkflowAnalyticsGoal
       type: object
       x-struct: null
       x-validate: null
@@ -18398,6 +19971,51 @@ components:
       title: PaginatedReusableRequestResponse
       type: object
       x-struct: null
+      x-validate: null
+    ChannelAnalytics:
+      description: Message and engagement counts for the messages sent through one channel in an environment over a time range.
+      example:
+        ending_at: "2026-12-10T12:00:00Z"
+        engagement:
+          messages:
+            archived: 30
+            interacted: 90
+            link_clicked: 120
+            read: 410
+            seen: 640
+        messages:
+          bounced: 20
+          created: 1200
+          delivered: 1150
+          not_sent: 20
+          sent: 1180
+          undelivered: 10
+        starting_at: "2026-11-26T00:00:00Z"
+      properties:
+        ending_at:
+          description: 'The end of the range that was counted: the end of the hour that the requested end falls in, or now if that''s sooner.'
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+        engagement:
+          $ref: '#/components/schemas/AnalyticsMessageEngagement'
+        messages:
+          $ref: '#/components/schemas/AnalyticsMessageCounts'
+        starting_at:
+          description: The start of the range that was counted, on the hour. Later than the requested start when the account's data retention window cut the range.
+          format: date-time
+          type: string
+          x-struct: null
+          x-validate: null
+      required:
+        - starting_at
+        - ending_at
+        - messages
+        - engagement
+      title: ChannelAnalytics
+      type: object
+      x-struct: Elixir.ControlWeb.V1.Specs.ChannelAnalytics
       x-validate: null
     Member:
       description: A member of the account.
@@ -19992,6 +21610,167 @@ info:
   version: "1.0"
 openapi: 3.0.0
 paths:
+  /v1/broadcasts/{broadcast_key}/analytics:
+    get:
+      callbacks: {}
+      description: |
+        Returns recipient, run, message and engagement counts for one sent broadcast in an environment, over all of the broadcast's messages since it was sent.
+
+        Message and engagement counts are the number of the broadcast's messages that reached each status. A message read twice counts once.
+      operationId: getBroadcastAnalytics
+      parameters:
+        - description: The key of the broadcast.
+          in: path
+          name: broadcast_key
+          required: true
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `"development"`.
+          in: query
+          name: branch
+          required: false
+          schema:
+            example: feature-branch
+            type: string
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BroadcastAnalytics'
+          description: OK
+        "400":
+          content:
+            application/json:
+              example:
+                code: bearer_token_invalid
+                message: The bearer token supplied is invalid
+                status: 400
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The bearer token is invalid.
+        "401":
+          content:
+            application/json:
+              example:
+                code: bearer_token_missing
+                message: A valid bearer token must be supplied
+                status: 401
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No bearer token was supplied.
+        "403":
+          content:
+            application/json:
+              example:
+                code: insufficient_permissions
+                message: This token does not have the required permissions to perform this action
+                status: 403
+                type: authorization_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The token doesn't have the permissions this request needs, or the account can't use this feature.
+        "404":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `resource_missing` when no broadcast in the environment has the key.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `broadcast_not_sent` when the broadcast is a draft or is scheduled and hasn't been sent yet.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Unprocessable Entity
+        "429":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `rate_limited` when the account makes more than one request per second to this endpoint.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Too Many Requests
+        "502":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `service_unavailable` when analytics can't be read right now.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Bad Gateway
+      summary: Get broadcast analytics
+      tags:
+        - Analytics
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const response = await client.broadcasts.analytics('broadcast_key');
+
+          console.log(response.engagement);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          response = client.broadcasts.analytics(
+              broadcast_key="broadcast_key",
+          )
+          print(response.engagement)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	response, err := client.Broadcasts.Analytics(
+          		context.TODO(),
+          		"broadcast_key",
+          		knockmapi.BroadcastAnalyticsParams{},
+          	)
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", response.Engagement)
+          }
   /v1/variables/{key}:
     delete:
       callbacks: {}
@@ -33409,6 +35188,187 @@ paths:
           	}
           	fmt.Printf("%+v\n", channelProvider.ID)
           }
+  /v1/guides/{guide_key}/analytics:
+    get:
+      callbacks: {}
+      description: |
+        Returns the audience size and engagement counts for one guide in an environment over a time range.
+
+        The range defaults to the 14 days before `ending_at`, which defaults to now, and can span at most 90 days. Events are counted in whole UTC hours, so the range is widened to the start of the hour that `starting_at` falls in and the end of the hour that `ending_at` falls in, or now if that's sooner. Ranges are cut to the account's data retention window, and the response returns the range that was counted.
+
+        Engagement counts are the approximate number of the guide's messages that reached each status at least once, so a message seen twice counts once. The audience size is counted at the time of the request, whatever the range. A guide that hasn't been published in the environment has no audience or messages yet, so its counts are zero.
+      operationId: getGuideAnalytics
+      parameters:
+        - description: The key of the guide.
+          in: path
+          name: guide_key
+          required: true
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `"development"`.
+          in: query
+          name: branch
+          required: false
+          schema:
+            example: feature-branch
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The start of the range, as an RFC 3339 timestamp. Defaults to the start of the UTC day 14 days before `ending_at`.
+          in: query
+          name: starting_at
+          required: false
+          schema:
+            format: date-time
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The end of the range, as an RFC 3339 timestamp. Defaults to now.
+          in: query
+          name: ending_at
+          required: false
+          schema:
+            format: date-time
+            type: string
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuideAnalytics'
+          description: OK
+        "400":
+          content:
+            application/json:
+              example:
+                code: bearer_token_invalid
+                message: The bearer token supplied is invalid
+                status: 400
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The bearer token is invalid.
+        "401":
+          content:
+            application/json:
+              example:
+                code: bearer_token_missing
+                message: A valid bearer token must be supplied
+                status: 401
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No bearer token was supplied.
+        "403":
+          content:
+            application/json:
+              example:
+                code: insufficient_permissions
+                message: This token does not have the required permissions to perform this action
+                status: 403
+                type: authorization_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The token doesn't have the permissions this request needs, or the account can't use this feature.
+        "404":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `resource_missing` when no guide in the environment has the key. Archived guides aren't found.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `invalid_params` when a parameter is invalid or the range lies outside the account's data retention window.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Unprocessable Entity
+        "429":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `rate_limited` when the account makes more than one request per second to this endpoint.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Too Many Requests
+        "502":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `service_unavailable` when analytics can't be read right now.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Bad Gateway
+      summary: Get guide analytics
+      tags:
+        - Analytics
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const response = await client.guides.analytics('guide_key');
+
+          console.log(response.audience_count);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          response = client.guides.analytics(
+              guide_key="guide_key",
+          )
+          print(response.audience_count)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	response, err := client.Guides.Analytics(
+          		context.TODO(),
+          		"guide_key",
+          		knockmapi.GuideAnalyticsParams{},
+          	)
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", response.AudienceCount)
+          }
   /v1/translations/{locale_code}/discard:
     put:
       callbacks: {}
@@ -45205,6 +47165,334 @@ paths:
           	}
           	fmt.Printf("%+v\n", branch.CreatedAt)
           }
+  /v1/analytics/messages:
+    get:
+      callbacks: {}
+      description: |
+        Returns aggregate message counts for one environment over a time range, with totals, unique recipients and a daily series broken down by workflow, guide, channel, channel type, delivery status and engagement status.
+
+        The range defaults to the 14 days before `ending_at`, which defaults to now, and can span at most 90 days. Messages are counted in whole days in `timezone`, so the range is widened to the start of the day that `starting_at` falls in and the end of the day that `ending_at` falls in, or now if that's sooner. Ranges are cut to the account's data retention window, and the response returns the range that was counted.
+      operationId: getMessageAnalytics
+      parameters:
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `"development"`.
+          in: query
+          name: branch
+          required: false
+          schema:
+            example: feature-branch
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The start of the range, as an RFC 3339 timestamp. Defaults to 14 days before `ending_at`.
+          in: query
+          name: starting_at
+          required: false
+          schema:
+            format: date-time
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The end of the range, as an RFC 3339 timestamp. Defaults to now.
+          in: query
+          name: ending_at
+          required: false
+          schema:
+            format: date-time
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The IANA timezone used to bucket counts into days. Defaults to UTC.
+          in: query
+          name: timezone
+          required: false
+          schema:
+            example: America/New_York
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: Only count messages from these workflows, by workflow key. Can't be combined with `broadcast`. Accepts one value or an array of up to 50.
+          in: query
+          name: workflow
+          required: false
+          schema:
+            oneOf:
+              - type: string
+                x-struct: null
+                x-validate: null
+              - items:
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                type: array
+                x-struct: null
+                x-validate: null
+            x-struct: null
+            x-validate: null
+        - description: Only count messages from these broadcasts, by broadcast key. Can't be combined with `workflow`. Accepts one value or an array of up to 50.
+          in: query
+          name: broadcast
+          required: false
+          schema:
+            oneOf:
+              - type: string
+                x-struct: null
+                x-validate: null
+              - items:
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                type: array
+                x-struct: null
+                x-validate: null
+            x-struct: null
+            x-validate: null
+        - description: Only count messages from these guides, by guide key. Accepts one value or an array of up to 50.
+          in: query
+          name: guide
+          required: false
+          schema:
+            oneOf:
+              - type: string
+                x-struct: null
+                x-validate: null
+              - items:
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                type: array
+                x-struct: null
+                x-validate: null
+            x-struct: null
+            x-validate: null
+        - description: Only count messages sent through these channels, by channel key. Archived channels with the key are included. Accepts one value or an array of up to 50.
+          in: query
+          name: channel
+          required: false
+          schema:
+            oneOf:
+              - type: string
+                x-struct: null
+                x-validate: null
+              - items:
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                type: array
+                x-struct: null
+                x-validate: null
+            x-struct: null
+            x-validate: null
+        - description: Only count messages sent through these channel types. Accepts one value or an array of up to 50.
+          in: query
+          name: channel_type
+          required: false
+          schema:
+            oneOf:
+              - enum:
+                  - email
+                  - in_app_feed
+                  - push
+                  - sms
+                  - chat
+                  - in_app_guide
+                type: string
+                x-struct: null
+                x-validate: null
+              - items:
+                  enum:
+                    - email
+                    - in_app_feed
+                    - push
+                    - sms
+                    - chat
+                    - in_app_guide
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                type: array
+                x-struct: null
+                x-validate: null
+            x-struct: null
+            x-validate: null
+        - description: Only count messages sent within these tenants, by tenant id. Accepts one value or an array of up to 50.
+          in: query
+          name: tenant
+          required: false
+          schema:
+            oneOf:
+              - type: string
+                x-struct: null
+                x-validate: null
+              - items:
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                type: array
+                x-struct: null
+                x-validate: null
+            x-struct: null
+            x-validate: null
+        - description: Only count messages with these delivery statuses. With this filter, counts are of delivery status events on the day each happened, and the engagement status breakdown is empty. Accepts one value or an array of up to 50.
+          in: query
+          name: delivery_status
+          required: false
+          schema:
+            oneOf:
+              - enum:
+                  - sent
+                  - delivered
+                  - delivery_attempted
+                  - undelivered
+                  - not_sent
+                  - bounced
+                type: string
+                x-struct: null
+                x-validate: null
+              - items:
+                  enum:
+                    - sent
+                    - delivered
+                    - delivery_attempted
+                    - undelivered
+                    - not_sent
+                    - bounced
+                  type: string
+                  x-struct: null
+                  x-validate: null
+                type: array
+                x-struct: null
+                x-validate: null
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageAnalytics'
+          description: OK
+        "400":
+          content:
+            application/json:
+              example:
+                code: bearer_token_invalid
+                message: The bearer token supplied is invalid
+                status: 400
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The bearer token is invalid.
+        "401":
+          content:
+            application/json:
+              example:
+                code: bearer_token_missing
+                message: A valid bearer token must be supplied
+                status: 401
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No bearer token was supplied.
+        "403":
+          content:
+            application/json:
+              example:
+                code: insufficient_permissions
+                message: This token does not have the required permissions to perform this action
+                status: 403
+                type: authorization_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The token doesn't have the permissions this request needs, or the account can't use this feature.
+        "404":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `resource_missing` when no broadcast or channel in the environment has a key given in the `broadcast` or `channel` filter.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `invalid_params` when a parameter is invalid, `workflow` and `broadcast` are combined, or the range lies outside the account's data retention window.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Unprocessable Entity
+        "429":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `rate_limited` when the account makes more than one request per second to this endpoint.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Too Many Requests
+        "502":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `service_unavailable` when analytics can't be read right now.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Bad Gateway
+      summary: Get message analytics
+      tags:
+        - Analytics
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const response = await client.analytics.messages();
+
+          console.log(response.ending_at);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          response = client.analytics.messages()
+          print(response.ending_at)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	response, err := client.Analytics.Messages(context.TODO(), knockmapi.AnalyticsMessagesParams{})
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", response.EndingAt)
+          }
   /v1/broadcasts:
     get:
       callbacks: {}
@@ -50394,6 +52682,187 @@ paths:
           	}
           	fmt.Printf("%+v\n", response.Workflow)
           }
+  /v1/channels/{channel_key}/analytics:
+    get:
+      callbacks: {}
+      description: |
+        Returns message and engagement counts for the messages sent through one channel in an environment over a time range.
+
+        The range defaults to the 14 days before `ending_at`, which defaults to now, and can span at most 90 days. Events are counted in whole UTC hours, so the range is widened to the start of the hour that `starting_at` falls in and the end of the hour that `ending_at` falls in, or now if that's sooner. Ranges are cut to the account's data retention window, and the response returns the range that was counted.
+
+        Message counts are the number of the channel's messages that reached each status. Engagement counts are the number of messages that reached each engagement status at least once, so a message read twice counts once.
+      operationId: getChannelAnalytics
+      parameters:
+        - description: The key of the channel.
+          in: path
+          name: channel_key
+          required: true
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `"development"`.
+          in: query
+          name: branch
+          required: false
+          schema:
+            example: feature-branch
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The start of the range, as an RFC 3339 timestamp. Defaults to the start of the UTC day 14 days before `ending_at`.
+          in: query
+          name: starting_at
+          required: false
+          schema:
+            format: date-time
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The end of the range, as an RFC 3339 timestamp. Defaults to now.
+          in: query
+          name: ending_at
+          required: false
+          schema:
+            format: date-time
+            type: string
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelAnalytics'
+          description: OK
+        "400":
+          content:
+            application/json:
+              example:
+                code: bearer_token_invalid
+                message: The bearer token supplied is invalid
+                status: 400
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The bearer token is invalid.
+        "401":
+          content:
+            application/json:
+              example:
+                code: bearer_token_missing
+                message: A valid bearer token must be supplied
+                status: 401
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No bearer token was supplied.
+        "403":
+          content:
+            application/json:
+              example:
+                code: insufficient_permissions
+                message: This token does not have the required permissions to perform this action
+                status: 403
+                type: authorization_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The token doesn't have the permissions this request needs, or the account can't use this feature.
+        "404":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `resource_missing` when no channel in the project has the key. Archived channels aren't found.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `invalid_params` when a parameter is invalid or the range lies outside the account's data retention window.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Unprocessable Entity
+        "429":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `rate_limited` when the account makes more than one request per second to this endpoint.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Too Many Requests
+        "502":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `service_unavailable` when analytics can't be read right now.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Bad Gateway
+      summary: Get channel analytics
+      tags:
+        - Analytics
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const response = await client.channels.analytics('channel_key');
+
+          console.log(response.ending_at);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          response = client.channels.analytics(
+              channel_key="channel_key",
+          )
+          print(response.ending_at)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	response, err := client.Channels.Analytics(
+          		context.TODO(),
+          		"channel_key",
+          		knockmapi.ChannelAnalyticsParams{},
+          	)
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", response.EndingAt)
+          }
   /v1/channels/{channel_key}:
     get:
       callbacks: {}
@@ -50736,6 +53205,206 @@ paths:
           		panic(err.Error())
           	}
           	fmt.Printf("%+v\n", page)
+          }
+  /v1/workflows/{workflow_key}/analytics:
+    get:
+      callbacks: {}
+      description: |
+        Returns run, message, engagement, link and goal analytics for one workflow in an environment over a time range: totals, a series by day or hour, totals for each step, the most clicked links, and completions of the attached goal attributed to the workflow.
+
+        With the `day` interval, the range defaults to the 14 days before `ending_at` and can span at most 90 days. With the `hour` interval, it defaults to the 24 hours before `ending_at` and can span at most 7 days. `ending_at` defaults to now. Events are counted in whole intervals, which are days in `timezone` or UTC hours, so the range is widened to the start of the interval that `starting_at` falls in and the end of the interval that `ending_at` falls in, or now if that's sooner. Ranges are cut to the account's data retention window, and the response returns the range that was counted.
+      operationId: getWorkflowAnalytics
+      parameters:
+        - description: The key of the workflow.
+          in: path
+          name: workflow_key
+          required: true
+          schema:
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The environment slug. When omitted, the account's default environment is used.
+          in: query
+          name: environment
+          required: false
+          schema:
+            example: development
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The slug of a branch to use. When `environment` is omitted, the branch is resolved from Development after the account default is injected. When `environment` is supplied, it must be `"development"`.
+          in: query
+          name: branch
+          required: false
+          schema:
+            example: feature-branch
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The start of the range, as an RFC 3339 timestamp. Defaults to 14 days before `ending_at` for the `day` interval and 24 hours before it for the `hour` interval.
+          in: query
+          name: starting_at
+          required: false
+          schema:
+            format: date-time
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The end of the range, as an RFC 3339 timestamp. Defaults to now.
+          in: query
+          name: ending_at
+          required: false
+          schema:
+            format: date-time
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The IANA timezone used to bucket counts into days, and to format interval timestamps. Defaults to UTC.
+          in: query
+          name: timezone
+          required: false
+          schema:
+            example: America/New_York
+            type: string
+            x-struct: null
+            x-validate: null
+        - description: The width of each interval in the series. Defaults to `day`.
+          in: query
+          name: interval
+          required: false
+          schema:
+            default: day
+            enum:
+              - day
+              - hour
+            type: string
+            x-struct: null
+            x-validate: null
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowAnalytics'
+          description: OK
+        "400":
+          content:
+            application/json:
+              example:
+                code: bearer_token_invalid
+                message: The bearer token supplied is invalid
+                status: 400
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The bearer token is invalid.
+        "401":
+          content:
+            application/json:
+              example:
+                code: bearer_token_missing
+                message: A valid bearer token must be supplied
+                status: 401
+                type: authentication_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: No bearer token was supplied.
+        "403":
+          content:
+            application/json:
+              example:
+                code: insufficient_permissions
+                message: This token does not have the required permissions to perform this action
+                status: 403
+                type: authorization_error
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The token doesn't have the permissions this request needs, or the account can't use this feature.
+        "404":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `resource_missing` when no workflow in the environment has the key.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Not Found
+        "422":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `invalid_params` when a parameter is invalid, the range is longer than the interval allows, or the range lies outside the account's data retention window.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Unprocessable Entity
+        "429":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `rate_limited` when the account makes more than one request per second to this endpoint.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Too Many Requests
+        "502":
+          content:
+            application/json:
+              schema:
+                description: Returned with the code `service_unavailable` when analytics can't be read right now.
+                type: object
+                x-struct: null
+                x-validate: null
+          description: Bad Gateway
+      summary: Get workflow analytics
+      tags:
+        - Analytics
+      x-stainless-snippets:
+        typescript: |-
+          import KnockMgmt from '@knocklabs/mgmt';
+
+          const client = new KnockMgmt({
+            serviceToken: process.env['KNOCK_SERVICE_TOKEN'], // This is the default and can be omitted
+          });
+
+          const response = await client.workflows.analytics('workflow_key');
+
+          console.log(response.ending_at);
+        python: |-
+          import os
+          from knock_mapi import KnockMgmt
+
+          client = KnockMgmt(
+              service_token=os.environ.get("KNOCK_SERVICE_TOKEN"),  # This is the default and can be omitted
+          )
+          response = client.workflows.analytics(
+              workflow_key="workflow_key",
+          )
+          print(response.ending_at)
+        go: |
+          package main
+
+          import (
+          	"context"
+          	"fmt"
+
+          	"github.com/knocklabs/knock-mgmt-go"
+          	"github.com/knocklabs/knock-mgmt-go/option"
+          )
+
+          func main() {
+          	client := knockmapi.NewClient(
+          		option.WithServiceToken("My Service Token"),
+          	)
+          	response, err := client.Workflows.Analytics(
+          		context.TODO(),
+          		"workflow_key",
+          		knockmapi.WorkflowAnalyticsParams{},
+          	)
+          	if err != nil {
+          		panic(err.Error())
+          	}
+          	fmt.Printf("%+v\n", response.EndingAt)
           }
   /v1/source_providers/{key}:
     get:
@@ -52405,5 +55074,7 @@ tags:
     name: Tags
   - description: Domains are custom hostnames an account uses in place of Knock's, such as for the hosted preference center.
     name: Domains
+  - description: Analytics report message counts and engagement for the resources in an environment.
+    name: Analytics
   - description: Feedback lets you report bugs, friction, and feature requests to Knock.
     name: Feedback
