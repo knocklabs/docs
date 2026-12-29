@@ -4,6 +4,7 @@ import { SidebarSection } from "../types";
 // `data/specs/mapi/customizations.yml` (e.g. `schemas` is "Item schemas"),
 // with `$shared` kept last.
 export const RESOURCE_ORDER = [
+  "analytics",
   "api_keys",
   "assets",
   "audiences",
