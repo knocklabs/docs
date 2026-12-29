@@ -126,7 +126,7 @@ export const getDashboardSteps = ({
           {
             before: "Go to ",
             link: {
-              label: "**Platform** > **API keys**",
+              label: "**Platform** > **API & signing keys**",
               href: "https://dashboard.knock.app/~/api-keys",
             },
             after: ` and copy ${keys.join(" and ")}.`,
