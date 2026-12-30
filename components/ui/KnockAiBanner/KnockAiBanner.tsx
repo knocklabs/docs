@@ -8,7 +8,6 @@ import type { CSSProperties } from "react";
 
 import { trackCodingToolClicked } from "@/components/ui/AgentPromptActionButton";
 import { AnimatedDotGrid } from "@/components/ui/AnimatedDotGrid";
-import { SignupCommand } from "@/components/ui/SignupCommand";
 import { useClipboard } from "@/hooks/useClipboard";
 import { KNOCK_SETUP_PROMPT } from "@/lib/agentPrompts";
 import * as posthog from "@/lib/posthog";
@@ -123,7 +122,6 @@ export const KnockAiBanner = ({ subheadingProps }: KnockAiBannerProps = {}) => {
             product, marketing, and transactional messaging in one platform.
           </Text>
         </Stack>
-        <SignupCommand />
         <Stack alignItems="center" gap="2">
           <Button
             as={Link}
