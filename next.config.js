@@ -188,6 +188,107 @@ const nextConfig = {
         destination: "https://knock.app/pricing.md",
         permanent: false,
       },
+      // Pages agents ask for that never existed (from Profound)
+      {
+        source: "/in-app-ui/message-statuses",
+        destination: "/send-notifications/message-statuses",
+        permanent: false,
+      },
+      {
+        source: "/in-app-ui/message-engagement-statuses",
+        destination: "/send-notifications/message-statuses",
+        permanent: false,
+      },
+      {
+        source: "/send-notifications/delivery-status",
+        destination: "/send-notifications/message-statuses",
+        permanent: false,
+      },
+      {
+        source: "/concepts/message-statuses",
+        destination: "/send-notifications/message-statuses",
+        permanent: false,
+      },
+      {
+        source: "/concepts/batching",
+        destination: "/designing-workflows/batch-function",
+        permanent: false,
+      },
+      {
+        source: "/designing-workflows/batch-step",
+        destination: "/designing-workflows/batch-function",
+        permanent: false,
+      },
+      {
+        source: "/designing-workflows/digest-function",
+        destination: "/designing-workflows/batch-function",
+        permanent: false,
+      },
+      {
+        source: "/send-notifications/send-windows",
+        destination: "/designing-workflows/send-windows",
+        permanent: false,
+      },
+      {
+        source: "/concepts/send-windows",
+        destination: "/designing-workflows/send-windows",
+        permanent: false,
+      },
+      {
+        source: "/send-notifications/broadcasts",
+        destination: "/concepts/broadcasts",
+        permanent: false,
+      },
+      {
+        source: "/concepts/channel-groups",
+        destination: "/integrations/channel-groups",
+        permanent: false,
+      },
+      {
+        source: "/concepts/templates",
+        destination: "/template-editor/overview",
+        permanent: false,
+      },
+      {
+        source: "/concepts/partials",
+        destination: "/template-editor/partials/overview",
+        permanent: false,
+      },
+      {
+        source: "/concepts/branding",
+        destination: "/template-editor/branding",
+        permanent: false,
+      },
+      {
+        source: "/preferences/default-preferences",
+        destination: "/preferences/overview",
+        permanent: false,
+      },
+      {
+        source: "/in-app-ui/react/slackkit",
+        destination: "/in-app-ui/react/slack-kit",
+        permanent: false,
+      },
+      {
+        source: "/manage-your-account/plans",
+        destination: "/manage-your-account/knock-plans",
+        permanent: false,
+      },
+      {
+        source: "/manage-your-account/billing",
+        destination: "/manage-your-account/knock-plans",
+        permanent: false,
+      },
+      {
+        source: "/manage-your-account/billing-and-usage",
+        destination: "/manage-your-account/knock-plans",
+        permanent: false,
+      },
+      {
+        source: "/manage-your-account/billing-and-plans",
+        destination: "/manage-your-account/knock-plans",
+        permanent: false,
+      },
       // RFC 9727: docs is a discovery host; canonical API catalog lives on knock.app.
       // Permanent redirect (308) keeps a single source of truth for the catalog.
       {
