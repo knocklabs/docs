@@ -1,4 +1,5 @@
 const path = require("path");
+const { markdownRedirects } = require("./lib/markdownRedirects");
 
 // Refresh the site when content changes
 const withRemoteRefresh = require("next-remote-refresh")({
@@ -27,7 +28,8 @@ const nextConfig = {
   // Revisit this when adding navigable pages under app/.
   experimental: { clientRouterFilter: false },
   outputFileTracingIncludes: {
-    "/api/md/*": ["./public/**/*.md"],
+    "/api/md/*": ["./public/**/*.md", "./public/llms.txt"],
+    "/api/similar-pages": ["./public/llms.txt"],
   },
 
   transpilePackages: ["next-mdx-remote"],
@@ -144,7 +146,7 @@ const nextConfig = {
   },
 
   async redirects() {
-    return [
+    const redirects = [
       // Docs reorganization (December 2026): pages moved into product pillars and use cases
       {
         source: "/developer-tools/agent-toolkit/human-in-the-loop-flows",
@@ -746,6 +748,17 @@ const nextConfig = {
         destination: "/use-cases/migrations/sender-domain",
         permanent: true,
       },
+      // URLs that people and agents guess.
+      {
+        source: "/quick-start",
+        destination: "/getting-started/quick-start/general",
+        permanent: false,
+      },
+      {
+        source: "/quickstart",
+        destination: "/getting-started/quick-start/general",
+        permanent: false,
+      },
       // RFC 9727: docs is a discovery host; canonical API catalog lives on knock.app.
       // Permanent redirect (308) keeps a single source of truth for the catalog.
       {
@@ -1122,6 +1135,12 @@ const nextConfig = {
         permanent: true,
       },
       // Reference redirects
+      // Before "/sdks/:sdk", which also matches it.
+      {
+        source: "/sdks/overview",
+        destination: "/developer-tools/sdks",
+        permanent: true,
+      },
       {
         source: "/sdks/:sdk",
         destination: "/in-app-ui/:sdk/sdk/overview",
@@ -1280,11 +1299,6 @@ const nextConfig = {
       },
       {
         source: "/sdks",
-        destination: "/developer-tools/sdks",
-        permanent: true,
-      },
-      {
-        source: "/sdks/overview",
         destination: "/developer-tools/sdks",
         permanent: true,
       },
@@ -1489,6 +1503,8 @@ const nextConfig = {
         permanent: true,
       },
     ];
+
+    return [...markdownRedirects(redirects), ...redirects];
   },
 
   async rewrites() {

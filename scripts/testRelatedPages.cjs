@@ -67,6 +67,9 @@ async function main() {
   try {
     for (const response of [...malformed, { results: [valid] }]) {
       global.fetch = async (url, options) => {
+        if (url.startsWith("/api/similar-pages")) {
+          return { ok: true, json: async () => ({ results: [] }) };
+        }
         assert.equal(url, "/api/search");
         assert.equal(options.method, "POST");
         assert.equal(options.signal, controller.signal);
@@ -91,6 +94,15 @@ async function main() {
         ),
       );
     }
+    // Pages with a similar URL come first, without a search.
+    global.fetch = async (url) => {
+      assert.equal(url, "/api/similar-pages?path=%2Fmissing%3Fa%3D1");
+      return { ok: true, json: async () => ({ results: [valid] }) };
+    };
+    assert.deepEqual(
+      await fetchRelatedPages("/missing?a=1", controller.signal),
+      [valid],
+    );
     global.fetch = async () => ({
       ok: false,
       json: () => {

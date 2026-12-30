@@ -11,6 +11,8 @@ const {
   KNOCK_SETUP_PROMPT,
   NO_ACCOUNT_INSTRUCTIONS,
 } = require("../lib/agentPrompts.ts");
+const { compile, match } = require("next/dist/compiled/path-to-regexp");
+const { findSimilarPages, parseLlmsTxt } = require("../lib/similarPages.ts");
 const { convertAgentSetupToMarkdown } = require("../lib/mdxToLlmMarkdown.ts");
 
 function response() {
@@ -58,6 +60,13 @@ async function main() {
   // The no-account steps come before the first section of links.
   assert.ok(
     markdownHomeBody.split("\n## ")[0].includes(NO_ACCOUNT_INSTRUCTIONS),
+  );
+
+  assert.equal(
+    proxy(new NextRequest("https://docs.knock.app/index.md")).headers.get(
+      "x-middleware-rewrite",
+    ),
+    "https://docs.knock.app/llms.txt",
   );
 
   const htmlHome = proxy(
@@ -113,6 +122,61 @@ async function main() {
     ])
       assert.ok(res.body.includes(link));
   }
+  // A 404 suggests real pages with a similar URL, and none for gibberish.
+  const similarTo = (pathname) =>
+    findSimilarPages(pathname, pages).map(({ url }) => url);
+  const pages = parseLlmsTxt(markdownHomeBody);
+  assert.ok(pages.length > 500);
+  for (const [requested, expected] of [
+    ["/docs/quickstart", "/getting-started/quick-start/general"],
+    ["/workflows/trigger.md", "/workflows/functions/trigger-workflow"],
+    ["/concept/worflows", "/workflows/overview"],
+  ])
+    assert.equal(similarTo(requested)[0], expected, requested);
+  assert.ok(similarTo("/docs/api-keys").includes("/developer-tools/api-keys"));
+  assert.deepEqual(similarTo("/zzz-nothing"), []);
+  assert.deepEqual(similarTo("/"), []);
+  const missing = response();
+  await handler(
+    { method: "GET", query: { slug: ["concepts", "workflow-triggers"] } },
+    missing,
+  );
+  assert.equal(missing.code, 404);
+  assert.match(
+    missing.body,
+    /## Similar pages\n\n- \[[^\]]+\]\(\/workflows\/functions\/trigger-workflow\.md\)/,
+  );
+
+  // Redirects also cover .md URLs, and end at a page that has Markdown.
+  // Otherwise the config starts a server that keeps this process running.
+  process.env.NODE_ENV = "production";
+  const nextConfig = await require("../next.config.js");
+  const redirects = await nextConfig.redirects();
+  const follow = (pathname) => {
+    for (const { source, destination } of redirects) {
+      const matched = match(source)(pathname);
+      if (!matched || !destination.startsWith("/")) continue;
+      return follow(
+        compile(destination.split("#")[0], { validate: false })(matched.params),
+      );
+    }
+    return pathname;
+  };
+  assert.equal(
+    follow("/guides/customer-webhooks.md"),
+    "/use-cases/product-notifications/customer-webhooks.md",
+  );
+  assert.equal(follow("/api-reference.md"), "/api-reference.md");
+  for (const { source, destination } of redirects) {
+    if (/[:(]|\.md$/.test(source) || !destination.startsWith("/")) continue;
+
+    const target = follow(`${source}.md`);
+    const slug = target.slice(1, -".md".length).split("/");
+    const res = response();
+    await handler({ method: "GET", query: { slug } }, res);
+    assert.equal(res.code, 200, `${source}.md ends at ${target}`);
+  }
+
   const direct = proxy(
     new NextRequest("https://docs.knock.app/does-not-exist.md"),
   );
