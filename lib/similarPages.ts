@@ -10,13 +10,22 @@ const MIN_WORD_SIMILARITY = 0.7;
 
 export type DocsPage = RelatedPage & { description: string };
 
-/** Reads the pages listed in llms.txt. Links in it use .md URLs. */
-export function parseLlmsTxt(content: string): DocsPage[] {
+// llms.txt lists each API and CLI resource. The reference indexes list every
+// endpoint and command.
+const INDEX_FILES = [
+  "llms.txt",
+  "api-reference.md",
+  "mapi-reference.md",
+  "cli.md",
+];
+
+/** Reads the pages listed in an index file. Links in it use .md URLs. */
+export function parseDocsIndex(content: string): DocsPage[] {
   return Array.from(
     content.matchAll(/^\s*- \[(.+?)\]\((\/\S+)\.md\)(?:: (.*))?$/gm),
     ([, title, url, description = ""]) => ({
       title,
-      url: url.replace(/\/$/, ""),
+      url: url.replace(/\/index$/, ""),
       description,
     }),
   );
@@ -101,6 +110,20 @@ export function findSimilarPages(
     .map(({ page }) => page);
 }
 
+/** Reads every page that the index files list, once each. */
+export async function readDocsPages(): Promise<DocsPage[]> {
+  const files = await Promise.all(
+    INDEX_FILES.map((file) =>
+      readFile(path.join(process.cwd(), "public", file), "utf-8"),
+    ),
+  );
+  const pages = new Map<string, DocsPage>();
+  for (const page of files.flatMap(parseDocsIndex)) {
+    if (!pages.has(page.url)) pages.set(page.url, page);
+  }
+  return Array.from(pages.values());
+}
+
 let docsPages: Promise<DocsPage[]> | undefined;
 
 /** The same, for the published pages. Returns none if the index can't be read. */
@@ -108,10 +131,7 @@ export async function similarDocsPages(
   requestedPath: string,
 ): Promise<DocsPage[]> {
   try {
-    docsPages ??= readFile(
-      path.join(process.cwd(), "public", "llms.txt"),
-      "utf-8",
-    ).then(parseLlmsTxt);
+    docsPages ??= readDocsPages();
     return findSimilarPages(requestedPath, await docsPages);
   } catch (error) {
     docsPages = undefined;

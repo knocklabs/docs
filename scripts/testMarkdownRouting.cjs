@@ -12,7 +12,7 @@ const {
   NO_ACCOUNT_INSTRUCTIONS,
 } = require("../lib/agentPrompts.ts");
 const { compile, match } = require("next/dist/compiled/path-to-regexp");
-const { findSimilarPages, parseLlmsTxt } = require("../lib/similarPages.ts");
+const { findSimilarPages, readDocsPages } = require("../lib/similarPages.ts");
 const { convertAgentSetupToMarkdown } = require("../lib/mdxToLlmMarkdown.ts");
 
 function response() {
@@ -125,8 +125,26 @@ async function main() {
   // A 404 suggests real pages with a similar URL, and none for gibberish.
   const similarTo = (pathname) =>
     findSimilarPages(pathname, pages).map(({ url }) => url);
-  const pages = parseLlmsTxt(markdownHomeBody);
+  const pages = await readDocsPages();
   assert.ok(pages.length > 500);
+  // Every page that llms.txt and the reference indexes link to has Markdown.
+  for (const { url } of pages) {
+    const file = path.join(process.cwd(), "public", url);
+    assert.ok(
+      fs.existsSync(`${file}.md`) || fs.existsSync(`${file}/index.md`),
+      url,
+    );
+  }
+  // Agents cut off long files, so the indexes only hold links.
+  for (const file of [
+    "llms.txt",
+    "api-reference.md",
+    "mapi-reference.md",
+    "cli.md",
+  ]) {
+    const { size } = fs.statSync(path.join(process.cwd(), "public", file));
+    assert.ok(size < 100_000, `${file} is ${size} bytes`);
+  }
   for (const [requested, expected] of [
     ["/docs/quickstart", "/getting-started/quick-start/general"],
     ["/workflows/trigger.md", "/workflows/functions/trigger-workflow"],

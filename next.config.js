@@ -29,7 +29,12 @@ const nextConfig = {
   experimental: { clientRouterFilter: false },
   outputFileTracingIncludes: {
     "/api/md/*": ["./public/**/*.md", "./public/llms.txt"],
-    "/api/similar-pages": ["./public/llms.txt"],
+    "/api/similar-pages": [
+      "./public/llms.txt",
+      "./public/api-reference.md",
+      "./public/mapi-reference.md",
+      "./public/cli.md",
+    ],
   },
 
   transpilePackages: ["next-mdx-remote"],
