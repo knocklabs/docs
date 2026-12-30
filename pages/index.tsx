@@ -29,6 +29,11 @@ import {
 } from "@/components/ui/OverviewContent/Blocks";
 import { Section } from "@/components/ui/OverviewContent/Section";
 import { KnockAiBanner } from "@/components/ui/KnockAiBanner";
+import {
+  FREE_PLAN_SUMMARY,
+  KNOCK_SUMMARY,
+  PRICING_URL,
+} from "@/lib/knockFacts";
 
 const contentForDiscovery = PLATFORM_SIDEBAR.filter((s) => s.desc);
 
@@ -59,16 +64,13 @@ export default function Home() {
       />
       <Page.Masthead
         title="Documentation"
-        description="Knock is infrastructure for sending product and customer messaging. Learn more."
+        description={KNOCK_SUMMARY}
         mobileSidebar={<Page.MobileSidebar content={PLATFORM_SIDEBAR} />}
       />
       <Page.Wrapper>
         <Page.FullSidebar content={PLATFORM_SIDEBAR} />
         <Page.Content>
-          <Page.ContentHeader
-            title="Documentation"
-            description="Knock is infrastructure for sending product and customer messaging."
-          >
+          <Page.ContentHeader title="Documentation" description={KNOCK_SUMMARY}>
             <Text
               as={Link}
               href="/getting-started/what-is-knock"
@@ -81,6 +83,17 @@ export default function Home() {
                 Learn more.
               </Box>
             </Text>
+            <Box as="span" display="block" mt="1">
+              {FREE_PLAN_SUMMARY}{" "}
+              <a
+                href={PRICING_URL}
+                target="_blank"
+                rel="noopener"
+                style={{ textDecoration: "underline" }}
+              >
+                See pricing.
+              </a>
+            </Box>
           </Page.ContentHeader>
           <Stack
             direction="row"

@@ -158,6 +158,36 @@ const nextConfig = {
         destination: "/getting-started/quick-start/general",
         permanent: false,
       },
+      {
+        source: "/mcp",
+        destination: "/ai/mcp-server",
+        permanent: false,
+      },
+      {
+        source: "/api",
+        destination: "/api-reference/overview",
+        permanent: false,
+      },
+      {
+        source: "/authentication",
+        destination: "/api-reference/overview/authentication",
+        permanent: false,
+      },
+      {
+        source: "/webhooks",
+        destination: "/developer-tools/outbound-webhooks/overview",
+        permanent: false,
+      },
+      {
+        source: "/pricing",
+        destination: "https://knock.app/pricing",
+        permanent: false,
+      },
+      {
+        source: "/pricing.md",
+        destination: "https://knock.app/pricing.md",
+        permanent: false,
+      },
       // RFC 9727: docs is a discovery host; canonical API catalog lives on knock.app.
       // Permanent redirect (308) keeps a single source of truth for the catalog.
       {

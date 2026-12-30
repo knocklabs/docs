@@ -11,6 +11,7 @@ const {
   KNOCK_SETUP_PROMPT,
   NO_ACCOUNT_INSTRUCTIONS,
 } = require("../lib/agentPrompts.ts");
+const { FREE_PLAN_SUMMARY, KNOCK_SUMMARY } = require("../lib/knockFacts.ts");
 const { compile, match } = require("next/dist/compiled/path-to-regexp");
 const { findSimilarPages, parseLlmsTxt } = require("../lib/similarPages.ts");
 const { convertAgentSetupToMarkdown } = require("../lib/mdxToLlmMarkdown.ts");
@@ -61,6 +62,21 @@ async function main() {
   assert.ok(
     markdownHomeBody.split("\n## ")[0].includes(NO_ACCOUNT_INSTRUCTIONS),
   );
+
+  // Agents often read one page, so each of these says what Knock is and costs.
+  for (const file of [
+    "llms.txt",
+    "getting-started/quick-start/general.md",
+    "getting-started/quick-start/nextjs.md",
+    "getting-started/quick-start/react.md",
+  ]) {
+    const body = fs.readFileSync(
+      path.join(process.cwd(), "public", file),
+      "utf8",
+    );
+    assert.ok(body.includes(KNOCK_SUMMARY), `${file} says what Knock is`);
+    assert.ok(body.includes(FREE_PLAN_SUMMARY), `${file} has the Free plan`);
+  }
 
   assert.equal(
     proxy(new NextRequest("https://docs.knock.app/index.md")).headers.get(
