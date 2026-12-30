@@ -6,9 +6,11 @@ import { Heading, Text, type TextProps } from "@telegraph/typography";
 import { ArrowRight, Check, Copy } from "lucide-react";
 import type { CSSProperties } from "react";
 
+import { trackCodingToolClicked } from "@/components/ui/AgentPromptActionButton";
 import { AnimatedDotGrid } from "@/components/ui/AnimatedDotGrid";
+import { SignupCommand } from "@/components/ui/SignupCommand";
 import { useClipboard } from "@/hooks/useClipboard";
-import { GET_STARTED_INTRO, SIGNUP_COMMAND } from "@/lib/getStarted";
+import { KNOCK_SETUP_PROMPT } from "@/lib/agentPrompts";
 import * as posthog from "@/lib/posthog";
 
 import "./KnockAiBanner.css";
@@ -17,39 +19,25 @@ type KnockAiBannerProps = {
   subheadingProps?: Omit<TextProps<"p">, "as" | "children">;
 };
 
-/** The signup command with a copy button. It scrolls sideways on a phone. */
-const SignupCommand = () => {
-  const router = useRouter();
-  const [isCopied, copy] = useClipboard(SIGNUP_COMMAND);
+/** Copies the same setup prompt as the header of the /agents page. */
+const CopyPromptButton = () => {
+  const [isCopied, copy] = useClipboard(KNOCK_SETUP_PROMPT);
 
   return (
-    <Stack
-      alignItems="center"
-      gap="2"
-      pl="3"
-      pr="1"
-      py="1"
-      border="px"
-      borderColor="gray-4"
-      borderRadius="2"
-      bg="surface-1"
-      style={{ maxWidth: "100%" }}
-      data-signup-command
+    <Button
+      size="1"
+      variant="outline"
+      onClick={() => {
+        copy();
+        trackCodingToolClicked("copy", {
+          source: "banner",
+          selection_method: "primary",
+        });
+      }}
+      leadingIcon={{ icon: isCopied ? Check : Copy, "aria-hidden": true }}
     >
-      <code className="knock-ai-banner__command">{SIGNUP_COMMAND}</code>
-      <Button
-        variant="ghost"
-        size="1"
-        aria-label="Copy the signup command"
-        onClick={() => {
-          copy();
-          posthog.track("signup-command-copied-client", {
-            path: router.asPath,
-          });
-        }}
-        icon={{ icon: isCopied ? Check : Copy, "aria-hidden": true }}
-      />
-    </Stack>
+      {isCopied ? "Copied" : "Copy prompt"}
+    </Button>
   );
 };
 
@@ -136,31 +124,24 @@ export const KnockAiBanner = ({ subheadingProps }: KnockAiBannerProps = {}) => {
           </Text>
         </Stack>
         <SignupCommand />
-        <Text as="p" size="1" color="gray" style={{ margin: 0 }}>
-          Creates a temporary Knock account, which Knock deletes after 24 hours
-          unless you claim it.{" "}
-          <Link
-            href={GET_STARTED_INTRO.link.href}
-            style={{ textDecoration: "underline" }}
+        <Stack alignItems="center" gap="2">
+          <Button
+            as={Link}
+            href="/agents"
+            onClick={() => {
+              posthog.track("agents-banner-clicked-client", {
+                path: router.asPath,
+              });
+            }}
+            size="1"
+            variant="solid"
+            color="accent"
+            trailingIcon={{ icon: ArrowRight, "aria-hidden": true }}
           >
-            Learn more
-          </Link>
-        </Text>
-        <Button
-          as={Link}
-          href="/agents"
-          onClick={() => {
-            posthog.track("agents-banner-clicked-client", {
-              path: router.asPath,
-            });
-          }}
-          size="1"
-          variant="solid"
-          color="accent"
-          trailingIcon={{ icon: ArrowRight, "aria-hidden": true }}
-        >
-          Get started
-        </Button>
+            Get started
+          </Button>
+          <CopyPromptButton />
+        </Stack>
       </Stack>
     </Box>
   );
