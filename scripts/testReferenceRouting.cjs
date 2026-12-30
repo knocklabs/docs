@@ -8,6 +8,7 @@ const {
   unstable_getResponseFromNextConfig,
 } = require("next/experimental/testing/server");
 const { getAtPointer } = require("../lib/jsonPointer.ts");
+const { expandJson } = require("../lib/sharedJson.ts");
 const {
   getResourcePaths,
   getSplitResourceData,
@@ -29,8 +30,9 @@ async function main() {
     const paths = await getResourcePaths(spec);
     for (const { params } of paths) {
       assert.deepEqual(params.slug, []);
-      const data = await getSplitResourceData(spec, params.resource);
-      assert.ok(data, params.resource);
+      const sharedData = await getSplitResourceData(spec, params.resource);
+      assert.ok(sharedData, params.resource);
+      const data = expandJson(sharedData);
       checkSchemaTargets(data.resource, data.schemas);
     }
   }

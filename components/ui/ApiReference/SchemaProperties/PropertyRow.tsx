@@ -1,39 +1,23 @@
 import Link from "next/link";
-import { Box, Stack } from "@telegraph/layout";
-import { Code, Text } from "@telegraph/typography";
-import { Button } from "@telegraph/button";
 import { ArrowRight } from "lucide-react";
 import { highlightResource } from "@/components/ui/Page/helpers";
 import Markdown from "react-markdown";
 import { MDX_COMPONENTS } from "@/lib/mdxComponents";
 
+// Styled in styles/repeated.css. A reference page has hundreds of rows, and
+// Telegraph components would repeat their styles inline on each one.
+
 const Header = ({ children }) => (
-  <Stack data-property-row-header alignItems="baseline" gap="1" mb="1">
-    {children}
-  </Stack>
+  <div className="property-header">{children}</div>
 );
 
-const Wrapper = ({ children }) => {
-  return (
-    <Stack direction="column" gap="0" data-property-row-wrapper>
-      {children}
-    </Stack>
-  );
-};
+const Wrapper = ({ children }) => (
+  <div className="property-rows">{children}</div>
+);
 
-const Container = ({ children }) => {
-  return (
-    <Box
-      borderBottom="px"
-      borderColor="gray-3"
-      data-property-row-container
-      pt="3"
-      pb="2"
-    >
-      {children}
-    </Box>
-  );
-};
+const Container = ({ children }) => (
+  <div className="property-row">{children}</div>
+);
 
 const Name = ({
   children,
@@ -42,43 +26,22 @@ const Name = ({
   children: React.ReactNode;
   href?: string;
 }) => {
-  if (href) {
-    // Plain navigation, unlike `Type`: content pages share a base path
-    // without sharing a page, so intercepting with `highlightResource`
-    // would swallow cross-page links like `/integrations/overview#sandbox-mode`
-    return (
-      <Text as={Link} href={href}>
-        <Code
-          as="span"
-          size="1"
-          weight="semi-bold"
-          variant="ghost"
-          color="accent"
-          style={{ textDecoration: "underline" }}
-        >
-          {children}
-        </Code>
-      </Text>
-    );
-  }
+  const name = <span className="property-name">{children}</span>;
 
-  return (
-    <Code as="span" size="1" weight="semi-bold" variant="ghost">
-      {children}
-    </Code>
+  // Plain navigation, unlike `Type`: content pages share a base path
+  // without sharing a page, so intercepting with `highlightResource`
+  // would swallow cross-page links like `/integrations/overview#sandbox-mode`
+  return href ? (
+    <Link className="property-link" href={href}>
+      {name}
+    </Link>
+  ) : (
+    name
   );
 };
 
 const Types = ({ children }) => (
-  <Stack
-    data-property-row-types
-    direction="row"
-    alignItems="center"
-    gap="1"
-    style={{ overflowX: "hidden" }}
-  >
-    {children}
-  </Stack>
+  <div className="property-types">{children}</div>
 );
 
 const Type = ({
@@ -122,129 +85,50 @@ const Type = ({
       }
     };
     return (
-      <Text as={Link} href={href} onClick={onClick}>
-        <Code
-          as="span"
-          size="0"
-          bg="gray-2"
-          px="1"
-          borderRadius="2"
-          color="accent"
-          weight="regular"
-          border="px"
-          borderColor="gray-5"
-        >
-          {children}
-        </Code>
-      </Text>
+      <Link className="property-link" href={href} onClick={onClick}>
+        <span className="property-type">{children}</span>
+      </Link>
     );
   }
 
-  return (
-    <Code
-      as="span"
-      size="0"
-      bg="gray-2"
-      px="1"
-      borderRadius="2"
-      color="default"
-      weight="regular"
-      border="px"
-      borderColor="gray-5"
-    >
-      {children}
-    </Code>
-  );
+  return <span className="property-type">{children}</span>;
 };
 
 const Description = ({ children }: { children: string }) => (
-  <Text
-    data-property-row-description
-    as="span"
-    size="1"
-    color="gray"
-    weight="regular"
-  >
+  <div className="property-description">
     <Markdown
       components={{
         // Spread the rest of our supported markdown elements
         ...MDX_COMPONENTS,
-        // override code elements with this style
-        code: ({ children }) => (
-          <Code
-            as="code"
-            bg="gray-2"
-            borderRadius="2"
-            color="gray"
-            borderColor="transparent"
-          >
-            {children}
-          </Code>
-        ),
+        // Drop the default code element's style in favor of this row's
+        code: ({ children }) => <code>{children}</code>,
       }}
     >
       {children}
     </Markdown>
-  </Text>
+  </div>
 );
 
-const Required = () => (
-  <Code
-    as="span"
-    ml="1"
-    size="0"
-    color="red"
-    px="1"
-    weight="regular"
-    variant="ghost"
-  >
-    Required
-  </Code>
-);
+const Required = () => <span className="property-required">Required</span>;
 
 const ExpandableButton = ({ children, isOpen, onClick }) => (
-  <Button
+  <button
+    type="button"
+    className="property-toggle"
+    aria-expanded={isOpen}
     onClick={onClick}
-    variant="ghost"
-    size="0"
-    color="gray"
-    px="1"
-    mt="2"
-    style={{
-      marginLeft: "calc(var(--tgph-spacing-1) * -1)",
-    }}
-    icon={{
-      icon: ArrowRight,
-      "aria-hidden": true,
-      style: {
-        transform: isOpen ? "rotate(90deg)" : "rotate(0deg)",
-        transition: "transform 0.2s ease",
-      },
-    }}
   >
+    <ArrowRight aria-hidden />
     {children}
-  </Button>
+  </button>
 );
 
 const ChildProperties = ({ children }) => (
-  <Box pl="2" mt="2">
-    {children}
-  </Box>
+  <div className="property-children">{children}</div>
 );
 
 const PropertyTag = ({ children }) => (
-  <Code
-    as="span"
-    size="0"
-    bg="gray-1"
-    px="1"
-    borderRadius="2"
-    weight="regular"
-    border="px"
-    borderColor="gray-3"
-  >
-    {children}
-  </Code>
+  <span className="property-tag">{children}</span>
 );
 
 const PropertyRow = Object.assign({

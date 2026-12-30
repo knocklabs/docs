@@ -13,38 +13,19 @@ export const TableElement = (props) => (
   />
 );
 
-export const ThElement = (props) => (
-  <Box
-    as="th"
-    p="2"
-    border="px"
-    borderColor="gray-4"
-    bg="gray-2"
-    {...props}
-    style={{
-      fontSize: "12px",
-      fontWeight: 600,
-      color: "var(--tgph-gray-12)",
-      lineHeight: "1.5",
-      ...props.style,
-    }}
-  />
+type CellProps = React.ComponentProps<"td"> & {
+  // react-markdown passes the syntax tree node, which isn't an HTML attribute
+  node?: unknown;
+};
+
+// Styled in styles/repeated.css. A long table has thousands of cells, and
+// Telegraph components would repeat their styles inline on each one.
+export const ThElement = ({ node: _node, ...props }: CellProps) => (
+  <th {...props} className="docs-cell docs-th" />
 );
 
-export const TdElement = (props) => (
-  <Box
-    as="td"
-    p="2"
-    border="px"
-    borderColor="gray-4"
-    {...props}
-    style={{
-      fontSize: "12px",
-      color: "var(--tgph-gray-12)",
-      lineHeight: "1.5",
-      ...props.style,
-    }}
-  />
+export const TdElement = ({ node: _node, ...props }: CellProps) => (
+  <td {...props} className="docs-cell" />
 );
 
 export const TheadElement = (props) => (

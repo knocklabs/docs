@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { GetStaticPaths, GetStaticProps } from "next";
 import {
   getSplitResourceData,
@@ -6,19 +7,25 @@ import {
   SidebarData,
   getResourcePaths,
 } from "@/lib/openApiSpec";
+import { expandJson, type SharedJson } from "@/lib/sharedJson";
 import { ApiReferenceLayout } from "@/components/api-reference";
 import { ResourceFullPage } from "@/components/api-reference";
 import { MAPI_REFERENCE_OVERVIEW_CONTENT } from "@/data/sidebars/mapiOverviewSidebar";
 
 interface ResourcePageProps {
   sidebarData: SidebarData;
-  resourceData: SplitResourceData;
+  sharedResourceData: SharedJson<SplitResourceData>;
 }
 
 export default function ResourcePage({
   sidebarData,
-  resourceData,
+  sharedResourceData,
 }: ResourcePageProps) {
+  const resourceData = useMemo(
+    () => sharedResourceData && expandJson(sharedResourceData),
+    [sharedResourceData],
+  );
+
   // Guard against undefined resourceData during client-side transitions
   if (!resourceData) {
     return null;
@@ -65,19 +72,19 @@ export const getStaticProps: GetStaticProps<ResourcePageProps> = async ({
 
   // All deep paths (methods, schemas, subresources) render the same resource page
   // The page handles scrolling to the correct section based on the URL
-  const [sidebarData, resourceData] = await Promise.all([
+  const [sidebarData, sharedResourceData] = await Promise.all([
     getSidebarData("mapi"),
     getSplitResourceData("mapi", resourceName),
   ]);
 
-  if (!resourceData) {
+  if (!sharedResourceData) {
     return { notFound: true };
   }
 
   return {
     props: {
       sidebarData,
-      resourceData,
+      sharedResourceData,
     },
     revalidate: 3600, // Revalidate every hour
   };
