@@ -47,7 +47,7 @@ const getStarted = convertGetStartedToMarkdown(`Before.
 
 After.`);
 assert.match(getStarted, /^Before\.\n\n {2}\*\*Get started with Knock\*\*\n/);
-assert.match(getStarted, /\n {2}knock signup --force\n/);
+assert.match(getStarted, /\n {2}npx @knocklabs\/cli@latest signup --force\n/);
 assert.match(
   getStarted,
   /-p type=public\n {2}NEXT_PUBLIC_KNOCK_API_KEY=\n {2}```/,

@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { Box } from "@telegraph/layout";
-import { Code, Heading, Text } from "@telegraph/typography";
+import { Heading, Text } from "@telegraph/typography";
 import { CodeBlock } from "@/components/ui/CodeBlock";
 import {
   GET_STARTED_INTRO,
@@ -10,12 +10,6 @@ import {
   SIGNUP_COMMAND,
 } from "@/lib/getStarted";
 import * as posthog from "@/lib/posthog";
-
-const InlineCode = ({ children }: { children: string }) => (
-  <Code as="code" color="blue" variant="ghost" px="0_5" data-tgph-code>
-    {children}
-  </Code>
-);
 
 /**
  * The signup command at the top of the docs home. The Markdown home is
@@ -51,10 +45,21 @@ export const HomeSignupCommand = () => {
         {SIGNUP_COMMAND}
       </CodeBlock>
       <Text as="p" size="1" color="gray" mt="2" mb="0">
-        Knock deletes the account after 24 hours unless you claim it with{" "}
-        <InlineCode>knock headless claim</InlineCode>. If you already have an
-        account, run <InlineCode>knock login</InlineCode> instead of{" "}
-        <InlineCode>knock signup</InlineCode>.
+        Knock deletes the account after 24 hours unless you{" "}
+        <Link
+          href="/cli/headless/claim"
+          style={{ textDecoration: "underline" }}
+        >
+          claim it
+        </Link>
+        . If you already have an account,{" "}
+        <Link
+          href="/cli/overview/authentication"
+          style={{ textDecoration: "underline" }}
+        >
+          log in
+        </Link>{" "}
+        instead.
       </Text>
     </Box>
   );

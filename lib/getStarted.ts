@@ -32,20 +32,23 @@ export const VALUES_TITLE = "Values your app needs";
 
 export const SETUP_TITLE = "Create a temporary account";
 
-/** Installs the CLI too, because the next steps need the `knock` command. */
-export const SIGNUP_COMMAND = [
-  "npm install -g @knocklabs/cli@latest",
-  "knock signup --force",
-].join("\n");
+/**
+ * Runs the CLI without installing it. The other commands in this block use it
+ * too, because the reader may not have the `knock` command. It pins `@latest`
+ * because npm can otherwise pick an older CLI that has no `signup`.
+ */
+const CLI = "npx @knocklabs/cli@latest";
+
+export const SIGNUP_COMMAND = `${CLI} signup --force`;
 
 export const SETUP_CODE = [
   "# No Knock account yet? Create a temporary one to get your keys.",
   "# AI agents: ask the user if they have a Knock account. If not, offer to run this.",
-  "# Already have one? Run `knock login` instead of `knock signup`.",
+  "# Already have one? Run `login` instead of `signup --force`.",
   SIGNUP_COMMAND,
   "",
   "# Knock deletes a temporary account after 24 hours unless a person claims it:",
-  "# knock headless claim --email=person@example.com",
+  `# ${CLI} headless claim --email=person@example.com`,
 ].join("\n");
 
 const VALUE_SOURCES: Record<
@@ -54,24 +57,22 @@ const VALUE_SOURCES: Record<
 > = {
   publicKey: {
     description: "Public API key, from `api_key` in the output of:",
-    command:
-      "knock mapi /api_keys/exchange -X POST --environment=production -p type=public",
+    command: `${CLI} mapi /api_keys/exchange -X POST --environment=production -p type=public`,
   },
   secretKey: {
     description:
       "Secret API key, for your backend only, from `api_key` in the output of:",
-    command:
-      "knock mapi /api_keys/exchange -X POST --environment=production -p type=secret",
+    command: `${CLI} mapi /api_keys/exchange -X POST --environment=production -p type=secret`,
   },
   feedChannelId: {
     description:
       "ID (not the key) of your in-app feed channel, from the output of:",
-    command: "knock channel list --json",
+    command: `${CLI} channel list --json`,
   },
   guideChannelId: {
     description:
       "ID (not the key) of your in-app guide channel, from the output of:",
-    command: "knock channel list --json",
+    command: `${CLI} channel list --json`,
   },
 };
 
