@@ -70,7 +70,23 @@ export default function Home() {
       <Page.Wrapper>
         <Page.FullSidebar content={PLATFORM_SIDEBAR} />
         <Page.Content>
-          <Page.ContentHeader title="Documentation" description={KNOCK_SUMMARY}>
+          <Page.ContentHeader
+            title="Documentation"
+            description={KNOCK_SUMMARY}
+            bottomContent={
+              <Text as="p" size="2" color="gray">
+                {FREE_PLAN_SUMMARY}{" "}
+                <a
+                  href={PRICING_URL}
+                  target="_blank"
+                  rel="noopener"
+                  style={{ textDecoration: "underline" }}
+                >
+                  See pricing.
+                </a>
+              </Text>
+            }
+          >
             <Text
               as={Link}
               href="/getting-started/what-is-knock"
@@ -83,17 +99,6 @@ export default function Home() {
                 Learn more.
               </Box>
             </Text>
-            <Box as="span" display="block" mt="1">
-              {FREE_PLAN_SUMMARY}{" "}
-              <a
-                href={PRICING_URL}
-                target="_blank"
-                rel="noopener"
-                style={{ textDecoration: "underline" }}
-              >
-                See pricing.
-              </a>
-            </Box>
           </Page.ContentHeader>
           <Stack
             direction="row"
