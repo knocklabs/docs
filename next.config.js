@@ -764,6 +764,137 @@ const nextConfig = {
         destination: "/getting-started/quick-start/general",
         permanent: false,
       },
+      {
+        source: "/mcp",
+        destination: "/ai/mcp-server",
+        permanent: false,
+      },
+      {
+        source: "/api",
+        destination: "/api-reference/overview",
+        permanent: false,
+      },
+      {
+        source: "/authentication",
+        destination: "/api-reference/overview/authentication",
+        permanent: false,
+      },
+      {
+        source: "/webhooks",
+        destination: "/developer-tools/outbound-webhooks/overview",
+        permanent: false,
+      },
+      {
+        source: "/pricing",
+        destination: "https://knock.app/pricing",
+        permanent: false,
+      },
+      {
+        source: "/pricing.md",
+        destination: "https://knock.app/pricing.md",
+        permanent: false,
+      },
+      // Pages agents ask for that never existed (from Profound)
+      {
+        source: "/in-app-ui/message-statuses",
+        destination: "/messages/statuses",
+        permanent: false,
+      },
+      {
+        source: "/in-app-ui/message-engagement-statuses",
+        destination: "/messages/statuses",
+        permanent: false,
+      },
+      {
+        source: "/send-notifications/delivery-status",
+        destination: "/messages/statuses",
+        permanent: false,
+      },
+      {
+        source: "/concepts/message-statuses",
+        destination: "/messages/statuses",
+        permanent: false,
+      },
+      {
+        source: "/concepts/batching",
+        destination: "/workflows/functions/batch",
+        permanent: false,
+      },
+      {
+        source: "/designing-workflows/batch-step",
+        destination: "/workflows/functions/batch",
+        permanent: false,
+      },
+      {
+        source: "/designing-workflows/digest-function",
+        destination: "/workflows/functions/batch",
+        permanent: false,
+      },
+      {
+        source: "/send-notifications/send-windows",
+        destination: "/workflows/send-windows",
+        permanent: false,
+      },
+      {
+        source: "/concepts/send-windows",
+        destination: "/workflows/send-windows",
+        permanent: false,
+      },
+      {
+        source: "/send-notifications/broadcasts",
+        destination: "/broadcasts/overview",
+        permanent: false,
+      },
+      {
+        source: "/concepts/channel-groups",
+        destination: "/integrations/channel-groups",
+        permanent: false,
+      },
+      {
+        source: "/concepts/templates",
+        destination: "/template-editor/overview",
+        permanent: false,
+      },
+      {
+        source: "/concepts/partials",
+        destination: "/template-editor/partials/overview",
+        permanent: false,
+      },
+      {
+        source: "/concepts/branding",
+        destination: "/template-editor/branding",
+        permanent: false,
+      },
+      {
+        source: "/preferences/default-preferences",
+        destination: "/preferences/overview",
+        permanent: false,
+      },
+      {
+        source: "/in-app-ui/react/slackkit",
+        destination: "/in-app-ui/react/slack-kit",
+        permanent: false,
+      },
+      {
+        source: "/manage-your-account/plans",
+        destination: "/manage-your-account/knock-plans",
+        permanent: false,
+      },
+      {
+        source: "/manage-your-account/billing",
+        destination: "/manage-your-account/knock-plans",
+        permanent: false,
+      },
+      {
+        source: "/manage-your-account/billing-and-usage",
+        destination: "/manage-your-account/knock-plans",
+        permanent: false,
+      },
+      {
+        source: "/manage-your-account/billing-and-plans",
+        destination: "/manage-your-account/knock-plans",
+        permanent: false,
+      },
       // RFC 9727: docs is a discovery host; canonical API catalog lives on knock.app.
       // Permanent redirect (308) keeps a single source of truth for the catalog.
       {
