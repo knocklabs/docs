@@ -5,25 +5,13 @@ tags: ["version control", "branches", "environments", "commits"]
 section: Version control
 ---
 
-<Callout
-  type="info"
-  title="Branches require environments."
-  text={
-    <>
-      Branches are created from your development environment, so you need to{" "}
-      <a href="/version-control/environments#enable-environments">
-        enable environments
-      </a>{" "}
-      before you can use them.
-    </>
-  }
-/>
-
 ## What are branches in Knock?
 
-Branches in Knock are a way to isolate changes to your Knock resources, like workflows, layouts, and guides. They're like sandboxes for your changes, allowing you to make changes to your versionable resources without affecting the `main` branch (your `development` environment), or other branches in your account.
+Branches in Knock are a way to isolate changes to your Knock resources, like workflows, layouts, and guides. They're like sandboxes for your changes, allowing you to make changes to your versionable resources without affecting the `main` branch (an environment), or other branches in your account.
 
 Knock branches are conceptually similar to Git branches, and are designed to be used in a similar way as part of your development workflow with Knock. You can create a branch, make changes to your resources, and merge those changes into the main branch when you're ready. Your Knock branches can mirror your Git branches, so that you can coordinate feature changes between your application and Knock.
+
+By default, branches can be created from any [environment](/version-control/environments). When the [**Modify resources in any environment**](/version-control/environments#modify-resources-in-any-environment) setting has been disabled for your account, branches can only be created from your development environment.
 
 Branches are a completely optional feature in Knock. If you don't use branches, you can still use Knock's [commit model](/version-control/commits) to version changes to your resources [in isolated environments](/version-control/environments).
 
@@ -31,7 +19,7 @@ Branches are a completely optional feature in Knock. If you don't use branches, 
 
 **In the dashboard**
 
-You can create a new branch in the Knock dashboard by going to the **Branches** page in your account settings and clicking the "Create branch" button. Alternatively, you can type into the branch selector at the top of the Knock dashboard to quickly create a new branch. By default, you'll be on the `main` branch.
+You can create a new branch in the Knock dashboard by going to the **Branches** page in your account settings and clicking the "Create branch" button. Alternatively, you can type into the branch selector at the top of the Knock dashboard to quickly create a new branch from your current environment. By default, you'll be on the `main` branch.
 
 <br />
 <figure className="text-center">
@@ -47,8 +35,18 @@ You can create a new branch in the Knock dashboard by going to the **Branches** 
 
 **In the CLI**
 
-```bash title="Creating a new branch in the CLI"
+You can use the [Knock CLI](/developer-tools/knock-cli) to create a branch from your account's default environment:
+
+```bash title="Creating a new branch from the default environment in the CLI"
 knock branch create my-branch
+```
+
+When environments have been enabled for your account, this will create a branch from development. Otherwise, this will create a branch from production.
+
+To create a branch from an environment other than your account's default, use the `--environment` flag:
+
+```bash title="Creating a new branch from a given environment in the CLI"
+knock branch create my-branch --environment production
 ```
 
 ## Making changes on a branch
@@ -87,7 +85,7 @@ If you need to overwrite existing content in Knock (for example, when local chan
 
 When `main` moves ahead while you're working on a branch, you can rebase the branch to bring in the latest changes from `main` while preserving your branch's commits. Rebase updates your branch in place. It does not promote your branch's changes to `main` — use [merge](#merging-changes-from-a-branch) for that.
 
-Rebasing always syncs a branch onto `main` in the `development` environment. You cannot rebase onto staging, production, or another branch.
+Rebasing always syncs a branch onto `main` in the environment from which the branch was created. You cannot rebase onto a different environment or another branch.
 
 **In the dashboard**
 
@@ -160,7 +158,7 @@ knock branch delete my-branch
 
 ## Working with branches in the API
 
-Branches are fully supported in the Knock API so that you can execute workflows, create users, and manage preferences in a branch-specific environment. When making requests to the API for your branch, you **must use the API key for your `development` environment**, along with a special `X-Knock-Branch` header to specify the branch you want to work with.
+Branches are fully supported in the Knock API so that you can execute workflows, create users, and manage preferences in a branch-specific environment. When making requests to the API for your branch, you **must use the API key for the environment the branch was created from**, along with a special `X-Knock-Branch` header to specify the branch you want to work with.
 
 ```bash title="Specifying a branch in the API"
 curl -X POST "https://api.knock.app/v1/workflows/my-workflow/trigger" \
@@ -226,38 +224,60 @@ Similarly, [audience](/recipients/audiences) membership changes in the main bran
 
 There are a few limitations to branches in Knock:
 
-- Branches are **only** available in the `development` environment.
-- Rebase is **only** available in the `development` environment and always targets `main`.
+- When the [**Modify resources in any environment**](/version-control/environments#modify-resources-in-any-environment) setting has been disabled for your account, branches can only be created from your development environment.
+- Rebase always targets `main`.
 - Rebase uses automatic branch-wins resolution. Knock does not provide per-field merge or conflict resolution during rebase.
 - Rebase may be blocked when you have unpublished changes on shared resources where `main` has moved ahead. Commit or discard those drafts before rebasing.
 - If you have merge conflicts on a resource that is part of a branch, you can rebase the branch to absorb non-conflicting changes from `main`, or resolve the conflicts outside of the dashboard via the CLI in order to continue.
 - [Audiences](/recipients/audiences) cannot be created or updated on a branch.
 - [Goals](/analytics/goals) cannot be created, updated, or attached on a branch.
+- Merging a branch that contains commits modifying [message types](/guides/message-types/overview) will affect every environment, as message types are shared across all environments and are never promoted.
 - Branches are not supported for [sources](/integrations/sources/overview).
 - Branches are not supported for [webhooks](/integrations/webhook/overview).
+- Branch slugs must be unique across all environments. For example, you cannot create a branch named `feat-branch` from development if there is already a branch named `feat-branch` that was created from production.
 
 ## Frequently asked questions
 
 <AccordionGroup>
-  <Accordion title="What is the difference between a branch and an environment?" anchorSlug="faq-branch-vs-environment">
+  <Accordion
+    title="What is the difference between a branch and an environment?"
+    anchorSlug="faq-branch-vs-environment"
+  >
     A branch is a way to isolate changes to your Knock resources. It's like a
     sandbox for your changes.
   </Accordion>
-  <Accordion title="What channel settings are used for a branch?" anchorSlug="faq-branch-channel-settings">
-    Branches will always use the channel settings configured for the `development` environment (the `main` branch).
+  <Accordion
+    title="What channel settings are used for a branch?"
+    anchorSlug="faq-branch-channel-settings"
+  >
+    Branches will always use the channel settings configured for the environment
+    from which they were created. For example, if you create a branch from
+    `development`, it will use the same channel settings as `development`.
   </Accordion>
-  <Accordion title="Can I block changes being made directly to my development environment?" anchorSlug="faq-block-direct-development-changes">
+  <Accordion
+    title="Can I block changes being made directly to my development environment?"
+    anchorSlug="faq-block-direct-development-changes"
+  >
     No, you cannot yet block changes being made directly to your development
     environment. However, we're considering this feature and would love to hear
     your use case if you'd like to see this feature. Please [get in
     touch](mailto:support@knock.app) and we can discuss your use case further.
   </Accordion>
-  <Accordion title="Can I put an approval process in place before merging changes from a branch into the main branch?" anchorSlug="faq-branch-merge-approval-process">
+  <Accordion
+    title="Can I put an approval process in place before merging changes from a branch into the main branch?"
+    anchorSlug="faq-branch-merge-approval-process"
+  >
     No, there's not currently a way to put a review process in place before
     merging changes from a branch into the main branch.
   </Accordion>
-  <Accordion title="Is there a limit to the number of branches I can have in my account?" anchorSlug="faq-branch-limit-per-account">
+  <Accordion
+    title="Is there a limit to the number of branches I can have in my account?"
+    anchorSlug="faq-branch-limit-per-account"
+  >
     No, there's no limit to the number of branches you can have in your account.
   </Accordion>
-
+  <Accordion title="What happens to my branches when I delete an environment?">
+    When you delete an environment, all existing branches that were previously
+    created from that environment will be automatically deleted.
+  </Accordion>
 </AccordionGroup>
