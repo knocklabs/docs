@@ -24,7 +24,7 @@ export const PREFERRED_CODING_TOOL_CHANGE_EVENT =
 export type AgentPromptAction = "copy" | CodingToolValue;
 
 type AgentPromptTrack = {
-  source: "hero" | "skill_card" | "banner";
+  source: "hero" | "skill_card" | "banner" | "homepage";
   skill_name?: string;
 };
 
