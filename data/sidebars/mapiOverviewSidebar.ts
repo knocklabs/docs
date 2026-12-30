@@ -6,6 +6,7 @@ import { SidebarSection } from "../types";
 export const RESOURCE_ORDER = [
   "analytics",
   "api_keys",
+  "api_logs",
   "assets",
   "audiences",
   "audit_logs",
