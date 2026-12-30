@@ -56,8 +56,6 @@ export interface Props {
   className?: string;
   children?: any;
   title?: string;
-  /** Runs after the copy button copies the code. */
-  onCopyClick?: () => void;
 }
 
 export const CodeBlock: React.FC<Props> = ({
@@ -66,7 +64,6 @@ export const CodeBlock: React.FC<Props> = ({
   language,
   languages,
   setLanguage,
-  onCopyClick,
   ...props
 }) => {
   const fenceLanguage = getLanguageFromClassName(className);
@@ -198,10 +195,7 @@ export const CodeBlock: React.FC<Props> = ({
           <Button
             variant="ghost"
             size="0"
-            onClick={() => {
-              setCopied();
-              onCopyClick?.();
-            }}
+            onClick={setCopied}
             px="1"
             icon={{
               icon: isCopied ? Check : Copy,
