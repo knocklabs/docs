@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/CodingToolIcon";
 import { useClipboard } from "@/hooks/useClipboard";
 import { KNOCK_SETUP_PROMPT } from "@/lib/agentPrompts";
-import { GET_STARTED_INTRO, SIGNUP_COMMAND } from "@/lib/getStarted";
+import { CLI_STEPS } from "@/lib/getStarted";
 import {
   FREE_PLAN_SUMMARY,
   KNOCK_SUMMARY,
@@ -23,6 +23,12 @@ import {
 import * as posthog from "@/lib/posthog";
 
 import "./HomeHero.css";
+
+/**
+ * Leaves out the comments, because zsh, the default shell on a Mac, tries to
+ * run a pasted comment as a command.
+ */
+const CLI_COMMANDS = CLI_STEPS.map(({ command }) => command).join("\n");
 
 type SetupMethod = "prompt" | "cli";
 
@@ -41,12 +47,12 @@ const highlightUrls = (text: string): ReactNode[] =>
     ),
   );
 
-/** Card with the setup prompt and the signup command, one tab each. */
+/** Card with the setup prompt and the CLI setup steps, one tab each. */
 const SetupCard = () => {
   const router = useRouter();
   const [method, setMethod] = useState<SetupMethod>("prompt");
   const [isPromptCopied, copyPrompt] = useClipboard(KNOCK_SETUP_PROMPT);
-  const [isCommandCopied, copyCommand] = useClipboard(SIGNUP_COMMAND);
+  const [isCommandCopied, copyCommands] = useClipboard(CLI_COMMANDS);
 
   return (
     <Tabs
@@ -101,21 +107,20 @@ const SetupCard = () => {
         ) : (
           <Button.Root
             key="cli"
+            aria-label="Copy the CLI commands"
             size="1"
             variant="outline"
             rounded="full"
             px="3"
             onClick={() => {
-              copyCommand();
+              copyCommands();
               posthog.track("signup-command-copied-client", {
                 path: router.asPath,
               });
             }}
           >
+            <Button.Text>{isCommandCopied ? "Copied" : "Copy"}</Button.Text>
             <Button.Icon icon={isCommandCopied ? Check : Copy} aria-hidden />
-            <Button.Text>
-              {isCommandCopied ? "Copied" : "Copy command"}
-            </Button.Text>
           </Button.Root>
         )}
       </Stack>
@@ -125,17 +130,15 @@ const SetupCard = () => {
           <p className="home-hero__code">{highlightUrls(KNOCK_SETUP_PROMPT)}</p>
         </Tabs.Panel>
         <Tabs.Panel value="cli" forceMount style={PANEL_STYLE}>
-          <p className="home-hero__code">{SIGNUP_COMMAND}</p>
-          <Text as="p" size="1" color="gray" mt="4">
-            Creates a temporary Knock account, which Knock deletes after 24
-            hours unless you claim it.{" "}
-            <Link
-              href={GET_STARTED_INTRO.link.href}
-              style={{ textDecoration: "underline" }}
-            >
-              Learn more
-            </Link>
-          </Text>
+          <Stack direction="column" gap="4">
+            {CLI_STEPS.map(({ comment, command }) => (
+              <p key={command} className="home-hero__code">
+                <span className="home-hero__comment"># {comment}</span>
+                {"\n"}
+                <span className="home-hero__command">{command}</span>
+              </p>
+            ))}
+          </Stack>
         </Tabs.Panel>
       </Box>
     </Tabs>

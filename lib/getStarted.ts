@@ -41,6 +41,18 @@ const CLI = "npx -y @knocklabs/cli@latest";
 
 export const SIGNUP_COMMAND = `${CLI} signup --force`;
 
+/** Steps for the "CLI" tab in the homepage header. */
+export const CLI_STEPS: { comment: string; command: string }[] = [
+  {
+    comment: "Create a temporary account (claim within 24 hours)",
+    command: SIGNUP_COMMAND,
+  },
+  {
+    comment: "Set up Knock in your project",
+    command: `${CLI} init --knock-dir=knock`,
+  },
+];
+
 export const SETUP_CODE = [
   "# No Knock account yet? Create a temporary one to get your keys.",
   "# AI agents: ask the user if they have a Knock account. If not, offer to run this.",
