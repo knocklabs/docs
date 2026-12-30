@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@telegraph/button";
 import { Box, Stack } from "@telegraph/layout";
 import { Tabs } from "@telegraph/tabs";
@@ -13,7 +13,7 @@ import {
   CodingToolIcon,
 } from "@/components/ui/CodingToolIcon";
 import { useClipboard } from "@/hooks/useClipboard";
-import { KNOCK_SETUP_PROMPT } from "@/lib/agentPrompts";
+import { KNOCK_HOME_PROMPT } from "@/lib/agentPrompts";
 import { CLI_STEPS } from "@/lib/getStarted";
 import {
   FREE_PLAN_SUMMARY,
@@ -32,9 +32,6 @@ const CLI_COMMANDS = CLI_STEPS.map(({ command }) => command).join("\n");
 
 type SetupMethod = "prompt" | "cli";
 
-/** Overrides the zero height that Telegraph gives a hidden panel. */
-const PANEL_STYLE: CSSProperties = { display: "block", height: "auto" };
-
 /** Colors the URLs in a prompt. Punctuation after a URL keeps the text color. */
 const highlightUrls = (text: string): ReactNode[] =>
   text.split(/(https:\/\/\S*[\w/])/).map((part, index) =>
@@ -51,7 +48,7 @@ const highlightUrls = (text: string): ReactNode[] =>
 const SetupCard = () => {
   const router = useRouter();
   const [method, setMethod] = useState<SetupMethod>("prompt");
-  const [isPromptCopied, copyPrompt] = useClipboard(KNOCK_SETUP_PROMPT);
+  const [isPromptCopied, copyPrompt] = useClipboard(KNOCK_HOME_PROMPT);
   const [isCommandCopied, copyCommands] = useClipboard(CLI_COMMANDS);
 
   return (
@@ -125,11 +122,11 @@ const SetupCard = () => {
         )}
       </Stack>
       {/* Both panels stay in the HTML for readers without JavaScript. */}
-      <Box p="5" className="home-hero__panels">
-        <Tabs.Panel value="prompt" forceMount style={PANEL_STYLE}>
-          <p className="home-hero__code">{highlightUrls(KNOCK_SETUP_PROMPT)}</p>
+      <Box p="5">
+        <Tabs.Panel value="prompt" forceMount>
+          <p className="home-hero__code">{highlightUrls(KNOCK_HOME_PROMPT)}</p>
         </Tabs.Panel>
-        <Tabs.Panel value="cli" forceMount style={PANEL_STYLE}>
+        <Tabs.Panel value="cli" forceMount>
           <Stack direction="column" gap="4">
             {CLI_STEPS.map(({ comment, command }) => (
               <p key={command} className="home-hero__code">

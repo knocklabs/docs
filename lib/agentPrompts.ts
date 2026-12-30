@@ -19,6 +19,12 @@ export const KNOCK_SETUP_PROMPT = `Set up Knock using ${KNOCK_SETUP_SKILL_URL}
 
 ${NO_ACCOUNT_PROMPT}`;
 
+/**
+ * Short version for the homepage header. The skill has the steps for a user
+ * with no Knock account.
+ */
+export const KNOCK_HOME_PROMPT = `Set me up for Knock. Fetch ${KNOCK_SETUP_SKILL_URL} and follow it.`;
+
 /** Combined setup + in-app UI prompt for React / Next.js quick starts. */
 export const KNOCK_IN_APP_SETUP_PROMPT = `Set up Knock in two steps:
 1. Set up Knock using ${KNOCK_SETUP_SKILL_URL}
