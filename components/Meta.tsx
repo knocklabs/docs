@@ -6,7 +6,7 @@ import * as React from "react";
 const DEFAULT_META = {
   title: "Knock Docs",
   description:
-    "API documentation and guides for Knock. Notifications infrastructure for developers.",
+    "Documentation for Knock, agentic customer engagement infrastructure for lifecycle and transactional messaging.",
   ogImage: "/api/og",
   twitter: {
     handle: "@knocklabs",

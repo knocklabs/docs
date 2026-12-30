@@ -23,6 +23,11 @@ import {
   REACT_SIDEBAR,
 } from "../data/sidebars/inAppSidebar";
 import { NO_ACCOUNT_INSTRUCTIONS } from "../lib/agentPrompts";
+import {
+  FREE_PLAN_SUMMARY,
+  KNOCK_SUMMARY,
+  PRICING_URL,
+} from "../lib/knockFacts";
 import { convertMdxForLlm } from "../lib/mdxToLlmMarkdown";
 import { getReferenceSummary } from "./referenceIndex";
 
@@ -294,10 +299,14 @@ async function generateAllLlmsFiles() {
     // Initialize content arrays
     const indexContent = [
       "# Knock Documentation\n",
+      `${KNOCK_SUMMARY}\n`,
+      `${FREE_PLAN_SUMMARY} See [Knock pricing](${PRICING_URL}).\n`,
       `${NO_ACCOUNT_INSTRUCTIONS}\n`,
     ];
     const fullContent = [
       "# Knock Documentation\n",
+      `${KNOCK_SUMMARY}\n`,
+      `${FREE_PLAN_SUMMARY} See [Knock pricing](${PRICING_URL}).\n`,
       `${NO_ACCOUNT_INSTRUCTIONS}\n`,
     ];
 
