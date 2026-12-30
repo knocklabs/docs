@@ -43,17 +43,34 @@ export function parseRelatedPages(data: unknown): RelatedPage[] {
   return pages;
 }
 
+/**
+ * Pages to suggest for a path that doesn't exist. Tries the pages with a similar
+ * URL first, then falls back to search.
+ */
 export async function fetchRelatedPages(
-  query: string,
+  path: string,
   signal: AbortSignal,
 ): Promise<RelatedPage[]> {
+  const similar = await fetchPages(
+    `/api/similar-pages?path=${encodeURIComponent(path)}`,
+    { signal },
+  );
+  if (similar.length > 0 || signal.aborted) return similar;
+
+  return fetchPages("/api/search", {
+    method: "POST",
+    body: JSON.stringify({ query: path }),
+    headers: { "Content-Type": "application/json" },
+    signal,
+  });
+}
+
+async function fetchPages(
+  url: string,
+  options: RequestInit,
+): Promise<RelatedPage[]> {
   try {
-    const response = await fetch("/api/search", {
-      method: "POST",
-      body: JSON.stringify({ query }),
-      headers: { "Content-Type": "application/json" },
-      signal,
-    });
+    const response = await fetch(url, options);
     if (!response.ok) return [];
     return parseRelatedPages(await response.json());
   } catch {

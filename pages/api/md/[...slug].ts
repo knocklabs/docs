@@ -2,11 +2,27 @@ import { NextApiRequest, NextApiResponse } from "next";
 import { readFile } from "fs/promises";
 import path from "path";
 import { addAgentMarkdownHeader } from "../../../lib/agentPrompts";
+import { similarDocsPages } from "../../../lib/similarPages";
 
-const NOT_FOUND_CONTENT = `# 404 - Page not found
+async function notFoundContent(requestedPath: string): Promise<string> {
+  const pages = await similarDocsPages(requestedPath);
+  const similar = pages.map(
+    ({ title, url, description }) =>
+      `- [${title}](${url}.md)${description && `: ${description}`}`,
+  );
+
+  return `# 404 - Page not found
 
 The requested page does not exist or has been moved.
+${
+  similar.length > 0
+    ? `
+## Similar pages
 
+${similar.join("\n")}
+`
+    : ""
+}
 ## Recovery options
 
 - **Documentation home:** [/](/) - Start from the documentation homepage
@@ -21,6 +37,7 @@ The requested page does not exist or has been moved.
 2. Each page is available in Markdown format by appending \`.md\` to the URL
 3. Use the search API to find relevant content by keyword
 `;
+}
 
 export default async function handler(
   req: NextApiRequest,
@@ -104,5 +121,5 @@ export default async function handler(
   return res
     .status(404)
     .setHeader("Content-Type", "text/markdown; charset=utf-8")
-    .send(req.method === "HEAD" ? "" : NOT_FOUND_CONTENT);
+    .send(req.method === "HEAD" ? "" : await notFoundContent(requestedPath));
 }
