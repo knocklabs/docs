@@ -10,6 +10,7 @@ import { writeFile, mkdir } from "fs/promises";
 import { API_REFERENCE_OVERVIEW_CONTENT } from "../data/sidebars/apiOverviewSidebar";
 import { MAPI_REFERENCE_OVERVIEW_CONTENT } from "../data/sidebars/mapiOverviewSidebar";
 import { getAtPointer } from "../lib/jsonPointer";
+import { shareJson } from "../lib/sharedJson";
 import {
   buildSchemaReferences,
   buildSidebarData,
@@ -289,7 +290,7 @@ async function splitSpec(specName: SpecName): Promise<void> {
 
     // Write to file
     const outputPath = `${outputDir}/${resourceName}.json`;
-    await writeFile(outputPath, JSON.stringify(splitData));
+    await writeFile(outputPath, JSON.stringify(shareJson(splitData)));
     console.log(`    -> ${outputPath}`);
   }
 

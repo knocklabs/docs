@@ -1,5 +1,6 @@
 import React, { useCallback, useContext, useEffect, useState } from "react";
 import type { GetStaticProps } from "next";
+import Link from "next/link";
 import { Box, Stack } from "@telegraph/layout";
 import { Heading, Text } from "@telegraph/typography";
 import { Button } from "@telegraph/button";
@@ -36,12 +37,14 @@ import {
 } from "@/components/ui/CodingToolIcon";
 import { ContentCard } from "@/components/ui/OverviewContent/Blocks";
 import { Section } from "@/components/ui/OverviewContent/Section";
+import { SignupCommand } from "@/components/ui/SignupCommand";
 import { useClipboard } from "@/hooks/useClipboard";
 import {
   buildSkillPrompt,
   fetchAgentSkills,
   type AgentSkill,
 } from "@/lib/agentSkills";
+import { GET_STARTED_INTRO } from "@/lib/getStarted";
 
 type AgentsPageProps = {
   skills: AgentSkill[];
@@ -310,6 +313,23 @@ export default function AgentsPage({ skills }: AgentsPageProps) {
 
         <Box mx="auto" px="6" pb="9" w="full" style={{ maxWidth: "1080px" }}>
           <Section.Container style={{ marginTop: 0 }}>
+            <Section.Header title="Get started" id="get-started" />
+            <Stack direction="column" alignItems="flex-start" gap="3">
+              <SignupCommand />
+              <Text as="p" size="2" color="gray" style={{ margin: 0 }}>
+                Creates a temporary Knock account, which Knock deletes after 24
+                hours unless you claim it.{" "}
+                <Link
+                  href={GET_STARTED_INTRO.link.href}
+                  style={{ textDecoration: "underline" }}
+                >
+                  Learn more
+                </Link>
+              </Text>
+            </Stack>
+          </Section.Container>
+
+          <Section.Container>
             <Section.Header title="Plugins" id="plugins" />
             <Section.Content
               className="md-one-column"
