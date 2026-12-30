@@ -28,6 +28,7 @@ import {
   BuildingBlock,
 } from "@/components/ui/OverviewContent/Blocks";
 import { Section } from "@/components/ui/OverviewContent/Section";
+import { HomeSignupCommand } from "@/components/ui/HomeSignupCommand";
 import { KnockAiBanner } from "@/components/ui/KnockAiBanner";
 import {
   FREE_PLAN_SUMMARY,
@@ -100,6 +101,7 @@ export default function Home() {
               </Box>
             </Text>
           </Page.ContentHeader>
+          <HomeSignupCommand />
           <Stack
             direction="row"
             gap="6"

@@ -32,12 +32,17 @@ export const VALUES_TITLE = "Values your app needs";
 
 export const SETUP_TITLE = "Create a temporary account";
 
+/** Installs the CLI too, because the next steps need the `knock` command. */
+export const SIGNUP_COMMAND = [
+  "npm install -g @knocklabs/cli@latest",
+  "knock signup --force",
+].join("\n");
+
 export const SETUP_CODE = [
   "# No Knock account yet? Create a temporary one to get your keys.",
   "# AI agents: ask the user if they have a Knock account. If not, offer to run this.",
   "# Already have one? Run `knock login` instead of `knock signup`.",
-  "npm install -g @knocklabs/cli@latest",
-  "knock signup --force",
+  SIGNUP_COMMAND,
   "",
   "# Knock deletes a temporary account after 24 hours unless a person claims it:",
   "# knock headless claim --email=person@example.com",
