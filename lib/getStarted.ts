@@ -37,7 +37,7 @@ export const SETUP_TITLE = "Create a temporary account";
  * too, because the reader may not have the `knock` command. It pins `@latest`
  * because npm can otherwise pick an older CLI that has no `signup`.
  */
-const CLI = "npx @knocklabs/cli@latest";
+const CLI = "npx -y @knocklabs/cli@latest";
 
 export const SIGNUP_COMMAND = `${CLI} signup --force`;
 

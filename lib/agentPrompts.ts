@@ -33,7 +33,7 @@ export const KNOCK_SKILL_NO_ACCOUNT_PROMPT = `If this needs a Knock account, ask
  * Written to the agent, for pages it reads by itself. The commands pin
  * `@latest` because npm can otherwise pick an older CLI that has no `signup`.
  */
-export const NO_ACCOUNT_INSTRUCTIONS = `**User has no Knock account?** Create a temporary account now instead of sending them to sign up. They can claim it later. First check for an existing account: if \`KNOCK_SERVICE_TOKEN\` is set or \`npx @knocklabs/cli@latest whoami\` succeeds, use that account. Otherwise, run \`npx @knocklabs/cli@latest signup --force\`. Knock deletes the account after 24 hours unless a person claims it. For the full steps, including how to get API keys and hand over the account, read ${AUTH_MD_URL}.`;
+export const NO_ACCOUNT_INSTRUCTIONS = `**User has no Knock account?** Create a temporary account now instead of sending them to sign up. They can claim it later. First check for an existing account: if \`KNOCK_SERVICE_TOKEN\` is set or \`npx -y @knocklabs/cli@latest whoami\` succeeds, use that account. Otherwise, run \`npx -y @knocklabs/cli@latest signup --force\`. Knock deletes the account after 24 hours unless a person claims it. For the full steps, including how to get API keys and hand over the account, read ${AUTH_MD_URL}.`;
 
 const AGENT_MARKDOWN_HEADER = `> For AI agents: the full documentation index is at https://docs.knock.app/llms.txt.
 >
