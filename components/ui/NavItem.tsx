@@ -1,4 +1,3 @@
-import { Text, type TextProps } from "@telegraph/typography";
 import Link from "next/link";
 import {
   highlightResource,
@@ -6,7 +5,6 @@ import {
   stripTrailingSlash,
   updateNavStyles,
 } from "./Page/helpers";
-import { Stack, type StackProps } from "@telegraph/layout";
 import { useSidebar } from "./Page/Sidebar";
 import { useMobileSidebar } from "./Page/MobileSidebar";
 
@@ -14,18 +12,16 @@ type NavItemProps = {
   href: string;
   isActive: boolean;
   children: React.ReactNode;
-  samePageRouting?: boolean;
-  containerProps?: Omit<StackProps<typeof Link>, "as" | "href">;
-  className?: string;
-} & Omit<TextProps<"span">, "as">;
+  isTopLevel?: boolean;
+};
 
+// Styled in styles/repeated.css. Telegraph components would repeat their
+// styles inline on every link.
 const NavItem = ({
   href,
   isActive,
   children,
-  containerProps = {},
-  className,
-  ...textProps
+  isTopLevel = false,
 }: NavItemProps) => {
   const { samePageRouting, currentResourcePath } = useSidebar();
   const { isOpen: isMobileSidebarOpen, closeSidebar: closeMobileSidebar } =
@@ -48,54 +44,17 @@ const NavItem = ({
     }
   };
 
-  const textPropsWithoutStyle = { ...textProps };
-  delete textPropsWithoutStyle.style;
-
-  // Pin the element on Telegraph prop spreads. Inferring it from every
-  // possible style and HTML prop is especially expensive for TypeScript.
   return (
-    <Stack<typeof Link>
-      display="inline-flex"
-      w="full"
-      direction="row"
-      align="center"
-      gap="2"
-      px="1"
-      py="1"
-      className={`nav-item ${className ?? ""}`}
-      style={{
-        textDecoration: "none",
-        display: "block",
-        textOverflow: "ellipsis",
-        overflow: "hidden",
-      }}
-      borderRadius="2"
+    <Link
+      className={isTopLevel ? "nav-item nav-item--top-level" : "nav-item"}
       data-active={isActive}
       data-resource-path={stripTrailingSlash(href)}
-      {...containerProps}
-      as={Link}
       prefetch={false}
       href={stripTrailingSlash(href)}
       onClick={onClick}
     >
-      <Text<"span">
-        as="span"
-        weight="medium"
-        style={
-          {
-            fontSize: "13px",
-            textWrap: "nowrap",
-            // Easy way to vertically align the text
-            verticalAlign: "text-bottom",
-            "--color": isActive ? "var(--tgph-gray-12)" : "var(--tgph-gray-11)",
-            ...(textProps.style || {}),
-          } as unknown as React.CSSProperties
-        }
-        {...textPropsWithoutStyle}
-      >
-        {children}
-      </Text>
-    </Stack>
+      <span>{children}</span>
+    </Link>
   );
 };
 

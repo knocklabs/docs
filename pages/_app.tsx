@@ -20,6 +20,7 @@ import * as gtag from "../lib/gtag";
 import "@algolia/autocomplete-theme-classic";
 import "../styles/index.css";
 import "../styles/global.css";
+import "../styles/repeated.css";
 import "../styles/responsive.css";
 import App, { AppContext, AppInitialProps, AppProps } from "next/app";
 
