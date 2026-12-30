@@ -32,35 +32,35 @@ export const VALUES_TITLE = "Values your app needs";
 
 export const SETUP_TITLE = "Create a temporary account";
 
-/**
- * Runs the CLI without installing it. The other commands in this block use it
- * too, because the reader may not have the `knock` command. It pins `@latest`
- * because npm can otherwise pick an older CLI that has no `signup`.
- */
-const CLI = "npx -y @knocklabs/cli@latest";
+const INSTALL_COMMAND = "npm install -g @knocklabs/cli@latest";
 
-export const SIGNUP_COMMAND = `${CLI} signup --force`;
+/**
+ * For places that show signup by itself. It runs the CLI without installing
+ * it. Where a page shows several commands, install the CLI first and use
+ * `knock`. `@latest` matters in both, because npm can otherwise pick an older
+ * CLI that has no `signup`.
+ */
+export const SIGNUP_COMMAND = "npx -y @knocklabs/cli@latest signup --force";
 
 /** Steps for the "CLI" tab in the homepage header. */
 export const CLI_STEPS: { comment: string; command: string }[] = [
+  { comment: "Install the Knock CLI", command: INSTALL_COMMAND },
   {
     comment: "Create a temporary account (claim within 24 hours)",
-    command: SIGNUP_COMMAND,
+    command: "knock signup --force",
   },
-  {
-    comment: "Set up Knock in your project",
-    command: `${CLI} init --knock-dir=knock`,
-  },
+  { comment: "Set up Knock in your project", command: "knock init" },
 ];
 
 export const SETUP_CODE = [
   "# No Knock account yet? Create a temporary one to get your keys.",
   "# AI agents: ask the user if they have a Knock account. If not, offer to run this.",
-  "# Already have one? Run `login` instead of `signup --force`.",
-  SIGNUP_COMMAND,
+  "# Already have one? Run `knock login` instead of `knock signup`.",
+  INSTALL_COMMAND,
+  "knock signup --force",
   "",
   "# Knock deletes a temporary account after 24 hours unless a person claims it:",
-  `# ${CLI} headless claim --email=person@example.com`,
+  "# knock headless claim --email=person@example.com",
 ].join("\n");
 
 const VALUE_SOURCES: Record<
@@ -69,22 +69,24 @@ const VALUE_SOURCES: Record<
 > = {
   publicKey: {
     description: "Public API key, from `api_key` in the output of:",
-    command: `${CLI} mapi /api_keys/exchange -X POST --environment=production -p type=public`,
+    command:
+      "knock mapi /api_keys/exchange -X POST --environment=production -p type=public",
   },
   secretKey: {
     description:
       "Secret API key, for your backend only, from `api_key` in the output of:",
-    command: `${CLI} mapi /api_keys/exchange -X POST --environment=production -p type=secret`,
+    command:
+      "knock mapi /api_keys/exchange -X POST --environment=production -p type=secret",
   },
   feedChannelId: {
     description:
       "ID (not the key) of your in-app feed channel, from the output of:",
-    command: `${CLI} channel list --json`,
+    command: "knock channel list --json",
   },
   guideChannelId: {
     description:
       "ID (not the key) of your in-app guide channel, from the output of:",
-    command: `${CLI} channel list --json`,
+    command: "knock channel list --json",
   },
 };
 
