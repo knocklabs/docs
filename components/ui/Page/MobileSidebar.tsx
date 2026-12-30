@@ -40,6 +40,9 @@ export const useMobileSidebar = () => {
 
 export const MobileSidebar = ({ children }: { children: React.ReactNode }) => {
   const [isOpen, setIsOpen] = useState(false);
+  // The desktop sidebar already puts these links in the HTML. Rendering them on
+  // first open keeps out a second copy.
+  const [hasOpened, setHasOpened] = useState(false);
 
   useEffect(() => {
     document.body.style.overflow = isOpen ? "hidden" : "auto";
@@ -49,6 +52,7 @@ export const MobileSidebar = ({ children }: { children: React.ReactNode }) => {
   }, [isOpen]);
 
   const handleSidebarOpen = () => {
+    setHasOpened(true);
     setIsOpen(!isOpen);
   };
 
@@ -90,26 +94,28 @@ export const MobileSidebar = ({ children }: { children: React.ReactNode }) => {
             right: "0",
           }}
         >
-          <Sidebar.ScrollContainer
-            w="full"
-            gap="2"
-            data-mobile-sidebar
-            pt="4"
-            pr="4"
-            pl="4"
-            pb="32"
-            style={{
-              pointerEvents: "auto",
-              maxHeight: "90%",
-            }}
-          >
-            <MobileSidebarContext.Provider
-              value={{ isOpen, closeSidebar: handleSidebarOpen }}
+          {hasOpened && (
+            <Sidebar.ScrollContainer
+              w="full"
+              gap="2"
+              data-mobile-sidebar
+              pt="4"
+              pr="4"
+              pl="4"
+              pb="32"
+              style={{
+                pointerEvents: "auto",
+                maxHeight: "90%",
+              }}
             >
-              <SectionSwitcher onNavigate={() => setIsOpen(false)} />
-              {children}
-            </MobileSidebarContext.Provider>
-          </Sidebar.ScrollContainer>
+              <MobileSidebarContext.Provider
+                value={{ isOpen, closeSidebar: handleSidebarOpen }}
+              >
+                <SectionSwitcher onNavigate={() => setIsOpen(false)} />
+                {children}
+              </MobileSidebarContext.Provider>
+            </Sidebar.ScrollContainer>
+          )}
           <Stack
             bg="surface-1"
             position="fixed"

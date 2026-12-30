@@ -4,10 +4,7 @@ import { Box, Stack, type StackProps } from "@telegraph/layout";
 import { Tag } from "@telegraph/tag";
 import { useRouter } from "next/router";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import {
-  CollapsibleNavItem,
-  type CollapsibleNavItemProps,
-} from "../CollapsibleNavItem";
+import { CollapsibleNavItem } from "../CollapsibleNavItem";
 import { NavItem } from "../NavItem";
 import { usePageContext } from "../Page";
 import {
@@ -199,21 +196,9 @@ const ItemWithSubpages = ({
     isPageReady,
   ]);
 
-  // Depth-0 collapsibles use px="3" to match top-level NavItems (MenuItem
-  // defaults to px="2", which leaves non-dropdown labels ~4px further right).
-  const depthAdjustedCollapsibleNavItemProps: Partial<CollapsibleNavItemProps> =
-    depth === 0
-      ? {
-          px: "3",
-        }
-      : {
-          pl: "1",
-          color: "gray",
-        };
-
   return (
     <CollapsibleNavItem
-      {...depthAdjustedCollapsibleNavItemProps}
+      isTopLevel={depth === 0}
       label={section.title ?? section.slug}
       isBeta={section?.isBeta}
       isLegacy={section?.isLegacy}
@@ -236,21 +221,19 @@ const ItemWithSubpages = ({
         const isActive = isPathTheSame(href, activePath);
 
         return (
-          <Box key={index + page.slug}>
-            <NavItem href={href} isActive={isActive}>
-              {page.title}
-              {page.isBeta && (
-                <Tag color="blue" ml="2" size="0">
-                  Beta
-                </Tag>
-              )}
-              {page.isLegacy && (
-                <Tag color="yellow" ml="2" size="0">
-                  Legacy
-                </Tag>
-              )}
-            </NavItem>
-          </Box>
+          <NavItem key={index + page.slug} href={href} isActive={isActive}>
+            {page.title}
+            {page.isBeta && (
+              <Tag color="blue" ml="2" size="0">
+                Beta
+              </Tag>
+            )}
+            {page.isLegacy && (
+              <Tag color="yellow" ml="2" size="0">
+                Legacy
+              </Tag>
+            )}
+          </NavItem>
         );
       })}
     </CollapsibleNavItem>
@@ -277,13 +260,7 @@ const Item = ({ section, preSlug = "", depth = 0, defaultOpen }: ItemProps) => {
   }
 
   return (
-    <NavItem
-      href={slug}
-      isActive={isPathTheSame(slug, activePath)}
-      containerProps={{ px: "3" }}
-      style={{ "--color": "var(--tgph-gray-12)" }}
-      className="nav-item--top-level"
-    >
+    <NavItem href={slug} isActive={isPathTheSame(slug, activePath)} isTopLevel>
       {section.title}
       {section.isBeta && (
         <Tag color="blue" ml="2" size="0">

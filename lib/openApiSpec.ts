@@ -5,6 +5,7 @@ import { parse } from "yaml";
 import { deepMerge } from "./deepMerge";
 import { getAtPointer } from "./jsonPointer";
 import { safeStringify } from "./safeStringify";
+import type { SharedJson } from "./sharedJson";
 import { RESOURCE_ORDER as API_RESOURCE_ORDER } from "@/data/sidebars/apiOverviewSidebar";
 import { RESOURCE_ORDER as MAPI_RESOURCE_ORDER } from "@/data/sidebars/mapiOverviewSidebar";
 
@@ -761,6 +762,7 @@ type SplitResourceData = {
 /**
  * Load pre-split resource data from generated JSON file.
  * These files are created by scripts/splitOpenApiSpec.ts during build.
+ * The page expands the data, so the HTML holds each repeated schema once.
  *
  * Falls back to getFullResourcePageData if the split file doesn't exist
  * (e.g., during development before running split-specs).
@@ -768,12 +770,12 @@ type SplitResourceData = {
 async function getSplitResourceData(
   specName: SpecName,
   resourceName: string,
-): Promise<SplitResourceData | null> {
+): Promise<SharedJson<SplitResourceData> | null> {
   const filePath = `./data/specs/${specName}/resources/${resourceName}.json`;
 
   try {
     const data = await readFile(filePath, "utf8");
-    return JSON.parse(data) as SplitResourceData;
+    return JSON.parse(data) as SharedJson<SplitResourceData>;
   } catch {
     // File doesn't exist, likely running in dev without split-specs
     console.warn(

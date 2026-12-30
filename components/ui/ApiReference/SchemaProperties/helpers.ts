@@ -1,5 +1,11 @@
 import { OpenAPIV3 } from "@scalar/openapi-types";
 
+// Steps can contain steps. lib/safeStringify.ts puts this text where a schema
+// repeats inside itself, so there's nothing more to expand.
+function isCircular(value: unknown): boolean {
+  return value === "[Circular]";
+}
+
 function getTypeForDisplay(schema: OpenAPIV3.SchemaObject): string {
   if (schema.type === "array" && schema.items) {
     // Get the inner type of the array
@@ -28,7 +34,7 @@ function getTypeForDisplay(schema: OpenAPIV3.SchemaObject): string {
 function getTypesForDisplay(schema: OpenAPIV3.SchemaObject): string[] {
   const union = schema.anyOf || schema.oneOf || schema.allOf;
 
-  if (union) {
+  if (union && !isCircular(union)) {
     return union
       .map((item) => getTypeForDisplay(item))
       .filter((t) => t !== "null");
@@ -60,11 +66,8 @@ function innerUnionSchema(
     return innerUnionSchema(schema.items as OpenAPIV3.SchemaObject);
   }
 
-  if (schema.anyOf) return schema.anyOf;
-  if (schema.oneOf) return schema.oneOf;
-  if (schema.allOf) return schema.allOf;
-
-  return undefined;
+  const union = schema.anyOf || schema.oneOf || schema.allOf;
+  return isCircular(union) ? undefined : union;
 }
 
 function maybeFlattenUnionSchema(
@@ -95,7 +98,11 @@ function resolveChildProperties(
     return resolveChildProperties(schema.items as OpenAPIV3.SchemaObject);
   }
 
-  if (schema.type === "object" && schema.properties) {
+  if (
+    schema.type === "object" &&
+    schema.properties &&
+    !isCircular(schema.properties)
+  ) {
     return schema.properties;
   }
 
@@ -123,7 +130,7 @@ const hydrateRequiredChildProperties = (
 
   // For regular schemas, use properties directly from the schema
   const childProperties = parentSchema.properties;
-  if (!childProperties) return null;
+  if (!childProperties || isCircular(childProperties)) return null;
 
   // Extract required properties from the parent schema
   const requiredProperties = Array.isArray(parentSchema.required)
@@ -142,7 +149,7 @@ const hydrateRequiredChildProperties = (
     } as OpenAPIV3.SchemaObject;
 
     // Process nested properties if they exist
-    if (schema.properties) {
+    if (schema.properties && !isCircular(schema.properties)) {
       const nestedRequired = Array.isArray(schema.required)
         ? schema.required
         : [];
@@ -165,7 +172,7 @@ const hydrateRequiredChildProperties = (
     }
 
     // Process oneOf schemas
-    if (schema.oneOf) {
+    if (schema.oneOf && Array.isArray(schema.oneOf)) {
       hydratedSchema.oneOf = schema.oneOf.map((subSchema) =>
         processSchema(subSchema as OpenAPIV3.SchemaObject),
       );

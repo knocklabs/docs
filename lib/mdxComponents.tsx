@@ -18,7 +18,7 @@ import {
   ExampleColumn,
 } from "../components/ui/ApiSections";
 import RateLimit from "../components/ui/RateLimit";
-import { Code, Text } from "@telegraph/typography";
+import { Text } from "@telegraph/typography";
 import { Button } from "@telegraph/button";
 import {
   TableElement,
@@ -72,16 +72,8 @@ export const MDX_COMPONENTS = {
   h3: (props) => <SectionHeading tag="h3" mb="2" mt="8" {...props} />,
   h4: (props) => <SectionHeading tag="h4" mb="1" mt="8" {...props} />,
   code: (props) => (
-    <Code
-      as="code"
-      color="blue"
-      variant="ghost"
-      px="0_5"
-      data-tgph-code
-      {...props}
-    >
-      {props.children}
-    </Code>
+    // Styled in styles/repeated.css
+    <code className="inline-code" data-tgph-code {...props} />
   ),
   li: (props) => (
     <Text as="li" size="2" {...props} ml="4" data-tgph-list-item>
