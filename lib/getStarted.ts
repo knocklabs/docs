@@ -32,11 +32,31 @@ export const VALUES_TITLE = "Values your app needs";
 
 export const SETUP_TITLE = "Create a temporary account";
 
+const INSTALL_COMMAND = "npm install -g @knocklabs/cli@latest";
+
+/**
+ * For places that show signup by itself. It runs the CLI without installing
+ * it. Where a page shows several commands, install the CLI first and use
+ * `knock`. `@latest` matters in both, because npm can otherwise pick an older
+ * CLI that has no `signup`.
+ */
+export const SIGNUP_COMMAND = "npx -y @knocklabs/cli@latest signup --force";
+
+/** Steps for the "CLI" tab in the homepage header. */
+export const CLI_STEPS: { comment: string; command: string }[] = [
+  { comment: "Install the Knock CLI", command: INSTALL_COMMAND },
+  {
+    comment: "Create a temporary account (claim within 24 hours)",
+    command: "knock signup --force",
+  },
+  { comment: "Set up Knock in your project", command: "knock init" },
+];
+
 export const SETUP_CODE = [
   "# No Knock account yet? Create a temporary one to get your keys.",
   "# AI agents: ask the user if they have a Knock account. If not, offer to run this.",
   "# Already have one? Run `knock login` instead of `knock signup`.",
-  "npm install -g @knocklabs/cli@latest",
+  INSTALL_COMMAND,
   "knock signup --force",
   "",
   "# Knock deletes a temporary account after 24 hours unless a person claims it:",
@@ -126,7 +146,7 @@ export const getDashboardSteps = ({
           {
             before: "Go to ",
             link: {
-              label: "**Platform** > **API keys**",
+              label: "**Platform** > **API & signing keys**",
               href: "https://dashboard.knock.app/~/api-keys",
             },
             after: ` and copy ${keys.join(" and ")}.`,

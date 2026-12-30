@@ -17,7 +17,7 @@ const languages = {
   java: `
 // To build.gradle:
   dependencies {
-    implementation 'app.knock.api:knock-client:[VERSION]'
+    implementation 'app.knock.api:knock-java:[VERSION]'
   }
 
 // To maven.xml:
@@ -25,7 +25,7 @@ const languages = {
     <!-- more dependencies here -->
     <dependency>
       <groupId>app.knock.api</groupId>
-      <artifactId>knock-client</artifactId>
+      <artifactId>knock-java</artifactId>
       <version>[VERSION]</version>
     </dependency>
     <!-- more dependencies here -->

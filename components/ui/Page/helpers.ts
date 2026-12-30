@@ -120,7 +120,8 @@ export const updateNavStyles = (resourceUrl: string) => {
   const currentPage = window.location.pathname.split("/")[1];
   if (
     currentPage !== lastPage ||
-    !allNavElements ||
+    // The mobile sidebar renders on first open, so an earlier query found nothing
+    !allNavElements?.[0]?.isConnected ||
     screenSizeSavedOn !== viewportWidth
   ) {
     screenSizeSavedOn = viewportWidth;
@@ -187,8 +188,7 @@ const scrollToElementWithPadding = (
 };
 
 /**
- * Our API reference pages are HUGE, like 5mb of content
- * They take a significant amount of time to load
+ * Our API reference pages are long and take time to lay out
  * This hook waits until the page height is stable before returning true
  * This allows other functions to wait for the page to be ready before running
  */

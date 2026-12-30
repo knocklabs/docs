@@ -6,9 +6,11 @@ description: Commands for managing branches in the Knock CLI.
 <Section path="/branch">
 <ContentColumn>
 
-[Branches](/version-control/branches) are a way to isolate changes to your Knock resources. It's like a sandbox for your changes, allowing you to make changes to your resources without affecting the main branch (your development environment), or other branches in your account.
+[Branches](/version-control/branches) are a way to isolate changes to your Knock resources. It's like a sandbox for your changes, allowing you to make changes to your resources without affecting the main branch (the environment you created the branch from), or other branches in your account.
 
-Branches are created from your development environment, so you need to [enable environments](/version-control/environments#enable-environments) before you can use them.
+You can create a branch from any [environment](/version-control/environments). If the [modify resources in any environment](/version-control/environments#modify-resources-in-any-environment) setting is disabled for your account, you can only create branches from the development environment.
+
+To work with a branch that was created off of an environment other than your account's default environment, pass that environment using the `--environment` flag. The default is development if you've [enabled environments](/version-control/environments#enable-environments), and production otherwise.
 
 </ContentColumn>
 </Section>
@@ -16,11 +18,16 @@ Branches are created from your development environment, so you need to [enable e
 <Section title="knock branch list [flags]" path="/branch/list">
 <ContentColumn>
 
-Lists all branches within your Knock account. You can paginate the results using the `--after` and `--before` flags.
+Lists all branches created from an environment. You can paginate the results using the `--after` and `--before` flags.
 
 ### Flags
 
 <Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    description="The environment to list branches from. When omitted, the account's default environment is used."
+  />
   <Attribute
     name="--after"
     type="string"
@@ -40,18 +47,31 @@ Lists all branches within your Knock account. You can paginate the results using
 knock branch list
 ```
 
+```bash title="List all branches created from production"
+knock branch list --environment production
+```
+
 </ExampleColumn>
 </Section>
 
 <Section title="knock branch create <branch_name> [flags]" path="/branch/create">
 <ContentColumn>
 
-Creates a new branch with the given slug. If the branch already exists, the command will return an error.
+Creates a new branch from an environment with the given slug. If the branch already exists, the command will return an error.
 
 ### Flags
 
 <Attributes>
-  <Attribute name="--json" type="string" description="Format output as json." />
+  <Attribute
+    name="--environment"
+    type="string"
+    description="The environment to create the branch from. When omitted, the account's default environment is used."
+  />
+  <Attribute
+    name="--json"
+    type="boolean"
+    description="Format output as json."
+  />
 </Attributes>
 
 </ContentColumn>
@@ -59,6 +79,10 @@ Creates a new branch with the given slug. If the branch already exists, the comm
 
 ```bash title="Create a new branch"
 knock branch create my-branch
+```
+
+```bash title="Create a new branch from production"
+knock branch create my-branch --environment production
 ```
 
 </ExampleColumn>
@@ -78,6 +102,11 @@ Deletes the branch with the given slug.
 
 <Attributes>
   <Attribute
+    name="--environment"
+    type="string"
+    description="The environment the branch was created from. When omitted, the account's default environment is used."
+  />
+  <Attribute
     name="--force"
     type="boolean"
     description="Force delete the branch without confirmation."
@@ -91,6 +120,10 @@ Deletes the branch with the given slug.
 knock branch delete my-branch
 ```
 
+```bash title="Delete a branch created from production"
+knock branch delete my-branch --environment production
+```
+
 </ExampleColumn>
 </Section>
 
@@ -101,9 +134,16 @@ Switches to an existing branch with the given slug.
 
 Switching to the branch will persist until you exit the branch with the `knock branch exit` command by updating the `.knockbranch` file in your directory.
 
+While you're switched to a branch, commands that accept a `--branch` flag will default to using the branch in this file, provided you omit both the `--environment` and `--branch` flags. If you specify either `--environment` or `--branch`, the default stored in `.knockbranch` will not be used.
+
 ### Flags
 
 <Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    description="The environment the branch was created from. With `--create`, the environment to create it from. When omitted, the account's default environment is used."
+  />
   <Attribute
     name="--force"
     type="boolean"
@@ -127,6 +167,10 @@ knock branch switch my-branch
 knock branch switch my-branch --create
 ```
 
+```bash title="Switch to a branch created from production"
+knock branch switch my-branch --environment production
+```
+
 </ExampleColumn>
 </Section>
 
@@ -148,7 +192,7 @@ knock branch exit
 <Section title="knock branch rebase <branch_name> [flags]" path="/branch/rebase">
 <ContentColumn>
 
-Rebases a branch onto the development environment (`main`), bringing in the latest changes from `main` while preserving your branch's commits. See [Rebase a branch](/version-control/branches#rebase-a-branch) for how rebasing works, including resource-level behavior and prerequisites.
+Rebases a branch onto the environment it was created from (`main`), bringing in the latest changes from `main` while preserving your branch's commits. See [Rebase a branch](/version-control/branches#rebase-a-branch) for how rebasing works, including resource-level behavior and prerequisites.
 
 The command prompts for confirmation before rebasing. Branch slugs are normalized automatically (for example, `Mixed Case` becomes `mixed-case`).
 
@@ -157,6 +201,11 @@ On success, the command prints the rebased branch slug and its `updated_at` time
 ### Flags
 
 <Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    description="The environment the branch was created from. When omitted, the account's default environment is used."
+  />
   <Attribute
     name="--force"
     type="boolean"
@@ -174,13 +223,17 @@ On success, the command prints the rebased branch slug and its `updated_at` time
 The command surfaces API errors from the Management API, including:
 
 - **`branch_rebase_blocked`**. You have unpublished changes on shared resources where `main` has moved ahead. Commit or discard the blocking drafts and try again. The error message lists the affected resources.
-- **`branch_not_found`**. The branch slug does not exist in your project.
+- **`branch_not_found`**. No branch with this slug was found for the given target environment. If the branch was created from another environment, pass that environment with `--environment`.
 
 </ContentColumn>
 <ExampleColumn>
 
 ```bash title="Rebase a branch"
 knock branch rebase my-branch
+```
+
+```bash title="Rebase a branch created from production"
+knock branch rebase my-branch --environment production
 ```
 
 ```bash title="Rebase a branch without confirmation"
@@ -197,11 +250,16 @@ knock branch rebase my-branch --force --json
 <Section title="knock branch merge <branch_name> [flags]" path="/branch/merge">
 <ContentColumn>
 
-Merges a branch into the development environment. By default, the branch will be deleted after merging.
+Merges a branch into the environment it was created from. By default, the branch will be deleted after merging.
 
 ### Flags
 
 <Attributes>
+  <Attribute
+    name="--environment"
+    type="string"
+    description="The environment to merge the branch into. Must be the environment the branch was created from. Defaults to `development`."
+  />
   <Attribute
     name="--force"
     type="boolean"
@@ -219,6 +277,10 @@ Merges a branch into the development environment. By default, the branch will be
 
 ```bash title="Merge a branch"
 knock branch merge my-branch
+```
+
+```bash title="Merge a branch into production"
+knock branch merge my-branch --environment production
 ```
 
 ```bash title="Merge a branch without deleting it"

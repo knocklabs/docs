@@ -39,7 +39,7 @@ function getMarkdownApiPath(pathname: string): string {
   const cleanPath = pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
 
   // Root path serves llms.txt (handled separately)
-  if (cleanPath === "" || cleanPath === "/") {
+  if (cleanPath === "" || cleanPath === "/" || cleanPath === "/index") {
     return "/llms.txt";
   }
 

@@ -14,7 +14,7 @@ tags:
 
 <Callout
   type="alert"
-  title="Note:"
+  title="You only need this on the client side."
   text={
     <>
       This documentation references examples from our{" "}
@@ -25,9 +25,8 @@ tags:
       >
         client-side JS SDK
       </a>
-      . You only need to add the authentication outlined here if you're integrating
-      Knock on the client-side of your applications to use Knock feeds and guides,
-      or the Knock preferences model.
+      . Add the authentication outlined here if your client application uses Knock
+      feeds, guides, or preferences.
     </>
   }
 />
@@ -36,25 +35,27 @@ Access to Knock's [API](/api-reference/overview) is protected using a secret API
 
 ## Public API key endpoints
 
-By default a public API key within Knock can call the following endpoints on the API (see table below).
+A public API key can call the endpoints in the following table. Each one needs a grant, which comes from the environment's [default grants](#default-grants) unless the request has a user token with [explicit grants](#limiting-access-to-specific-resources).
 
 Production environments should enable **enhanced security mode**, which requires clients to send both the public API key and a signed user token that identifies the user that is performing the request. Enhanced security mode trades convenience for security, and we recommend that you enable it [when going to production](/tutorials/implementation-guide#going-to-production).
 
-Further, it's possible to [limit the endpoints](#limiting-access-to-specific-resources) that can be called with a public API key by setting access `grants` on the user token. This can also be used in [multi-tenant environments](/multi-tenancy/overview) to restrict access to specific tenants that the user has access to.
+You can also set access `grants` on a user token to [limit what that user can do](#limiting-access-to-specific-resources). If your product is [multi-tenant](/multi-tenancy/overview), grants can also limit a user to specific tenants.
 
 <Table
-  headers={["Description", "Method", "Endpoint"]}
-  codeColumns={[1, 2]}
+  headers={["Description", "Method", "Endpoint", "Default grant"]}
+  codeColumns={[1, 2, 3]}
   rows={[
     [
       <a href="/api-reference/users/get">Retrieve a user by their ID</a>,
       "GET",
       "/v1/users/:id",
+      "user/read",
     ],
     [
       <a href="/api-reference/users/update">Update a user by their ID</a>,
       "PUT",
       "/v1/users/:id",
+      "user/write",
     ],
     [
       <a href="/api-reference/users/list_preferences">
@@ -62,6 +63,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "GET",
       "/v1/users/:id/preferences",
+      "preferences/read",
     ],
     [
       <a href="/api-reference/users/get_preferences">
@@ -69,6 +71,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "GET",
       "/v1/users/:id/preferences/:id",
+      "preferences/read",
     ],
     [
       <a href="/api-reference/users/set_preferences">
@@ -76,6 +79,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "PUT",
       "/v1/users/:id/preferences/:id",
+      "preferences/write",
     ],
     [
       <a href="/api-reference/users/unset_preferences">
@@ -83,6 +87,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "DELETE",
       "/v1/users/:id/preferences/:id",
+      "preferences/write",
     ],
     [
       <a href="/api-reference/users/preference_center/get_config">
@@ -90,6 +95,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "GET",
       "/v1/users/:id/preference_center/config",
+      "preference_center/read",
     ],
     [
       <a href="/api-reference/users/get_channel_data">
@@ -97,6 +103,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "GET",
       "/v1/users/:id/channel_data/:channel_id",
+      "channel_data/read",
     ],
     [
       <a href="/api-reference/users/set_channel_data">
@@ -104,6 +111,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "PUT",
       "/v1/users/:id/channel_data/:channel_id",
+      "channel_data/write",
     ],
     [
       <a href="/api-reference/users/unset_channel_data">
@@ -111,6 +119,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "DELETE",
       "/v1/users/:id/channel_data/:channel_id",
+      "channel_data/write",
     ],
     [
       <a href="/api-reference/users/feeds/list_items">
@@ -118,6 +127,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "GET",
       "/v1/users/:id/feeds/:channel_id",
+      "feed/read",
     ],
     [
       <a href="/api-reference/users/feeds/get_settings">
@@ -126,6 +136,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "GET",
       "/v1/users/:id/feeds/:channel_id/settings",
+      "feed/read",
     ],
     [
       <a href="/api-reference/users/list_messages">
@@ -133,6 +144,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "GET",
       "/v1/users/:id/messages",
+      "message/read",
     ],
     [
       <a href="/api-reference/users/list_schedules">
@@ -140,6 +152,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "GET",
       "/v1/users/:id/schedules",
+      "schedule/read",
     ],
     [
       <a href="/api-reference/messages/get">
@@ -147,6 +160,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "GET",
       "/v1/messages/:message_id",
+      "message/read",
     ],
     [
       <a href="/api-reference/messages">
@@ -154,6 +168,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "PUT",
       "/v1/messages/:message_id/:status",
+      "message/update",
     ],
     [
       <a href="/api-reference/messages">
@@ -161,6 +176,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "DELETE",
       "/v1/messages/:message_id/:status",
+      "message/update",
     ],
     [
       <a href="/api-reference/messages/batch">
@@ -168,6 +184,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "POST",
       "/v1/messages/batch/:status",
+      "message/update",
     ],
     [
       <a href="/api-reference/channels/bulk/update_message_status">
@@ -176,6 +193,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "POST",
       "/v1/channels/:channel_id/messages/bulk/:action",
+      "message/update, message/delete",
     ],
     [
       <a href="/api-reference/users/guides/get_channel">
@@ -183,6 +201,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "GET",
       "/v1/users/:id/guides/:channel_id",
+      "guide/read",
     ],
     [
       <a href="/api-reference/users/guides">
@@ -190,6 +209,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "PUT",
       "/v1/users/:id/guides/messages/:status",
+      "guide/update",
     ],
     [
       <a href="/api-reference/users/guides/unarchive_guide_message">
@@ -197,6 +217,7 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "DELETE",
       "/v1/users/:id/guides/messages/archived",
+      "guide/update",
     ],
     [
       <a href="/api-reference/users/guides/reset_guide_engagements">
@@ -204,9 +225,12 @@ Further, it's possible to [limit the endpoints](#limiting-access-to-specific-res
       </a>,
       "PUT",
       "/v1/users/:id/guides/engagements/reset",
+      "guide/update",
     ],
   ]}
 />
+
+In-app feed messages accept either `message/update` or `feed/update` for status changes, so turn off both to block them. The bulk endpoint needs `message/delete` for the `delete` action and an update grant for every other action.
 
 ### Endpoints that require a grant
 
@@ -327,6 +351,53 @@ A public API key can call the following endpoints only with a signed user token 
   ]}
 />
 
+## Default grants
+
+Default grants set what every public API key in an environment can do. Use them to turn off access that your client application doesn't need, such as listing a user's messages.
+
+Default grants apply when a request with a public API key has no user token, or has a user token without `explicit_grants`. A user token that sets `explicit_grants` to `true` replaces the default grants with its own list, so it can use a grant that's off by default, and it can't use a grant that it doesn't include. Default grants don't affect secret API keys.
+
+Default grants limit which actions a public API key can take, not which user it can act as. In production, use them together with [enhanced security mode](#authentication-with-enhanced-security), which ties each request to a signed-in user.
+
+### Which grants are on
+
+New accounts start with `user/read`, `message/read`, `message/delete`, and `schedule/read` turned off, and every other default grant turned on. Accounts created before default grants were available have every grant turned on until someone turns one off.
+
+Each environment has its own default grants. If you've enabled [environments](/version-control/environments), a new environment copies its default grants from production, and a [branch](/version-control/branches) uses the default grants of the environment it was created from.
+
+### Change the default grants
+
+You need the owner or admin [role](/manage-your-account/roles-and-permissions), or a custom permission group that's allowed to manage environments.
+
+1. Go to <a href="https://dashboard.knock.app/~/api-keys" target="_blank">**Platform** > **API & signing keys**</a>. If you've enabled environments, select the environment you want to change.
+2. Under **Default grants for public API keys**, select or clear the checkbox for each grant. Hover over a grant to see what it covers.
+
+Each change takes effect without a commit and applies to both existing and new public keys in that environment. Feed and guide connections that are already open keep receiving real-time updates until the client reconnects.
+
+### What happens when a grant is off
+
+Knock rejects a request that needs the grant with a `403` status and the `default_grants_error` code. To resolve it, turn the grant on, or [sign a user token with explicit grants](#limiting-access-to-specific-resources) that include it.
+
+Turning off a read grant also changes what these requests return:
+
+- **Read users.** With `user/read` off, `user.get()` in the JavaScript SDK, `get` in the Flutter SDK, and `getUser()` in the Swift and Android SDKs return the `403` error. Identifying or updating a user works, but the response leaves out the user's properties. Feeds and schedules still include the properties of recipients and actors.
+- **Read messages.** With `message/read` off, updating a message's status works, but the response leaves out the message's data, actors, and recipient snapshot.
+- **Read preferences.** With `preferences/read` off, updating preferences works, but the response leaves out the user's stored preferences.
+
+<Callout
+  type="warning"
+  title="With user/read off, don't save a returned user back to Knock."
+  text={
+    <>
+      <code>updateUser</code> in the Swift and Android SDKs and{" "}
+      <code>identify</code> in the Flutter SDK return a user without properties
+      such as name and email. Saving that user again can overwrite those
+      properties with empty values. Build the update from your own data, or turn
+      on <code>user/read</code>.
+    </>
+  }
+/>
+
 ## Authentication (without enhanced security)
 
 Enhanced security mode is off by default, so you can build and test your in-app
@@ -372,6 +443,76 @@ knockClient.authenticate({ id: currentUser.id });
 >
 ```
 
+### Rate limits without a user token
+
+When a client sends your public API key without a signed user token, Knock limits the following endpoints to 1 request per second. Knock counts requests to each endpoint separately, and every client that uses your public key shares the limit, no matter which user the request is for.
+
+<Table
+  headers={["Description", "Method", "Endpoint"]}
+  codeColumns={[1, 2]}
+  rows={[
+    [
+      <a href="/api-reference/users/get">Retrieve a user</a>,
+      "GET",
+      "/v1/users/:id",
+    ],
+    [
+      <a href="/api-reference/users/update">Update a user</a>,
+      "PUT",
+      "/v1/users/:id",
+    ],
+    [
+      <a href="/api-reference/users/list_messages">List a user's messages</a>,
+      "GET",
+      "/v1/users/:id/messages",
+    ],
+    [
+      <a href="/api-reference/users/list_schedules">List a user's schedules</a>,
+      "GET",
+      "/v1/users/:id/schedules",
+    ],
+    [
+      <a href="/api-reference/users/feeds/list_items">
+        Retrieve a user's in-app feed
+      </a>,
+      "GET",
+      "/v1/users/:id/feeds/:channel_id",
+    ],
+    [
+      <a href="/api-reference/users/guides/get_channel">
+        Retrieve a user's guides
+      </a>,
+      "GET",
+      "/v1/users/:id/guides/:channel_id",
+    ],
+    [
+      <a href="/api-reference/users/get_channel_data">
+        Retrieve a user's channel data
+      </a>,
+      "GET",
+      "/v1/users/:id/channel_data/:channel_id",
+    ],
+    [
+      <a href="/api-reference/users/set_channel_data">
+        Update a user's channel data
+      </a>,
+      "PUT",
+      "/v1/users/:id/channel_data/:channel_id",
+    ],
+    [
+      <a href="/api-reference/users/unset_channel_data">
+        Delete a user's channel data
+      </a>,
+      "DELETE",
+      "/v1/users/:id/channel_data/:channel_id",
+    ],
+  ]}
+/>
+
+Knock returns a `429 Too Many Requests` error for requests over the limit. Because the limit is shared, feeds and guides can fail to load when several users open your app at the same time.
+
+To use the [standard rate limits](/api-reference/overview/rate-limits), [send a signed user token](#authentication-with-enhanced-security) with each request. Requests that use your secret API key aren't affected.
+
 ## Authentication (with enhanced security)
 
 When enhanced security mode is enabled, Knock will reject requests from the client using your public API key that **do not include a signed user token**. This token must be generated by your backend application and is used to authenticate a user's requests to Knock using your public API key.
@@ -381,9 +522,7 @@ backend. This means you can generate the authentication token out-of-band withou
 
 ### 1. Generate the signing key
 
-You can find the signing key in the Knock dashboard under the **Platform** > **API keys** page. Save the private
-key shown to you here. Note: you won't be shown this key again, so you'll need to regenerate
-it if you lose access.
+Generate the signing key in the Knock dashboard under <a href="https://dashboard.knock.app/~/api-keys" target="_blank">**Platform** > **API & signing keys**</a>, then save the private key. Knock shows it once, so if you lose it, you need to regenerate it.
 
 The Knock dashboard will present the generated private key in two formats:
 
@@ -464,7 +603,7 @@ knockClient.authenticate({ id: currentUser.id }, currentUser.knockUserToken);
 
 You can limit access to the endpoints that can be called with a public API key by setting access `grants` on the user token.
 
-You can ensure that **no other actions** can be taken on any other resources by setting the `explicit_grants` option to `true` when generating the user token. Without this option, the token can access all of the user's own resources. Objects, Slack, and Microsoft Teams [require a grant](#endpoints-that-require-a-grant) with or without it.
+You can ensure that **no other actions** can be taken on any other resources by setting the `explicit_grants` option to `true` when generating the user token. Without this option, the environment's [default grants](#default-grants) decide what the token can do with the user's own resources, even if the token includes `grants`. Objects, Slack, and Microsoft Teams [require a grant](#endpoints-that-require-a-grant) with or without it.
 
 <Table
   headers={["Type", "Grants", "Required from version", "Description"]}
@@ -628,7 +767,7 @@ You can set the `grants_version` claim on your signed user token to choose which
 The **Required from version** column in the [grants table](#limiting-access-to-specific-resources) shows the version where each grant becomes required. Version 2 makes these changes. The Slack and Microsoft Teams change applies to every token, and the others apply to tokens that set `explicit_grants`.
 
 - **Messages.** Reading messages requires `message/read`, and deleting them in bulk requires `message/delete`. Updating messages outside the in-app feed requires `message/update`, so add it if your app marks push notifications as read or interacted with through the Expo, Swift, or Android SDK. When a batch includes a message the token can't update, Knock rejects the whole batch.
-- **Preference center.** Reading the preference center configuration requires `preference_center/read` on the user.
+- **Preference center.** Reading the preference center configuration requires `preference_center/read` on the user. On version 1, the token's own grants don't cover this request, so the environment's [default grants](#default-grants) decide.
 - **Slack and Microsoft Teams.** Connecting and disconnecting requires `slack/channels_write` or `ms_teams/channels_write`.
 - **Tenants.** A request that doesn't name a tenant requires a grant on the user. See [scoping a token to a tenant](#scoping-a-token-to-a-tenant).
 
@@ -852,7 +991,7 @@ although we don't recommend this approach as it will add more latency for your u
 ### Errors using your Knock signing key
 
 If you are getting errors like `secretOrPrivateKey must be an asymmetric key when using RS256`,
-try using the base-64 encoded format of your signing key generated in the Knock Dashboard (under **Platform** > **API keys** > **Application Signing Keys**).
+try using the base-64 encoded format of your signing key generated in the Knock dashboard under <a href="https://dashboard.knock.app/~/api-keys" target="_blank">**Platform** > **API & signing keys**</a>.
 
 ```bash
 // .env.local
