@@ -14,6 +14,7 @@ import {
   RESOURCE_ORDER as API_RESOURCE_ORDER,
 } from "../data/sidebars/apiOverviewSidebar";
 import { CLI_SIDEBAR } from "../data/sidebars/cliSidebar";
+import { getApiReferenceIndex, getCliReferenceIndex } from "./referenceIndex";
 
 // Ensure directory exists
 function ensureDir(filePath: string) {
@@ -150,19 +151,15 @@ function loadOverviewContent(apiType: "api" | "mapi"): Map<string, string> {
 }
 
 // Main function to generate API reference markdown files
-// Generates: 1) combined file, 2) per-resource files, 3) per-method files
+// Generates: 1) index file, 2) per-resource files, 3) per-method files
 async function generateApiReferenceMarkdownFiles(
   apiType: "api" | "mapi" = "api",
 ) {
   try {
     const baseDir = apiType === "api" ? "api-reference" : "mapi-reference";
-    const combinedFileName =
+    const indexFileName =
       apiType === "api" ? "api-reference.md" : "mapi-reference.md";
-    const combinedFilePath = path.join(
-      process.cwd(),
-      "public",
-      combinedFileName,
-    );
+    const indexFilePath = path.join(process.cwd(), "public", indexFileName);
 
     // Get API specs
     const openApiSpec = await readOpenApiSpec(apiType);
@@ -180,10 +177,6 @@ async function generateApiReferenceMarkdownFiles(
             resourceOrder: MAPI_RESOURCE_ORDER,
           };
 
-    let combinedContent = `# ${
-      apiType === "api" ? "API" : "Management API"
-    } Reference\n\n`;
-
     // Load overview content from section-based MDX file
     const sectionContent = loadOverviewContent(apiType);
 
@@ -198,12 +191,6 @@ async function generateApiReferenceMarkdownFiles(
           // Extract the slug without the leading slash
           const slug = page.slug === "/" ? "overview" : page.slug.slice(1);
           const pageContent = sectionContent.get(slug) || "";
-
-          // Add to combined file
-          combinedContent += `## ${page.title}\n\n`;
-          if (pageContent) {
-            combinedContent += pageContent + "\n\n";
-          }
 
           // Add to all overview content for the combined overview.md file
           if (pageContent) {
@@ -249,7 +236,6 @@ async function generateApiReferenceMarkdownFiles(
         resourceName,
         openApiSpec,
       );
-      combinedContent += resourceOverview;
       resourceContent += resourceOverview;
 
       // Add method content
@@ -260,7 +246,6 @@ async function generateApiReferenceMarkdownFiles(
             method,
             openApiSpec,
           );
-          combinedContent += methodContent;
           resourceContent += methodContent;
 
           // Generate individual method page
@@ -287,7 +272,6 @@ async function generateApiReferenceMarkdownFiles(
             subresource,
             openApiSpec,
           );
-          combinedContent += subresourceContent;
           resourceContent += subresourceContent;
 
           // Generate individual subresource and method pages
@@ -309,7 +293,6 @@ async function generateApiReferenceMarkdownFiles(
             modelRef as string,
             openApiSpec,
           );
-          combinedContent += schemaContent;
           resourceContent += schemaContent;
 
           // Generate individual schema page
@@ -337,8 +320,11 @@ async function generateApiReferenceMarkdownFiles(
       writeMarkdownFile(resourceFilePath, resourceContent);
     }
 
-    // Write the combined file
-    fs.writeFileSync(combinedFilePath, combinedContent, "utf-8");
+    fs.writeFileSync(
+      indexFilePath,
+      await getApiReferenceIndex(apiType),
+      "utf-8",
+    );
 
     console.log(
       `✅ ${apiType.toUpperCase()} reference markdown files generated successfully`,
@@ -719,13 +705,11 @@ function loadCliSectionContent(resourceName: string): Map<string, string> {
 }
 
 // Generate CLI reference markdown files
-// Generates: 1) combined file, 2) per-resource files, 3) per-method files
+// Generates: 1) index file, 2) per-resource files, 3) per-method files
 async function generateCliReferenceMarkdownFile() {
   try {
-    const combinedFilePath = path.join(process.cwd(), "public", "cli.md");
+    const indexFilePath = path.join(process.cwd(), "public", "cli.md");
     const baseDir = "cli";
-
-    let combinedContent = `# CLI Reference\n\n`;
 
     // Iterate through CLI sidebar to maintain order
     for (const section of CLI_SIDEBAR) {
@@ -741,7 +725,6 @@ async function generateCliReferenceMarkdownFile() {
       let resourceContent = "";
 
       if (section.title) {
-        combinedContent += `## ${section.title}\n\n`;
         resourceContent += `# ${section.title}\n\n`;
       }
 
@@ -756,12 +739,10 @@ async function generateCliReferenceMarkdownFile() {
           const pageContent = sectionContent.get(fullPath) || "";
 
           if (page.title) {
-            combinedContent += `### ${page.title}\n\n`;
             resourceContent += `## ${page.title}\n\n`;
           }
 
           if (pageContent) {
-            combinedContent += pageContent + "\n\n";
             resourceContent += pageContent + "\n\n";
 
             // Generate individual method/page file
@@ -799,8 +780,7 @@ async function generateCliReferenceMarkdownFile() {
       }
     }
 
-    // Write the combined file
-    fs.writeFileSync(combinedFilePath, combinedContent, "utf-8");
+    fs.writeFileSync(indexFilePath, getCliReferenceIndex(), "utf-8");
     console.log("✅ CLI reference markdown files generated successfully");
   } catch (error) {
     console.error("Error generating CLI reference markdown files:", error);

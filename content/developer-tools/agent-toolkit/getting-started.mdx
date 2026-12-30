@@ -48,6 +48,7 @@ const result = await generateText({
 
 ```typescript title="Usage with the OpenAI SDK"
 import OpenAI from "openai";
+import type { ChatCompletionMessageParam } from "openai/resources";
 import { createKnockToolkit } from "@knocklabs/agent-toolkit/openai";
 
 const toolkit = await createKnockToolkit({
@@ -60,7 +61,7 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY!,
 });
 
-const messages = [
+const messages: ChatCompletionMessageParam[] = [
   {
     role: "user",
     content:
@@ -89,7 +90,7 @@ const messages = [
       const toolMessages = await Promise.all(
         message.tool_calls.map((tc) => toolkit.handleToolCall(tc)),
       );
-      messages = [...messages, ...toolMessages];
+      messages.push(...toolMessages);
     } else {
       console.log(completion.choices[0].message);
       break;

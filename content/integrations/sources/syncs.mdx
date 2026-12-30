@@ -206,7 +206,7 @@ Choose how often the sync runs: every 15 minutes, hour, 6 hours, 12 hours, or da
 
 Before publishing, Knock checks the preview rows against your mappings and the types of your change detection columns. **Save and publish** is blocked when it detects an issue, but **Save draft** still works.
 
-The sync shows **Publishing** until it's live. If it doesn't go live, it shows **Delivery failed** with the error and a **Retry delivery** button.
+The sync shows **Publishing** until it's live. If it doesn't go live, it shows **Error** with the reason and a **Retry** button.
 
   </Step>
 </Steps>
@@ -226,14 +226,14 @@ You can also manage syncs from the [Knock CLI](/cli/warehouse-sync) and the [Man
 
 #### Sync statuses
 
-| Status          | Meaning                                                                     |
-| --------------- | --------------------------------------------------------------------------- |
-| Draft           | Saved but never published, so it doesn't run.                               |
-| Publishing      | Knock is making the published version live.                                 |
-| Delivery failed | The published version didn't go live. Click **Retry delivery** on the sync. |
-| Live            | Runs on its schedule.                                                       |
-| Needs attention | The last run failed. The sync keeps running on its schedule.                |
-| Paused          | Published, but doesn't run until you resume it.                             |
+| Status          | Meaning                                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Draft           | Saved but never published, so it doesn't run.                                                                                               |
+| Publishing      | Knock is applying a published version or a settings change.                                                                                 |
+| Error           | The last publish or settings change, such as a pause or a new frequency, didn't go through. Open the sync to see why, then click **Retry**. |
+| Live            | Runs on its schedule.                                                                                                                       |
+| Needs attention | The last run failed. The sync keeps running on its schedule.                                                                                |
+| Paused          | Published, but doesn't run until you resume it.                                                                                             |
 
 A published sync can also have a draft. When you save edits to a published sync without publishing them, it keeps its status, shows **Unpublished changes**, and keeps running the published version until you publish.
 
@@ -289,12 +289,15 @@ A sync's **Runs** tab lists its 25 most recent runs, along with when each run st
 
 A warehouse's **Runs** tab lists the 25 most recent runs across all of its syncs in the current environment, and you can filter them by sync or status.
 
-| Status                | Meaning                                    |
-| --------------------- | ------------------------------------------ |
-| Running               | The run is in progress.                    |
-| Completed             | Every changed row was applied.             |
-| Completed with errors | Some rows were applied and some weren't.   |
-| Failed                | The run stopped. The run details show why. |
+| Status                | Meaning                                                                                                                      |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Running               | The run is in progress.                                                                                                      |
+| Completed             | Every changed row was applied.                                                                                               |
+| No changes            | The run finished and found nothing to apply.                                                                                 |
+| Completed with errors | Some rows were applied and some weren't.                                                                                     |
+| Failed                | The run failed. The run details show why.                                                                                    |
+| Didn't finish         | The run never reported an end, and a later run has started. The status changes if the run ends later.                        |
+| System issue          | A problem on Knock's side stopped the run. You don't need to do anything. The next run picks up the changes this one missed. |
 
 #### Run details
 
@@ -307,7 +310,11 @@ Click a run to see its details:
 
 ## When a run fails
 
-The sync shows **Needs attention**, and its **Overview** tab says why the last run failed. If the warehouse's connection works, the warehouse also shows **Needs attention** on the **Sources** page. The sync keeps running on its schedule, and the status clears after a run succeeds.
+The sync shows **Needs attention**, and its **Overview** tab says why the last run failed. If the warehouse's connection works, the warehouse also shows **Needs attention** on the **Sources** page. Knock emails your account's owners and admins when a sync starts failing.
+
+A sync that fails will continue to run on its schedule. The status clears after a later run finishes as **Completed** or **Completed with errors**.
+
+Only a **Failed** run sets **Needs attention** and sends an email. Runs that show **No changes**, **Didn't finish**, or **System issue** don't set the status or clear it.
 
 ## Deleted rows
 
