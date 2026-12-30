@@ -76,7 +76,7 @@ export const TUTORIALS_SIDEBAR: SidebarContent[] = [
   },
   {
     slug: `${baseSlug}/modeling-users-objects-and-tenants`,
-    title: "Modeling Users, Objects, and Tenants",
+    title: "Modeling users, objects, and tenants",
   },
   {
     slug: `${baseSlug}/launchdarkly-knock`,
