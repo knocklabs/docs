@@ -193,6 +193,12 @@ const nextConfig = {
         destination: "https://knock.app/pricing.md",
         permanent: false,
       },
+      // Agents guess this from the default channel key, `knock-email`.
+      {
+        source: "/integrations/email/knock",
+        destination: "/integrations/email/knock-test",
+        permanent: false,
+      },
       // Pages agents ask for that never existed (from Profound)
       {
         source: "/in-app-ui/message-statuses",
