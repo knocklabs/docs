@@ -1,0 +1,64 @@
+---
+title: Agents building on branches
+description: Let AI coding agents create and change Knock workflows, templates, and guides on a branch, then review and merge their work like code.
+tags:
+  ["use cases", "agentic", "ai", "branches", "cli", "skills", "coding agents"]
+section: Use cases
+---
+
+AI coding agents such as Claude Code and Cursor can build Knock messaging from a prompt: "add a workflow that emails the workspace admin when a payment fails". The safe way to let them is the same as for code. The agent works on a branch, a person reviews the change, and only merged work reaches your customers.
+
+## What you'll set up
+
+- The Knock CLI and the `knock-cli` skill in your repository, so a coding agent knows how to work with Knock.
+- A branch for each piece of agent work.
+- A review step before changes are merged and promoted.
+
+## Before you begin
+
+[Branches](/version-control/branches) require [environments](/version-control/environments#enable-environments). If you haven't enabled environments, the agent can still pull and push resources, but changes go straight to your development environment.
+
+## Steps
+
+### 1. Give the agent the CLI and the skill
+
+Install the [Knock CLI](/ai/cli) and authenticate it, then add the `knock-cli` [skill](/ai/skills), which teaches the agent which commands to use and when:
+
+```bash title="Install the Knock CLI and the knock-cli skill"
+npm install -g @knocklabs/cli
+knock login
+npx skills add knocklabs/skills --skill knock-cli
+```
+
+For headless agents, such as one running in CI, authenticate with a [service token](/developer-tools/service-tokens) instead of `knock login`.
+
+### 2. Create a branch for the work
+
+Create a branch for the change, in the dashboard or with the CLI, and point the CLI at it with the `--branch` flag or a `.knockbranch` file. See [working with branches in the CLI](/version-control/branches#working-with-branches-in-the-cli).
+
+```bash title="Work on a branch"
+knock workflow list --branch payment-failed-admin-alert
+```
+
+### 3. Prompt the agent
+
+Ask for the change in plain language, and include what you'd tell a teammate: the trigger, the recipients, the channels, and the tone. The agent pulls the resources it needs into your repository, edits them as files, validates them, and pushes them to the branch.
+
+### 4. Review on the branch
+
+Open the branch in the Knock dashboard to review the workflow and preview its templates, and [test the workflow](/workflows/testing-workflows) with a test user. If the resources are checked into your repository, review the diff in a pull request as well.
+
+### 5. Merge and promote
+
+When the change looks right, [merge the branch](/version-control/branches#merging-changes-from-a-branch), then promote it to production as you would any other change. To automate this with your release, see [integrating into CI/CD](/version-control/integrating-into-cicd).
+
+## Other ways agents can help
+
+- **The Knock agent in the dashboard.** Describe a change to the [Knock agent](/ai/agent) and review what it proposes before you commit.
+- **MCP clients.** Connect Claude, ChatGPT, or another client with the [Knock MCP server](/ai/mcp-server) to inspect resources and environments. Limit its capabilities to what the client needs.
+- **Goals as context.** Attach [goals](/analytics/goals) to your messaging so agents know the outcome each workflow is for.
+
+## Related
+
+- [Branches](/version-control/branches)
+- [Knock AI overview](/ai/overview)

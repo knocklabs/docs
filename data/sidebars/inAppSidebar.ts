@@ -3,7 +3,7 @@ import type { SidebarSection } from "../types";
 
 export const IN_APP_UI_SIDEBAR: SidebarSection[] = [
   {
-    title: "In-app UI",
+    title: "Getting started",
     slug: "/in-app-ui",
     desc: "Use the Knock in-app experiences APIs and components to build rich notifications experiences inside of your product.",
     pages: [
@@ -51,45 +51,13 @@ export const IN_APP_UI_SIDEBAR: SidebarSection[] = [
         title: "Guides",
         slug: "/guides",
         pages: [
-          { slug: "/overview", title: "Overview" },
-          {
-            slug: "/create-guides",
-            title: "Creating guides",
-          },
           {
             slug: "/render-guides",
             title: "Rendering guides",
           },
           {
-            slug: "/order-guides",
-            title: "Ordering and throttling",
-          },
-          {
             slug: "/handling-engagement",
             title: "Engagement tracking",
-          },
-          {
-            slug: "/debugging-guides",
-            title: "Testing and debugging",
-          },
-          {
-            slug: "/analytics-and-observability",
-            title: "Analytics and observability",
-          },
-        ],
-      },
-      {
-        slug: "/message-types",
-        title: "Message types",
-        pages: [
-          { slug: "/overview", title: "Overview" },
-          {
-            slug: "/create-message-types",
-            title: "Creating message types",
-          },
-          {
-            slug: "/schema-reference",
-            title: "Schema reference",
           },
         ],
       },

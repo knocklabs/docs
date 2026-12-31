@@ -1,0 +1,97 @@
+---
+title: Mentions and comments
+description: Notify the right people about comments and mentions, batch bursts of activity, and skip email for anything a user already saw in the app.
+tags:
+  [
+    "use cases",
+    "product notifications",
+    "collaboration",
+    "comments",
+    "mentions",
+    "batch",
+    "recipe",
+  ]
+section: Use cases
+---
+
+Collaboration notifications are the core of most product notification systems. A comment on a document should reach the people who follow it, a mention should reach the person mentioned right away, and five comments in a minute should become one message, not five.
+
+## What you'll build
+
+- A `new-comment` workflow that notifies everyone subscribed to a document, batched per document.
+- A `mentioned` workflow that notifies the mentioned user immediately, in the app and by email if they don't see it.
+- Subscriptions that model who follows each document.
+
+## Before you begin
+
+- Set up an [in-app feed](/use-cases/product-notifications/activity-feeds-and-inboxes) and an [email channel](/integrations/email/overview).
+- Read [modeling users, objects, and tenants](/getting-started/modeling-users-objects-and-tenants).
+
+## Steps
+
+### 1. Model documents as objects with subscribers
+
+Represent each document, project, or thread as an [object](/recipients/objects), and add followers as [subscriptions](/recipients/subscriptions). When you trigger a workflow with the object as the recipient, Knock fans out to every subscriber.
+
+```javascript title="Subscribe users to a document"
+await knock.objects.addSubscriptions("documents", document.id, {
+  recipients: [author.id, ...collaborators.map((c) => c.id)],
+});
+```
+
+### 2. Build the comment workflow with a batch
+
+Create a `new-comment` workflow:
+
+1. A [batch function](/workflows/functions/batch) with a batch key of `data.document_id` and a short window, such as five minutes.
+1. An in-app feed step.
+1. A delay, then an email step with a [message status condition](/workflows/step-conditions#message-status-conditions) so it sends only if the in-app message wasn't seen.
+
+In the templates, use the batch variables to summarize the activity:
+
+```liquid title="Batched comment template"
+{% if total_activities > 1 %}
+{{ actors[0].name }} and {{ total_actors | minus: 1 }} others left
+{{ total_activities }} comments on {{ data.document_title }}
+{% else %}
+{{ actor.name }} commented on {{ data.document_title }}:
+"{{ data.comment_preview }}"
+{% endif %}
+```
+
+See [working with batches in your templates](/workflows/functions/batch#working-with-batches-in-your-templates) for the full list of variables.
+
+### 3. Trigger it with the actor
+
+Pass the commenter as the `actor`, so their name and avatar appear in the message and they aren't notified about their own comment.
+
+```javascript title="Trigger the comment workflow for a document's subscribers"
+await knock.workflows.trigger("new-comment", {
+  actor: commenter.id,
+  recipients: [{ collection: "documents", id: document.id }],
+  data: {
+    document_id: document.id,
+    document_title: document.title,
+    comment_preview: comment.body.slice(0, 140),
+  },
+});
+```
+
+### 4. Build the mention workflow without a batch
+
+Mentions are personal and time-sensitive. Create a `mentioned` workflow with an in-app step and a delayed email fallback, but no batch. Trigger it with the mentioned users as recipients.
+
+### 5. Let users tune it
+
+Give both workflows a category such as `collaboration`, and publish a [preference center](/preferences/hosted-preference-center) so users can choose email, in-app, or both. Some teams also add a [throttle](/workflows/functions/throttle) to cap comment email per user per hour.
+
+## Variations
+
+- **Replies by email.** Let users reply to a notification from their inbox or chat app. See [replying to chat messages](/integrations/chat/replying-to-chat-messages).
+- **Team channels.** Post comment activity to a customer's channel. See [Slack and Teams notifications](/use-cases/product-notifications/slack-and-teams).
+- **Per-tenant branding.** Brand messages for each customer account with [per-tenant branding](/recipients/tenants/per-tenant-branding).
+
+## Related
+
+- [Digests and batching](/use-cases/product-notifications/recurring-digests)
+- [Batch function](/workflows/functions/batch)

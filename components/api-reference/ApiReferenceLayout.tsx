@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import Meta from "@/components/Meta";
 import { Page as TelegraphPage } from "@/components/ui/Page";
 import { Sidebar, SidebarContext } from "@/components/ui/Page/Sidebar";
+import { ReferenceSwitcher } from "@/components/ui/Page/ReferenceSwitcher";
 import { ContentActions } from "@/components/ui/ContentActions";
 import { SidebarData, SidebarSection } from "@/lib/openApiSpec";
 import { SidebarSection as LegacySidebarSection } from "@/data/types";
@@ -110,6 +111,7 @@ export function ApiReferenceLayout({
         <SidebarContext.Provider value={sidebarContextValue}>
           <Sidebar.FullLayout scrollerRef={scrollerRef}>
             <Sidebar.ScrollContainer scrollerRef={scrollerRef}>
+              <ReferenceSwitcher />
               {sidebarContent.map((section) => (
                 <Sidebar.Section key={section.slug} section={section} />
               ))}

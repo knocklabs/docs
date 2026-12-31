@@ -1,0 +1,64 @@
+---
+title: Consent and commercial unsubscribe
+description: Handle marketing consent in Knock with commercial messages, 1-click unsubscribe, preference categories, and a preference center.
+tags:
+  [
+    "use cases",
+    "promotional",
+    "marketing",
+    "consent",
+    "unsubscribe",
+    "compliance",
+    "can-spam",
+  ]
+section: Use cases
+---
+
+Promotional email comes with rules that transactional email doesn't: recipients must be able to unsubscribe in one click, and you must honor that choice across every promotional message. Knock handles the mechanics, as long as you tell it which messages are promotional. This page explains how the pieces fit. It isn't legal advice, so check the requirements that apply to you.
+
+## Mark promotional messages as commercial
+
+Mark every promotional workflow and broadcast as [commercial](/preferences/commercial-unsubscribe#configuring-commercial-workflows). For commercial messages, Knock:
+
+1. Adds the unsubscribe headers that mailbox providers use for 1-click unsubscribe.
+1. Exposes an unsubscribe URL you can put in your email layout or template.
+1. Skips recipients who have unsubscribed when it evaluates preferences.
+
+Transactional messages, such as receipts and password resets, shouldn't be marked as commercial. If a message mixes the two, treat it as commercial.
+
+## Add the unsubscribe link
+
+Add a [1-click unsubscribe link](/preferences/commercial-unsubscribe#adding-unsubscribe-links-to-emails) to the footer of your marketing email layout, or use the `vars.commercial_unsubscribe_url` variable in the code editor. Wrap it in a condition so the link only appears on commercial messages:
+
+```liquid title="Show the unsubscribe link only on commercial messages"
+{% if vars.commercial_unsubscribe_url %}
+<a href="{{ vars.commercial_unsubscribe_url }}">Unsubscribe</a>
+{% endif %}
+```
+
+Then [configure the confirmation page](/preferences/commercial-unsubscribe#configuring-the-confirmation-page) recipients see after they click it.
+
+## Offer finer choices with categories
+
+A single unsubscribe is all or nothing. To let users keep the product newsletter but drop event invitations, give each kind of promotional message its own category, such as `newsletter` and `events`, and show those categories in a [hosted](/preferences/hosted-preference-center) or [custom preference center](/preferences/custom-preference-center). Workflows and broadcasts respect the category preferences they carry.
+
+## Sync consent from other systems
+
+If consent is collected elsewhere, such as in your signup form or another marketing tool, write it to Knock so every message respects it. Set a recipient's commercial subscription status with the API (see [setting `commercial_subscribed` via API](/preferences/commercial-unsubscribe#setting-commercial_subscribed-via-api)), or update their [preferences](/preferences/overview) directly.
+
+## Keep promotional email apart
+
+Send marketing email from a dedicated [email channel](/integrations/email/overview), ideally on its own subdomain, so complaints about promotions don't affect the reputation of your transactional email. The [broadcasts overview](/broadcasts/overview) explains the recommendation.
+
+## Checklist
+
+- Every promotional workflow and broadcast is marked as commercial.
+- The marketing email layout includes the unsubscribe link.
+- Users can manage promotional categories in your preference center.
+- Consent collected outside Knock is synced in.
+- Marketing email sends from its own channel and domain.
+
+## Related
+
+- [Commercial unsubscribe](/preferences/commercial-unsubscribe)
+- [Preference evaluation rules](/preferences/commercial-unsubscribe#preference-evaluation-rules)

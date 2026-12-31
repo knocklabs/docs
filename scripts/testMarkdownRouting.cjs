@@ -163,8 +163,8 @@ async function main() {
   }
   for (const [requested, expected] of [
     ["/docs/quickstart", "/getting-started/quick-start/general"],
-    ["/workflows/trigger.md", "/api-reference/workflows/trigger"],
-    ["/concept/worflows", "/concepts/workflows"],
+    ["/workflows/trigger.md", "/workflows/functions/trigger-workflow"],
+    ["/concept/worflows", "/workflows/overview"],
   ])
     assert.equal(similarTo(requested)[0], expected, requested);
   assert.ok(similarTo("/docs/api-keys").includes("/developer-tools/api-keys"));
@@ -178,7 +178,7 @@ async function main() {
   assert.equal(missing.code, 404);
   assert.match(
     missing.body,
-    /## Similar pages\n\n- \[[^\]]+\]\(\/api-reference\/workflows\/trigger\.md\)/,
+    /## Similar pages\n\n- \[[^\]]+\]\(\/workflows\/functions\/trigger-workflow\.md\)/,
   );
 
   // Redirects also cover .md URLs, and end at a page that has Markdown.
@@ -198,7 +198,7 @@ async function main() {
   };
   assert.equal(
     follow("/guides/customer-webhooks.md"),
-    "/tutorials/customer-webhooks.md",
+    "/use-cases/product-notifications/customer-webhooks.md",
   );
   assert.equal(follow("/api-reference.md"), "/api-reference.md");
   for (const { source, destination } of redirects) {
@@ -219,7 +219,7 @@ async function main() {
     "https://docs.knock.app/api/md/does-not-exist",
   );
   const html = proxy(
-    new NextRequest("https://docs.knock.app/concepts/workflows", {
+    new NextRequest("https://docs.knock.app/workflows/overview", {
       headers: { accept: "text/markdown;q=0, text/html" },
     }),
   );

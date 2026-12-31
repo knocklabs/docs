@@ -1,0 +1,73 @@
+---
+title: Trial ending and conversion
+description: Remind trial users before their trial ends, with a different path for active users, and measure how many convert to a paid plan.
+tags: ["use cases", "lifecycle", "trial", "conversion", "billing", "recipe"]
+section: Use cases
+---
+
+Trial reminders work best when they reflect what each user has done. A user who has set up their workspace needs a reminder to add a card. A user who never came back needs a reason to try again. This recipe builds a trial journey that branches on activity and stops when the user converts.
+
+## What you'll build
+
+- A `trial-ending` workflow that starts when a trial begins and sends reminders at fixed points before it ends.
+- Branches for active and inactive users.
+- A cancellation when the user upgrades, and a goal that measures conversion.
+
+## Steps
+
+### 1. Create a conversion goal
+
+Create a [goal](/analytics/goals) for the conversion, such as a `subscription_created` event from your [Stripe source](/integrations/sources/stripe) or another source.
+
+### 2. Start the journey when the trial begins
+
+Create a workflow with the key `trial-ending` and trigger it when a trial starts. Pass the trial's end date, and use the account ID as the cancellation key.
+
+```javascript title="Start the trial journey"
+await knock.workflows.trigger("trial-ending", {
+  recipients: [user.id],
+  tenant: account.id,
+  cancellation_key: `trial-${account.id}`,
+  data: {
+    trial_ends_at: account.trialEndsAt,
+    plan_url: "https://app.example.com/billing",
+  },
+});
+```
+
+### 3. Time the reminders
+
+Add a [delay](/workflows/functions/delay#wait-until-a-relative-timestamp) that waits until three days before `data.trial_ends_at`. Then add the first reminder.
+
+### 4. Branch on activity
+
+Add a [branch](/workflows/functions/branch) before each reminder:
+
+- **Active users**, for example where `recipient.projects_count` is greater than 0, get a reminder that focuses on keeping their work: what they'll lose and how to add a card.
+- **Inactive users** get a reminder that focuses on the value they haven't tried yet, with an [in-app guide step](/guides/in-app-guide-step) that shows a banner when they return.
+
+Add a final reminder on the day the trial ends.
+
+### 5. Stop when the user converts
+
+When the account upgrades, cancel the workflow with the same cancellation key, so no more reminders send. See [canceling workflows](/workflows/canceling-workflows).
+
+```javascript title="Cancel the trial journey on upgrade"
+await knock.workflows.cancel("trial-ending", {
+  cancellation_key: `trial-${account.id}`,
+});
+```
+
+### 6. Mark it as commercial and launch
+
+Trial reminders promote a paid plan, so mark the workflow as [commercial](/preferences/commercial-unsubscribe) and include an unsubscribe link in the email layout. Attach the goal, test, and commit.
+
+## Variations
+
+- **Audience-based entry.** If your warehouse decides who's on a trial, sync a [dynamic audience](/recipients/audiences#dynamic-audiences) and [trigger the workflow for that audience](/workflows/triggering/audiences) instead of from your backend.
+- **Paywall in the product.** Pair the reminders with a [paywall guide](/use-cases/in-product/modals-and-paywalls) that appears when the trial ends.
+
+## Related
+
+- [Receipts and failed payments](/use-cases/transactional/receipts-and-failed-payments)
+- [Win-back](/use-cases/lifecycle/win-back)
