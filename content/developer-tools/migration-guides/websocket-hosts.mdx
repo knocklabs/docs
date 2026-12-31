@@ -1,0 +1,112 @@
+---
+title: New WebSocket hosts
+description: Learn how to prepare your app and network for Knock's dedicated WebSocket hosts.
+tags: ["websocket", "socket", "real-time", "csp", "firewall", "allowlist"]
+section: Developer tools
+---
+
+Knock is moving real-time connections for [feeds](/in-app-ui/feeds/overview) and [guides](/in-app-ui/guides/overview) from your region's API host to dedicated hosts under `wss://*.knock.app`. API requests stay on your region's API host.
+
+Allow the `*.knock.app` wildcard rather than a single host. The SDK asks the API which WebSocket host to use, and Knock can add hosts at any time. The wildcard covers every [region](/manage-your-account/data-residency).
+
+## When your account moves
+
+| Account                      | Date                                     |
+| ---------------------------- | ---------------------------------------- |
+| Created from January 7, 2027 | Uses the new hosts from the start        |
+| Free plan                    | January 14, 2027                         |
+| Starter plan and Growth plan | From January 20, 2027                    |
+| Enterprise plan              | A date you agree with your Knock contact |
+
+To test early or ask for more time, contact the [support team](mailto:support@knock.app).
+
+## Who needs to act
+
+- **Your app sets a Content Security Policy.** [Update your policy](#update-your-content-security-policy) before your account moves.
+- **Your users are on networks that only allow approved hosts.** Ask their network administrators to [update the firewall or proxy](#update-firewalls-and-proxies).
+- **You built your own WebSocket client.** [Request a connection URL](#custom-websocket-clients) from the API instead of hardcoding a host.
+
+If none of these apply, your app keeps working without changes.
+
+<Callout
+  type="warning"
+  title="Blocked hosts stop real-time updates without an error in your app."
+  text={
+    <>
+      Feeds and guides still load, but new messages don't appear until the user
+      refreshes the page.
+    </>
+  }
+/>
+
+## Update your Content Security Policy
+
+Add both wildcards to `connect-src`, alongside your existing sources:
+
+```
+Content-Security-Policy: connect-src 'self' https://*.knock.app wss://*.knock.app
+```
+
+If your security policy doesn't permit wildcards, contact the [support team](mailto:support@knock.app).
+
+## Update firewalls and proxies
+
+Allow outbound connections to `*.knock.app` on port 443, and make sure proxies permit WebSocket upgrades. Use the hostname rather than IP addresses, because the addresses can change.
+
+Some firewalls match only one subdomain level with a wildcard. If yours does and your account is in the EU region, allow `*.eu.knock.app` too.
+
+## SDK versions
+
+The following versions and later connect to the new hosts once your account moves. Earlier versions stay on your region's API host and keep working. Allow the new hosts before you upgrade from an earlier version.
+
+| SDK                       | Minimum version |
+| ------------------------- | --------------- |
+| `@knocklabs/client`       | 0.23.0          |
+| `@knocklabs/react`        | 0.15.0          |
+| `@knocklabs/react-core`   | 0.17.0          |
+| `@knocklabs/react-native` | 0.13.0          |
+| `@knocklabs/expo`         | 0.10.0          |
+| Swift (iOS)               | 2.1.0           |
+| Kotlin (Android)          | 1.3.0           |
+| Flutter                   | 1.2.0           |
+
+## Check your setup
+
+The network and policy checks need a real address, so they use `ws1.knock.app` as an example. In the EU region, use `ws1.eu.knock.app`. Passing them doesn't replace the wildcard, because your app can connect to other hosts.
+
+### Check your network
+
+Run this command from the network you want to test:
+
+```bash title="Check that your network can reach a WebSocket host"
+curl -i https://ws1.knock.app/health
+```
+
+A `200` response means the network can reach the host. A timeout or a block page means it can't. This check doesn't cover WebSocket upgrades, so [check a live update](#check-a-live-update) from the same network too.
+
+### Check your policy
+
+Open your app, then run this code in the browser console:
+
+```js title="Check that your policy permits a WebSocket host"
+new WebSocket("wss://ws1.knock.app/ws/v1/websocket");
+```
+
+The connection always fails, because it has no token. The error tells you whether your policy permits it:
+
+- **The error mentions `Content Security Policy` or `connect-src`.** Your policy blocks the host.
+- **Any other connection error.** Your policy permits the host.
+
+### Check a live update
+
+After your account moves, open a page that shows a feed and [trigger a workflow](/send-notifications/triggering-workflows/overview) that sends that user an in-app message. The message appears without a refresh. In the browser's network tab, the WebSocket connection goes to a `knock.app` host other than your region's API host.
+
+## Custom WebSocket clients
+
+The new hosts reject connections that send only an API key. Request a URL from the API, then connect to it:
+
+1. Call `POST /v1/sockets/connect` on your region's API host. Send your public API key, and the signed user token if you use [enhanced security mode](/in-app-ui/security-and-authentication#authentication-with-enhanced-security).
+2. Connect to the `url` in the response. Keep its query string, and append the parameters your client already sends, such as `vsn` and `user_token`.
+3. When you reconnect after the time in `expires_at`, request a new URL. A URL for the new hosts lasts about a minute.
+
+Clients that connect to your region's API host with an API key keep working.

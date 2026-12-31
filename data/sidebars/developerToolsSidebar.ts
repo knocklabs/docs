@@ -36,6 +36,7 @@ export const DEVELOPER_TOOLS_SIDEBAR_CONTENT: SidebarContent[] = [
       { slug: "/java", title: "Java 1.0" },
       { slug: "/ruby", title: "Ruby 1.0" },
       { slug: "/go", title: "Go 1.0" },
+      { slug: "/websocket-hosts", title: "New WebSocket hosts" },
     ],
   },
   {
