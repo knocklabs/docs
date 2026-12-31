@@ -62,7 +62,21 @@ The service token for the account lets the agent author and operate in [every en
 | Edit schemas, variables, and reusable steps                                                                                                      | List or remove members                           |
 | Commit and promote changes, and work with branches                                                                                               | Manage service tokens, permission groups, or SSO |
 | Read and manage channels, channel groups, sources, tags, and preference categories                                                               | Delete the account                               |
-| Exchange for the API keys of any environment                                                                                                     |                                                  |
+| Exchange its token for the API keys of any environment                                                                                           |                                                  |
+| Create and revoke [API keys](/developer-tools/api-keys) in any environment                                                                       |                                                  |
+| List and create [signing keys](#create-a-signing-key) in any environment                                                                         |                                                  |
+
+### Create a signing key
+
+The agent needs a signing key to [sign user tokens](/in-app-ui/security-and-authentication#authentication-with-enhanced-security) for in-app feeds, guides, and preferences. With Knock CLI 1.9.0 or later, it can create one with its service token:
+
+```bash title="Create a signing key"
+knock signing-key create --environment=production --force
+```
+
+Knock returns the private key once. Store it in your backend's `KNOCK_SIGNING_KEY` environment variable, and keep it out of client-side code, logs, and chat. The agent can also use the [signing keys endpoint](/mapi-reference/signing_keys) in the Management API.
+
+Creating a signing key replaces the environment's current one, and user tokens signed with the previous key may stop being accepted. It doesn't turn on enhanced security mode. After the claim, the owner can turn it on in the dashboard under **Platform** > **API & signing keys**.
 
 ## Claim ownership
 
@@ -97,7 +111,7 @@ Claiming the account does the following:
 
 ## Manage the agent's access
 
-After a claim, the owner can see and delete the agent's token on the service tokens page in the dashboard. Deleting it ends the agent's access. The agent cannot get a new token for that account, only a person can once an account is claimed.
+After a claim, the owner can see and delete the agent's token on the service tokens page in the dashboard. Deleting it ends the agent's access to the Management API. Any API keys and signing keys the agent has keep working. To cut those off too, [revoke the API keys](/developer-tools/api-keys#revoking-api-keys) and generate a new signing key, then contact support to fully revoke the old one. The agent cannot get a new token for that account, only a person can once an account is claimed.
 
 ## Frequently asked questions
 
