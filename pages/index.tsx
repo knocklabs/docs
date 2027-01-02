@@ -19,6 +19,9 @@ import {
   Terminal,
   Landmark,
   Infinity,
+  Megaphone,
+  PanelTop,
+  Workflow,
 } from "lucide-react";
 import { Text } from "@telegraph/typography";
 import {
@@ -29,7 +32,14 @@ import {
 } from "@/components/ui/OverviewContent/Blocks";
 import { Section } from "@/components/ui/OverviewContent/Section";
 import { HomeHero } from "@/components/ui/HomeHero";
-import { KNOCK_SUMMARY } from "@/lib/knockFacts";
+import { KNOCK_SUMMARY, PRODUCT_OVERVIEWS } from "@/lib/knockFacts";
+
+const PRODUCT_ICONS = {
+  Workflows: Workflow,
+  Broadcasts: Megaphone,
+  Guides: PanelTop,
+  Audiences: UsersRound,
+};
 
 const contentForDiscovery = PLATFORM_SIDEBAR.filter((s) => s.desc);
 
@@ -54,10 +64,7 @@ contentForDiscovery.splice(2, 0, {
 export default function Home() {
   return (
     <Page.Container>
-      <Meta
-        title={`Documentation | Knock Docs`}
-        description="Explore our guides and examples to integrate Knock."
-      />
+      <Meta title={`Documentation | Knock Docs`} description={KNOCK_SUMMARY} />
       <Page.Masthead
         title="Documentation"
         description={KNOCK_SUMMARY}
@@ -83,17 +90,39 @@ export default function Home() {
             />
             <ContentCard
               title="In-app UI"
-              description="Ship your first notification feed, banners, modals, or cards using pre-built UI components."
+              description="Ship your first notification feed, banners, modals, or cards using prebuilt UI components."
               href="/in-app-ui/overview"
               icon={SquareCode}
             />
             <ContentCard
-              title="API & SDKs"
-              description="Integrate a complete notification engine to your product with a REST&#8209;ful API."
+              title="API and SDKs"
+              description="Add messaging to your product with a REST API and SDKs."
               href="/developer-tools/sdks"
               icon={Package}
             />
           </Stack>
+          <Section.Container>
+            <Section.Header
+              title="Engage your customers"
+              href="/getting-started/knocks-features"
+            />
+            <Section.Content
+              className="md-one-column"
+              style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)" }}
+              nudgePadding={2}
+              gap="4"
+            >
+              {PRODUCT_OVERVIEWS.map(({ title, href, description }) => (
+                <BuildingBlock
+                  key={href}
+                  title={title}
+                  href={href}
+                  description={description}
+                  icon={PRODUCT_ICONS[title]}
+                />
+              ))}
+            </Section.Content>
+          </Section.Container>
           <Section.Container>
             <Section.Header
               title="Learn core concepts"
@@ -113,7 +142,7 @@ export default function Home() {
               />
               <ConceptCard
                 title="How do user preferences work?"
-                description="Learn how Knock's preference system enables your users to opt-out of the notifications you send."
+                description="Learn how Knock's preference system enables your users to opt out of the messages you send."
                 href="/preferences/overview"
                 image="/images/overviews/home/preferences.png"
               />
@@ -161,7 +190,7 @@ export default function Home() {
               <BuildingBlock
                 title="Create a preference center"
                 href="/preferences/overview"
-                description="Enable your users to opt-out of notifications."
+                description="Enable your users to opt out of messages."
                 icon={ListTodo}
               />
               <BuildingBlock

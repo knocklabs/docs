@@ -1,11 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { parseFrontmatter } from "../lib/content.server";
-import {
-  SidebarContent,
-  type SidebarPage,
-  type SidebarSection,
-} from "../data/types";
+import { SidebarContent, type SidebarSection } from "../data/types";
 
 import { TUTORIALS_SIDEBAR } from "../data/sidebars/tutorialsSidebar";
 import { DEVELOPER_TOOLS_SIDEBAR_CONTENT } from "../data/sidebars/developerToolsSidebar";
@@ -27,16 +23,10 @@ import {
   FREE_PLAN_SUMMARY,
   KNOCK_SUMMARY,
   PRICING_URL,
+  PRODUCT_OVERVIEWS,
 } from "../lib/knockFacts";
 import { convertMdxForLlm } from "../lib/mdxToLlmMarkdown";
 import { getReferenceSummary } from "./referenceIndex";
-
-// Published pages that stay out of the sidebar. The markdown export and
-// llms.txt index are built from sidebar entries, so these pages are listed
-// here to keep "Copy for LLM" working without a navigation item.
-const UNLISTED_LLM_PAGES: Record<string, SidebarPage[]> = {
-  "/getting-started": [{ slug: "/knocks-features", title: "Knock's features" }],
-};
 
 // This function will rename the Sidebar sections
 function processSdkSidebar(sidebar: SidebarSection[], name: string) {
@@ -240,18 +230,6 @@ async function processNestedSection(
     hrefOverride,
   );
 
-  const unlistedPages = UNLISTED_LLM_PAGES[section.slug];
-  if (unlistedPages) {
-    await processPages(
-      unlistedPages,
-      section.slug,
-      indexContent,
-      fullContent,
-      0,
-      hrefOverride,
-    );
-  }
-
   // Add spacing between sections
   indexContent.push("");
   fullContent.push("");
@@ -309,6 +287,23 @@ async function generateAllLlmsFiles() {
       `${FREE_PLAN_SUMMARY} See [Knock pricing](${PRICING_URL}).\n`,
       `${NO_ACCOUNT_INSTRUCTIONS}\n`,
     ];
+
+    // PRODUCT OVERVIEWS
+    // Listed first because an agent may read only the start of the file.
+    const productOverviews = [
+      "## Product overviews\n",
+      "Each page covers how the product works, when to use it, its limits, and its pricing:\n",
+      ...PRODUCT_OVERVIEWS.map(
+        ({ title, href, description }) =>
+          `- [${title}](${href}.md): ${description}`,
+      ),
+      "",
+      "## Pricing\n",
+      "- [Knock plans and usage](/manage-your-account/knock-plans.md): Plan prices, included usage, and how Knock meters usage.",
+      "",
+    ];
+    indexContent.push(...productOverviews);
+    fullContent.push(...productOverviews);
 
     // OpenAPI SPECIFICATIONS
     indexContent.push("## OpenAPI specifications\n");
