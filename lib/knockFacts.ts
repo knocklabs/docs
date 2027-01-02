@@ -15,3 +15,34 @@ export const FREE_PLAN_SUMMARY =
   "The Free plan costs $0 a month with no credit card required, and includes 10,000 messages, 500 guide recipients, and 500 agent credits a month.";
 
 export const PRICING_URL = "https://knock.app/pricing";
+
+/**
+ * The products that the docs home and llms.txt both list. Each description
+ * says when to use the product, so a reader can choose from the list alone.
+ */
+export const PRODUCT_OVERVIEWS = [
+  {
+    title: "Workflows",
+    href: "/concepts/workflows",
+    description:
+      "Automated, cross-channel messages that start when something happens for a user. Use them for notifications and lifecycle journeys.",
+  },
+  {
+    title: "Broadcasts",
+    href: "/concepts/broadcasts",
+    description:
+      "One-time messages to many users. Use them for announcements, campaigns, and newsletters.",
+  },
+  {
+    title: "Guides",
+    href: "/concepts/guides",
+    description:
+      "Messages inside your product's UI. Use them for banners, modals, paywalls, and feature announcements.",
+  },
+  {
+    title: "Audiences",
+    href: "/concepts/audiences",
+    description:
+      "User segments. Use them to trigger workflows, send broadcasts, and choose who sees a guide.",
+  },
+] as const;

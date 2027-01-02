@@ -11,7 +11,11 @@ const {
   KNOCK_SETUP_PROMPT,
   NO_ACCOUNT_INSTRUCTIONS,
 } = require("../lib/agentPrompts.ts");
-const { FREE_PLAN_SUMMARY, KNOCK_SUMMARY } = require("../lib/knockFacts.ts");
+const {
+  FREE_PLAN_SUMMARY,
+  KNOCK_SUMMARY,
+  PRODUCT_OVERVIEWS,
+} = require("../lib/knockFacts.ts");
 const { compile, match } = require("next/dist/compiled/path-to-regexp");
 const { findSimilarPages, readDocsPages } = require("../lib/similarPages.ts");
 const { convertAgentSetupToMarkdown } = require("../lib/mdxToLlmMarkdown.ts");
@@ -76,6 +80,16 @@ async function main() {
     );
     assert.ok(body.includes(KNOCK_SUMMARY), `${file} says what Knock is`);
     assert.ok(body.includes(FREE_PLAN_SUMMARY), `${file} has the Free plan`);
+  }
+  const llmsIndex = fs.readFileSync(
+    path.join(process.cwd(), "public/llms.txt"),
+    "utf8",
+  );
+  for (const { title, href, description } of PRODUCT_OVERVIEWS) {
+    assert.ok(
+      llmsIndex.includes(`- [${title}](${href}.md): ${description}`),
+      `llms.txt says when to use ${title}`,
+    );
   }
 
   assert.equal(

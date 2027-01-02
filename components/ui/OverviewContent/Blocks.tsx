@@ -263,7 +263,14 @@ export const BuildingBlock = ({
           <Heading as="h3" size="2" weight="medium" mb="1">
             {title}
           </Heading>
-          <Text as="p" size="1" color="gray" style={{ marginBottom: "0" }}>
+          <Text
+            as="p"
+            size="1"
+            color="gray"
+            // MenuItem keeps its text on one line by default.
+            // @ts-expect-error shut up
+            style={{ marginBottom: "0", textWrap: "auto" }}
+          >
             {description}
           </Text>
         </Box>
