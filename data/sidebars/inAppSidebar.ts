@@ -5,7 +5,7 @@ export const IN_APP_UI_SIDEBAR: SidebarSection[] = [
   {
     title: "In-app UI",
     slug: "/in-app-ui",
-    desc: "Use the Knock in-app experiences APIs and components to build rich notifications experiences inside of your product.",
+    desc: "Build in-app feeds, banners, modals, and other in-product messaging with Knock's APIs and components.",
     pages: [
       { slug: "/overview", title: "Overview" },
       {
@@ -222,7 +222,7 @@ export const REACT_SIDEBAR: SidebarSection[] = [
   {
     title: "UI components",
     slug: "/in-app-ui/react",
-    desc: "Use the Knock in-app experiences APIs and components to build rich notifications experiences inside of your product.",
+    desc: "Build in-app feeds, banners, modals, and other in-product messaging with Knock's APIs and components.",
     pages: [
       { slug: "/overview", title: "Overview" },
       { slug: "/feed", title: "Feed" },
