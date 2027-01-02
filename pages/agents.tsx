@@ -189,7 +189,7 @@ export default function AgentsPage({ skills }: AgentsPageProps) {
     <Page.Container>
       <Meta
         title="Agents | Knock Docs"
-        description="Set up Knock with your coding agent. Install skills, connect the MCP server, and build notification workflows."
+        description="Set up Knock with your coding agent. Install skills, connect the MCP server, and build lifecycle and transactional workflows."
       />
       <Page.Masthead
         mobileSidebar={<Page.MobileSidebar content={PLATFORM_SIDEBAR} />}

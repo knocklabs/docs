@@ -9,7 +9,7 @@ import {
 
 const AGENT_OUTCOMES = [
   "Connect Knock MCP and skills to your IDE",
-  "Discover and build notification workflows",
+  "Discover and build lifecycle and transactional workflows",
   "Wire triggers into your application",
 ] as const;
 
@@ -29,7 +29,7 @@ type AgentSetupPromptProps = {
 
 export const AgentSetupPrompt = ({
   prompt,
-  title = "Stand up your messaging infrastructure in minutes.",
+  title = "Set up customer engagement in minutes.",
   outcomes,
   inApp = false,
 }: AgentSetupPromptProps) => {
