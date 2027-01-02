@@ -255,6 +255,27 @@ Since guides is a Knock feature name, don't use the word for documentation that 
 - "Check out our guides on how to set up notifications"
 - "Follow this guide to implement the feed"
 
+## Describe Knock as customer engagement
+
+Knock covers lifecycle, marketing, transactional, and in-product messaging. Pick the word that fits what the sentence is about:
+
+- **What Knock is.** Use the tagline, "agentic customer engagement infrastructure", where a page introduces Knock. `KNOCK_SUMMARY` in `lib/knockFacts.ts` holds the full sentence. Everywhere else, call Knock a "customer engagement platform".
+- **What customers send.** Use "messages" or "messaging" for anything that could be lifecycle, marketing, or transactional.
+- **Notifications.** Keep "notification" for push notifications, in-app feed items, product activity alerts, and notification preferences.
+
+✅ Correct:
+
+- "Knock is a customer engagement platform for product and growth teams"
+- "Send lifecycle and transactional messages from one workflow"
+- "Send push notifications to iOS and Android devices"
+
+❌ Incorrect:
+
+- "Knock is a notification engine"
+- "Add notification infrastructure to your product"
+
+Don't describe Knock as a notification engine, system, service, platform, or infrastructure.
+
 ## Links
 
 Internal links use a root-relative markdown link:
