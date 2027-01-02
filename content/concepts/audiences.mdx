@@ -1,6 +1,6 @@
 ---
 title: Audiences
-description: Learn how to use Audiences to power your lifecycle and transactional messaging.
+description: What audiences are, how static and dynamic audiences work, when to use them, and what they cost.
 tags:
   [
     "dynamic audiences",
@@ -54,7 +54,7 @@ To message people one at a time about something they did, such as placing an ord
 - **An audience's type is fixed.** To switch between static and dynamic, create another audience.
 - **Workflows trigger on entry only.** Users who are already in the audience when you publish the workflow don't trigger it. To message them, send a broadcast.
 - **API requests take up to 1,000 members.** Split larger updates into several requests.
-- **CSV files can be up to 100 MB.** They must be saved as UTF-8.
+- **CSV files can be up to 100 MB.** They must be saved as UTF-8. For a larger list, use the [audiences API](/api-reference/audiences).
 - **Audiences can't be edited on a [branch](/version-control/branches).** You can use them in workflows, broadcasts, and guides on a branch. Edit the audience itself on the main branch of an environment.
 
 ## Audience pricing
@@ -119,11 +119,11 @@ knock audience push trial-users --commit -m "Add trial users audience"
 
 ### Dynamic audiences
 
-Dynamic audiences are built by creating a set of query rules on top of the [user data in Knock](/concepts/recipients), expressed as [conditions](/concepts/conditions). You can build dynamic audiences using the properties available on your user objects. For a full reference of supported condition types and operators, see the [conditions docs](/concepts/conditions).
+Dynamic audiences are built by creating a set of query rules on top of the [user data in Knock](/concepts/recipients), expressed as [conditions](/concepts/conditions).
 
-Knock will automatically update the dynamic audience in real-time as the [user data](/managing-recipients/identifying-recipients) in Knock changes, moving users in and out of the audience as their properties change. These changes are known as "membership events" and are used to trigger workflows.
+Knock updates a dynamic audience in real time as the [user data](/managing-recipients/identifying-recipients) in Knock changes, moving users in and out of the audience as their properties change. These changes are known as "membership events" and are used to trigger workflows.
 
-When building a dynamic audience, you will see a real-time preview of the audience members that match the query rules you’ve created on the right side of the screen. Remember, these are **users in the current environment** that match the query rules you’ve created.
+As you build a dynamic audience, the right side of the screen previews the users in the current environment who match your conditions.
 
 Changes to dynamic audiences are [versioned](/version-control/commits), so they take effect when you publish them. If you've enabled [environments](/version-control/environments), you [promote](/version-control/commits#promoting-commits) them between environments.
 
@@ -133,7 +133,7 @@ Changes to dynamic audiences are [versioned](/version-control/commits), so they 
   text={
     <>
       Support for filtering by event data and tenant or object data is on the
-      roadmap. If you’re currently hitting a limitation with dynamic audiences,{" "}
+      roadmap. If you need it,{" "}
       <a href="mailto:support@knock.app?subject=Dynamic audiences feedback">
         send us your feedback
       </a>
@@ -144,7 +144,7 @@ Changes to dynamic audiences are [versioned](/version-control/commits), so they 
 
 ### Static audiences
 
-Static audiences are populated by adding users directly. You can populate a static audience in a variety of ways:
+Static audiences are populated by adding users directly. You can populate a static audience in these ways:
 
 - **Workflows.** You can use the [update audience function](/designing-workflows/update-audience-function) in a workflow to add or remove users from a static audience.
 - **Reverse ETL support.** Audiences can be synced from [Hightouch](/integrations/sources/hightouch#sync-audiences) models and [Fivetran](/integrations/sources/fivetran#syncing-audiences-into-knock-from-fivetran) segments by configuring Knock as a sync destination. Click through to the integration-specific documentation for more information.
@@ -207,22 +207,17 @@ An export holds the audience's members in the current environment. The columns d
 
 ## Audiences and workflows
 
-Audiences integrate with workflows in two key ways. You can configure a workflow to [trigger automatically whenever a user enters an audience](/send-notifications/triggering-workflows/audiences), enabling event-driven lifecycle messaging without additional API calls. You can also use audience membership as a condition in [branch](/designing-workflows/branch-function) and [step conditions](/designing-workflows/step-conditions) to gate logic based on which audiences a user belongs to at the time of execution.
+Audiences work with workflows in two ways. You can configure a workflow to [trigger automatically whenever a user enters an audience](/send-notifications/triggering-workflows/audiences), enabling event-driven lifecycle messaging without additional API calls. You can also use audience membership as a condition in [branch](/designing-workflows/branch-function) and [step conditions](/designing-workflows/step-conditions) to gate logic based on which audiences a user belongs to at the time of execution.
 
 ## Audiences and tenants
 
 <Callout
   type="roadmap"
   title="Tenant targeting is only supported for static audiences."
-  text={
-    <>
-      Currently, tenant targeting is only supported for static audiences, but
-      support for dynamic audiences is coming soon.
-    </>
-  }
+  text={<>Support for dynamic audiences is on the roadmap.</>}
 />
 
-When adding users to static audience you can optionally include a tenant ID to power per-user, per-tenant notifications. When uploading an audience via CSV, the column that contains your tenant IDs should be mapped to the Knock field `tenant_id`.
+When you add users to a static audience, you can include a tenant ID to power per-user, per-tenant notifications. When uploading an audience via CSV, the column that contains your tenant IDs should be mapped to the Knock field `tenant_id`.
 
 A user can exist in an audience with multiple distinct tenants:
 
@@ -243,7 +238,7 @@ These runs will respect any tenant-specific [preferences](/multi-tenancy/per-ten
 
 ### Conditional evaluation
 
-Tenancy is also taken into account when [audience membership conditions](/concepts/conditions#condition-types) are evaluated. For a recipient to be considered a member of an audience when a condition is evaluated, the `tenant` ID provided as context on the current broadcast or workflow run must match the user’s audience membership record. If no tenant ID was provided with the trigger, the user must have been added to the audience with no tenant ID.
+Tenancy is also taken into account when [audience membership conditions](/concepts/conditions#condition-types) are evaluated. For a recipient to be considered a member of an audience when a condition is evaluated, the `tenant` ID provided as context on the current broadcast or workflow run must match the user's audience membership record. If no tenant ID was provided with the trigger, the user must have been added to the audience with no tenant ID.
 
 For more information about how audience membership is evaluated for guides eligibility, see the [guides documentation](/in-app-ui/guides/create-guides#targeting).
 
@@ -251,7 +246,7 @@ For more information about how audience membership is evaluated for guides eligi
 
 <AccordionGroup>
   <Accordion title="What happens if my audience contains a 'missing user' who I subsequently identify to Knock?" anchorSlug="faq-audience-missing-user-identified">
-    If you add a user to an Audience who has not yet been identified to Knock, they will be indicated as a "missing user" in the audience. If you subsequently identify a user with the missing `user_id`, they will be a member of the audience and no longer "missing."
+    If you add a user to an audience who has not yet been identified to Knock, they will be indicated as a "missing user" in the audience. If you subsequently identify a user with the missing `user_id`, they become a member of the audience.
 
     However, Knock will not retroactively trigger any audience-entry triggered workflows for users that are identified after being added to the audience.
 

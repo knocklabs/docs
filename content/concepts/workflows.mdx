@@ -95,7 +95,7 @@ To start the workflow from your application, see [triggering workflows](/send-no
 
 ## Managing workflows
 
-Knock workflows can be managed either via the Knock dashboard or programmatically via the [Management API](/mapi-reference/overview). The [Knock CLI](/cli/overview) offers a convenient way to work with the management API locally to make updates to workflows and their templates.
+Knock workflows can be managed in the Knock dashboard or with the [Management API](/mapi-reference/overview). The [Knock CLI](/cli/overview) uses the Management API to update workflows and their templates from your computer.
 
 ### Workflow categories
 
@@ -105,19 +105,18 @@ To set a `category` for a given workflow, go to that workflow's page in the dash
 
 <Callout
   type="info"
-  title="Note:"
-  style={{ alignItems: "center" }}
+  title="Workflow categories are case sensitive."
   text={
     <>
-      Workflow categories are <strong>case sensitive</strong> and may contain
-      special characters and spaces.
+      They can contain special characters and spaces. For example, Knock treats{" "}
+      <code>Comments</code> and <code>comments</code> as two categories.
     </>
   }
 />
 
 ### Version control for workflows
 
-All changes to workflows, including changes made to the templates inside of a workflow, are version controlled. Versions are stored in [commits](/version-control/commits), and your changes go live when you publish them. If you've enabled [environments](/version-control/environments), you can also create workflows in a non-production environment and promote them to production when you're ready to go live.
+All changes to workflows, including changes made to the templates inside of a workflow, are version controlled. Versions are stored in [commits](/version-control/commits), and your changes go live when you publish them. If you've enabled environments, you can also create workflows in a non-production environment and promote them to production when you're ready to go live.
 
 ### Goals
 
@@ -129,16 +128,16 @@ Each workflow has an `Active`/`Inactive` status that is displayed in your dashbo
 
 This is your kill switch for a given workflow should you need it; any attempt to trigger an `Inactive` workflow will result in a `workflow_inactive` [error](/api-reference/overview/errors) and no workflow runs will be enqueued.
 
-The status setting operates independently from the commit model, so you can enable or disable a workflow immediately without publishing a change. If you've enabled [environments](/version-control/environments), the status is environment-specific and only applies to the current environment.
+The status setting operates independently from the commit model, so you can enable or disable a workflow immediately without publishing a change. If you've enabled environments, the status is environment-specific and only applies to the current environment.
 
 See the [frequently asked questions](#frequently-asked-questions) section below for more information on how in-progress workflow runs are affected when you set a workflow's status to `Inactive`.
 
 ### Archiving workflows
 
-To archive a workflow, open its "..." menu in the dashboard and select "Archive workflow." Archiving removes the workflow from **all environments**, meaning it can no longer be triggered or generate new notifications. It also:
+To archive a workflow, open its "..." menu in the dashboard and select "Archive workflow." Archiving removes the workflow from **all environments**, so it can't be triggered or send messages. It also:
 
-- Deletes the workflow's [schedules](/concepts/schedules)
-- Detaches the workflow's [goal](/concepts/goals)
+- Deletes the workflow's schedules
+- Detaches the workflow's goal
 - Frees the workflow's key, so a new workflow can use it
 - Terminates delayed runs of the workflow when they resume after the delay
 
@@ -174,19 +173,7 @@ If a live workflow uses the archived workflow's key, the **Archived** view marks
 
 ## Running workflows
 
-Workflows defined in Knock are executed via trigger, which starts a workflow run for the recipients specified using the `data` passed to the workflow trigger.
-
-<Callout
-  title="Note:"
-  text={
-    <>
-      it's important to know that in Knock a workflow run is{" "}
-      <strong>always</strong> executed against a single recipient. Workflows can
-      always be invoked for multiple recipients, but each <em>run</em> will only
-      be for a single recipient.
-    </>
-  }
-/>
+A trigger starts a workflow run for each recipient you specify, using the `data` you pass in the trigger. You can trigger a workflow for many recipients at once, but each run is for a single recipient.
 
 The **Analytics** tab on a workflow shows how runs progress through each step, along with message delivery and engagement metrics. See [workflow analytics](/send-notifications/analytics#workflow-analytics) for details.
 
@@ -213,7 +200,7 @@ When a workflow is triggered via the API we return a `workflow_run_id` via the A
 
 For each recipient included in the workflow trigger or that the workflow should fan out to [via subscriptions](/concepts/subscriptions), a new workflow run is enqueued. We call this the recipient workflow run.
 
-Recipient runs are visible within the Knock dashboard by going to **Observability** > **Logs**. Each run can be inspected to view its current state as well as the steps executed for the workflow. It's also possible from a workflow run log to see the messages (notifications) produced by the run.
+Recipient runs are visible within the Knock dashboard by going to <a href="https://dashboard.knock.app/~/logs" target="_blank">**Observability** > **Logs**</a>. Each run can be inspected to view its current state as well as the steps executed for the workflow. It's also possible from a workflow run log to see the messages (notifications) produced by the run.
 
 ### Workflow run scope
 
@@ -227,7 +214,7 @@ In addition to working with workflows in the Knock dashboard, you can programmat
 
 If you manage your own workflow files within your application, you can automate the creation and management of Knock workflows so that they always reflect the state of the workflow files you keep in your application code.
 
-If you've enabled [environments](/version-control/environments), the Knock CLI can also be used to commit and promote changes, which means you can automate Knock workflow management as [part of your CI/CD workflow](/tutorials/integrating-into-cicd).
+If you've enabled environments, the Knock CLI can also be used to commit and promote changes, which means you can automate Knock workflow management as [part of your CI/CD workflow](/tutorials/integrating-into-cicd).
 
 See the [Workflow file structure](/cli/workflow/file-structure) section in the CLI reference for details on how workflow files are organized when working with the CLI.
 
@@ -237,16 +224,16 @@ You can learn more about automating workflow management in the [Knock CLI refere
 
 <AccordionGroup>
   <Accordion title="Can I build a single workflow for all of my notification use cases?" anchorSlug="faq-single-workflow-for-all-notifications">
-    It's highly recommended to build individual workflows for each use case. While it might be tempting to build a single workflow with conditional logic for all of your notification use cases that can be triggered from anywhere within your application with the same workflow `key`, modularizing your workflows by use case allows you to offer the highest level of configurability to your users via [Preferences](/concepts/preferences). Our customers also find that concise, use-case specific workflows are easier to maintain and iterate on.
+    We recommend building a workflow for each use case. Separate workflows enable your users to set [preferences](/concepts/preferences) for each type of message, and they're easier to maintain than one workflow with conditional logic for every case.
 
     As an example, if we're building a document collaboration app where users can comment on specific documents, we might group all of the logic about the cross-channel comment notifications we have into a single `new-comment` workflow.
 
   </Accordion>
   <Accordion title="Can I create per-tenant/per-customer workflows?" anchorSlug="faq-per-tenant-workflows">
-    While it's possible to create per-customer workflows using the management
-    API, we recommend avoiding doing this in favor of using [per-tenant
+    While it's possible to create per-customer workflows with the Management API,
+    we recommend using [per-tenant
     branding](/multi-tenancy/per-tenant-branding) and
-    [preferences](/concepts/preferences) to control individual workflows.
+    [preferences](/concepts/preferences) instead.
   </Accordion>
   <Accordion title="Is there a way to disable a workflow without archiving it?" anchorSlug="faq-disable-workflow-without-archiving">
     Yes, you can set a workflow's [status](/concepts/workflows#workflow-status)
@@ -254,9 +241,9 @@ You can learn more about automating workflow management in the [Knock CLI refere
     any new workflow triggers will be rejected with a `workflow_inactive` error.
   </Accordion>
   <Accordion title="What happens to in-progress workflow runs when I set a workflow's status to Inactive?" anchorSlug="faq-inactive-workflow-in-progress-runs">
-    If a workflow step attempts to process for a workflow that is currently set to `Inactive`, the workflow run will be immediately terminated.
+    If a workflow step attempts to process for a workflow that is set to `Inactive`, Knock terminates the workflow run.
     
-    Workflow runs that are currently in a paused state (due to a [delay](/designing-workflows/delay-function) or [batch](/designing-workflows/batch-function) step) when you set your workflow to `Inactive` are not immediately affected; however, if the paused step completes and the workflow run progresses to the next step while the workflow remains `Inactive`, it will be terminated.
+    Workflow runs that are paused (due to a [delay](/designing-workflows/delay-function) or [batch](/designing-workflows/batch-function) step) when you set your workflow to `Inactive` aren't affected at first. If the paused step completes and the workflow run progresses to the next step while the workflow remains `Inactive`, Knock terminates the run.
 
     If you set a workflow to `Inactive` and back to `Active` while a given in-progress workflow run remains paused, that workflow run will resume at the end of the delay and continue to completion.
 
