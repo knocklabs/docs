@@ -70,7 +70,7 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
   {
     title: "Workflows",
     slug: "/designing-workflows",
-    desc: "Learn how to design notifications using Knock's workflow builder, then explore advanced features such as batching, delays, and more.",
+    desc: "Design lifecycle journeys and transactional messages in Knock's workflow builder, with batching, delays, branches, and experiments.",
     pages: [
       { slug: "/overview", title: "Overview" },
       {
@@ -157,7 +157,7 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
   {
     title: "Send messages",
     slug: "/send-notifications",
-    desc: "Learn how to send and debug notifications using Knock.",
+    desc: "Trigger workflows, track the messages they send, and debug problems.",
     pages: [
       {
         slug: "/triggering-workflows",
@@ -183,7 +183,7 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
   {
     title: "Recipients",
     slug: "/managing-recipients",
-    desc: "Learn more about how to manage notification recipients with Knock.",
+    desc: "Manage the users and objects that receive your messages.",
     pages: [
       { slug: "/overview", title: "Overview" },
       { slug: "/identifying-recipients", title: "Identifying recipients" },
@@ -197,7 +197,7 @@ export const PLATFORM_SIDEBAR: SidebarSection[] = [
   {
     title: "Multi-tenancy",
     slug: "/multi-tenancy",
-    desc: "Learn how to use Knock's multi-tenancy features to power per-tenant notification experiences.",
+    desc: "Customize messaging for each of your customers with tenants, including branding, preferences, and in-app feeds.",
     pages: [
       { slug: "/overview", title: "Overview" },
       { slug: "/tenant-scoping", title: "Tenant scoping" },
