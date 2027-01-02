@@ -1,41 +1,56 @@
 ---
 title: Workflows
-description: Learn more about what a workflow in Knock is, and how to think about grouping together your cross-channel notifications into different workflows.
-tags: ["categories", "archive", "archived"]
+description: What workflows are, how they work, when to use them, and what they cost.
+tags: ["categories", "archive", "archived", "lifecycle", "marketing"]
 section: Concepts
 ---
 
-Workflows are triggered journeys that send messages to your recipients. A workflow can send one notification about an event in your product, or run a lifecycle journey, such as onboarding, over days or weeks.
+Workflows are Knock's feature for automated, cross-channel messaging. A workflow is a journey that starts from a trigger and sends messages to one recipient at a time by email, in-app, push, SMS, or chat. It can send one notification about an event in your product, or run a lifecycle journey, such as onboarding, over days or weeks.
 
-Workflows are represented as a set of steps, which are either function or channel steps. Functions apply logic to your workflow run, like batching and branching. Channel steps produce notifications that are delivered via your [configured channels](/concepts/channels).
+## How workflows work
 
-Workflows in Knock:
+1. **Something triggers the workflow.** A trigger can be an API call, an event, a user entering an [audience](/concepts/audiences), or a schedule. See [triggering a workflow](#triggering-a-workflow).
+2. **Knock starts a run for each recipient.** Each run has its own data and applies the recipient's [preferences](/preferences/overview).
+3. **The run moves through the steps.** [Function steps](/designing-workflows/overview) apply logic, such as delays, batches, and branches. [Channel steps](/designing-workflows/channel-step) send messages through your [configured channels](/concepts/channels).
+4. **The run ends.** It ends after the last step, or earlier when the recipient meets your [exit criteria](/designing-workflows/exit-criteria), such as completing a [goal](/concepts/goals).
 
-- Have a unique `key`
-- Execute for a single recipient at a time
-- Contain all of the logic and templates for the notifications you send
-- Evaluate recipient [preferences](/preferences/overview) automatically
-- Are triggered via API calls, events, audience events, or recipient schedules
-- Can stop early when a recipient converts, using [exit criteria](/designing-workflows/exit-criteria)
+## Example workflows
 
-<Callout
-  type="info"
-  title="Note:"
-  text={
-    <>
-      if you're looking to send a one-time message to a set of recipients, you
-      should use a <a href="/concepts/broadcasts">broadcast</a> instead.
-    </>
-  }
-/>
+| Journey                   | What starts it                                                      | What it does                                                                                                           |
+| ------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Onboarding**            | A user enters a "New signups" audience                              | Sends a welcome email, waits two days, and sends a reminder. Exits when the user activates.                            |
+| **Win-back**              | A user enters an "Inactive users" audience                          | Sends an email, waits a week, and sends a push notification. Exits when the user leaves the audience.                  |
+| **Comment notifications** | Your application calls the API when someone comments                | Sends an in-app message, [batches](/designing-workflows/batch-function) comments for ten minutes, and sends one email. |
+| **Password reset**        | Your application calls the API when a user asks to reset a password | Sends one email right away.                                                                                            |
 
-You can read more about how to build your workflows and the features available within the workflow builder under the [designing workflows section of the documentation](/designing-workflows/overview).
+To build the first one step by step, follow the [onboarding journey tutorial](/tutorials/onboarding-journey).
+
+## When to use a workflow
+
+Use a workflow when a message should send automatically, each time something happens for a user. Use a different Knock feature in these cases:
+
+- **A one-time message to a list of users.** Send a [broadcast](/concepts/broadcasts). It uses the same channels and template editor as a workflow.
+- **A banner, modal, or paywall in your product.** Use a [guide](/concepts/guides).
+
+## Workflow limits
+
+- **Each trigger request takes up to 1,000 recipients.** To notify a larger group, use [subscriptions](/concepts/subscriptions), or send a broadcast if it's a one-time message.
+- **A [delay](/designing-workflows/delay-function) can last up to 365 days.** To message someone later than that, use a one-time [schedule](/concepts/schedules).
+- **A workflow can have one audience trigger.** It runs for users who enter the audience after you publish it, not for users already in it.
+- **Templates belong to one channel step.** To reuse content across steps and workflows, use [partials](/template-editor/partials/overview) and [email layouts](/integrations/email/layouts).
+- **You can cancel a run only while it's paused.** See [canceling a workflow run](#canceling-a-workflow-run).
+
+## Workflow pricing
+
+Every plan includes unlimited workflows, and workflow runs don't have a separate charge. You pay for the [messages](/manage-your-account/knock-plans#message-counts) a workflow delivers, and each channel counts separately for each user. Steps that are skipped, and messages that bounce or fail, don't count.
+
+For example, an onboarding workflow that sends three emails to each of 20,000 new users delivers 60,000 messages. In one month on the Starter plan, that costs $300: the $250 plan price, plus $50 for the 10,000 messages above the included 50,000, at $0.005 each. Your email, SMS, and push providers bill you separately.
 
 ## Workflows and notification templates
 
 Each workflow you build will contain one or more [channel steps](/designing-workflows/channel-step). It's these channel steps that contain the templates that will be rendered to produce a notification sent to the recipient of the workflow run.
 
-The templates associated with a channel step **only** exist in the context of that channel step. That means that templates cannot currently be shared across workflows, or even across other channel steps within the same workflow.
+You can read more about the steps and the workflow builder in the [designing workflows docs](/designing-workflows/overview).
 
 ## Creating a workflow
 
@@ -80,7 +95,7 @@ To start the workflow from your application, see [triggering workflows](/send-no
 
 ## Managing workflows
 
-Knock workflows can be managed either via the Knock dashboard or programmatically via the [Management API](/mapi-reference/overview). The [Knock CLI](/cli/overview) offers a convenient way to work with the management API locally to make updates to workflows and their templates.
+Knock workflows can be managed in the Knock dashboard or with the [Management API](/mapi-reference/overview). The [Knock CLI](/cli/overview) uses the Management API to update workflows and their templates from your computer.
 
 ### Workflow categories
 
@@ -90,19 +105,18 @@ To set a `category` for a given workflow, go to that workflow's page in the dash
 
 <Callout
   type="info"
-  title="Note:"
-  style={{ alignItems: "center" }}
+  title="Workflow categories are case sensitive."
   text={
     <>
-      Workflow categories are <strong>case sensitive</strong> and may contain
-      special characters and spaces.
+      They can contain special characters and spaces. For example, Knock treats{" "}
+      <code>Comments</code> and <code>comments</code> as two categories.
     </>
   }
 />
 
 ### Version control for workflows
 
-All changes to workflows, including changes made to the templates inside of a workflow, are version controlled. Versions are stored in [commits](/version-control/commits), and your changes go live when you publish them. If you've enabled [environments](/version-control/environments), you can also create workflows in a non-production environment and promote them to production when you're ready to go live.
+All changes to workflows, including changes made to the templates inside of a workflow, are version controlled. Versions are stored in [commits](/version-control/commits), and your changes go live when you publish them. If you've enabled environments, you can also create workflows in a non-production environment and promote them to production when you're ready to go live.
 
 ### Goals
 
@@ -114,16 +128,16 @@ Each workflow has an `Active`/`Inactive` status that is displayed in your dashbo
 
 This is your kill switch for a given workflow should you need it; any attempt to trigger an `Inactive` workflow will result in a `workflow_inactive` [error](/api-reference/overview/errors) and no workflow runs will be enqueued.
 
-The status setting operates independently from the commit model, so you can enable or disable a workflow immediately without publishing a change. If you've enabled [environments](/version-control/environments), the status is environment-specific and only applies to the current environment.
+The status setting operates independently from the commit model, so you can enable or disable a workflow immediately without publishing a change. If you've enabled environments, the status is environment-specific and only applies to the current environment.
 
 See the [frequently asked questions](#frequently-asked-questions) section below for more information on how in-progress workflow runs are affected when you set a workflow's status to `Inactive`.
 
 ### Archiving workflows
 
-To archive a workflow, open its "..." menu in the dashboard and select "Archive workflow." Archiving removes the workflow from **all environments**, meaning it can no longer be triggered or generate new notifications. It also:
+To archive a workflow, open its "..." menu in the dashboard and select "Archive workflow." Archiving removes the workflow from **all environments**, so it can't be triggered or send messages. It also:
 
-- Deletes the workflow's [schedules](/concepts/schedules)
-- Detaches the workflow's [goal](/concepts/goals)
+- Deletes the workflow's schedules
+- Detaches the workflow's goal
 - Frees the workflow's key, so a new workflow can use it
 - Terminates delayed runs of the workflow when they resume after the delay
 
@@ -159,19 +173,7 @@ If a live workflow uses the archived workflow's key, the **Archived** view marks
 
 ## Running workflows
 
-Workflows defined in Knock are executed via trigger, which starts a workflow run for the recipients specified using the `data` passed to the workflow trigger.
-
-<Callout
-  title="Note:"
-  text={
-    <>
-      it's important to know that in Knock a workflow run is{" "}
-      <strong>always</strong> executed against a single recipient. Workflows can
-      always be invoked for multiple recipients, but each <em>run</em> will only
-      be for a single recipient.
-    </>
-  }
-/>
+A trigger starts a workflow run for each recipient you specify, using the `data` you pass in the trigger. You can trigger a workflow for many recipients at once, but each run is for a single recipient.
 
 The **Analytics** tab on a workflow shows how runs progress through each step, along with message delivery and engagement metrics. See [workflow analytics](/send-notifications/analytics#workflow-analytics) for details.
 
@@ -179,15 +181,16 @@ The **Activity** tab lists a workflow's message events as they happen. See [work
 
 ### Triggering a workflow
 
-In Knock, workflows can be triggered in three different ways:
+You can trigger a workflow in these ways. A workflow with an event, audience, or schedule trigger can also be triggered by the API.
 
-- **API call**: workflows can be [triggered directly via an API call](/send-notifications/triggering-workflows/overview) to our workflow trigger endpoint. This is the most common form of integration and means that Knock is integrated into your backend codebase, usually alongside your application logic.
-- **Events**: using different [event sources](/integrations/sources/overview), you can connect Knock to CDPs such as Segment and RudderStack and map the events those systems produce to workflows that should be triggered.
-- **Schedules**: [workflows can be scheduled](/concepts/schedules) to be run for one or more recipients, in a recipient's local timezone on a one-off, or recurring basis.
+- **API call.** [Call the trigger endpoint](/send-notifications/triggering-workflows/api) from your backend, usually alongside your application logic. This is the most common way to trigger a workflow.
+- **Event.** Connect an [event source](/integrations/sources/overview), such as Segment or RudderStack, and [map its events](/send-notifications/triggering-workflows/events) to the workflows they should trigger.
+- **Audience entry.** [Trigger the workflow when a user enters an audience](/send-notifications/triggering-workflows/audiences), such as new signups or inactive users.
+- **Schedule.** [Schedule the workflow](/concepts/schedules) for one or more recipients, once or on a recurring basis, in each recipient's timezone.
 
 ### Canceling a workflow run
 
-Any triggered workflow that has an active delay or batch step can also be canceled to halt the execution of that workflow run. Workflow cancellations today must happen through the cancellation API and can only occur when a `cancellation_key` has been specified on the workflow trigger.
+To stop a run when a recipient converts, add [exit criteria](/designing-workflows/exit-criteria). To stop a run from your application, call the [cancel workflow API](/api-reference/workflows/cancel) while the run is paused, such as at a delay or batch step. The run's trigger must include a `cancellation_key`.
 
 [Read more about canceling workflows](/send-notifications/canceling-workflows)
 
@@ -197,7 +200,7 @@ When a workflow is triggered via the API we return a `workflow_run_id` via the A
 
 For each recipient included in the workflow trigger or that the workflow should fan out to [via subscriptions](/concepts/subscriptions), a new workflow run is enqueued. We call this the recipient workflow run.
 
-Recipient runs are visible within the Knock dashboard by going to **Observability** > **Logs**. Each run can be inspected to view its current state as well as the steps executed for the workflow. It's also possible from a workflow run log to see the messages (notifications) produced by the run.
+Recipient runs are visible within the Knock dashboard by going to <a href="https://dashboard.knock.app/~/logs" target="_blank">**Observability** > **Logs**</a>. Each run can be inspected to view its current state as well as the steps executed for the workflow. It's also possible from a workflow run log to see the messages (notifications) produced by the run.
 
 ### Workflow run scope
 
@@ -211,7 +214,7 @@ In addition to working with workflows in the Knock dashboard, you can programmat
 
 If you manage your own workflow files within your application, you can automate the creation and management of Knock workflows so that they always reflect the state of the workflow files you keep in your application code.
 
-If you've enabled [environments](/version-control/environments), the Knock CLI can also be used to commit and promote changes, which means you can automate Knock workflow management as [part of your CI/CD workflow](/tutorials/integrating-into-cicd).
+If you've enabled environments, the Knock CLI can also be used to commit and promote changes, which means you can automate Knock workflow management as [part of your CI/CD workflow](/tutorials/integrating-into-cicd).
 
 See the [Workflow file structure](/cli/workflow/file-structure) section in the CLI reference for details on how workflow files are organized when working with the CLI.
 
@@ -220,21 +223,17 @@ You can learn more about automating workflow management in the [Knock CLI refere
 ## Frequently asked questions
 
 <AccordionGroup>
-  <Accordion title="Is there a limit to the number of workflows I can have in Knock?" anchorSlug="faq-workflow-limit">
-    No, there's no limit to the number of workflows you can have within your
-    Knock environment.
-  </Accordion>
   <Accordion title="Can I build a single workflow for all of my notification use cases?" anchorSlug="faq-single-workflow-for-all-notifications">
-    It's highly recommended to build individual workflows for each use case. While it might be tempting to build a single workflow with conditional logic for all of your notification use cases that can be triggered from anywhere within your application with the same workflow `key`, modularizing your workflows by use case allows you to offer the highest level of configurability to your users via [Preferences](/concepts/preferences). Our customers also find that concise, use-case specific workflows are easier to maintain and iterate on.
+    We recommend building a workflow for each use case. Separate workflows enable your users to set [preferences](/concepts/preferences) for each type of message, and they're easier to maintain than one workflow with conditional logic for every case.
 
     As an example, if we're building a document collaboration app where users can comment on specific documents, we might group all of the logic about the cross-channel comment notifications we have into a single `new-comment` workflow.
 
   </Accordion>
   <Accordion title="Can I create per-tenant/per-customer workflows?" anchorSlug="faq-per-tenant-workflows">
-    While it's possible to create per-customer workflows using the management
-    API, we recommend avoiding doing this in favor of using [per-tenant
+    While it's possible to create per-customer workflows with the Management API,
+    we recommend using [per-tenant
     branding](/multi-tenancy/per-tenant-branding) and
-    [preferences](/concepts/preferences) to control individual workflows.
+    [preferences](/concepts/preferences) instead.
   </Accordion>
   <Accordion title="Is there a way to disable a workflow without archiving it?" anchorSlug="faq-disable-workflow-without-archiving">
     Yes, you can set a workflow's [status](/concepts/workflows#workflow-status)
@@ -242,9 +241,9 @@ You can learn more about automating workflow management in the [Knock CLI refere
     any new workflow triggers will be rejected with a `workflow_inactive` error.
   </Accordion>
   <Accordion title="What happens to in-progress workflow runs when I set a workflow's status to Inactive?" anchorSlug="faq-inactive-workflow-in-progress-runs">
-    If a workflow step attempts to process for a workflow that is currently set to `Inactive`, the workflow run will be immediately terminated.
+    If a workflow step attempts to process for a workflow that is set to `Inactive`, Knock terminates the workflow run.
     
-    Workflow runs that are currently in a paused state (due to a [delay](/designing-workflows/delay-function) or [batch](/designing-workflows/batch-function) step) when you set your workflow to `Inactive` are not immediately affected; however, if the paused step completes and the workflow run progresses to the next step while the workflow remains `Inactive`, it will be terminated.
+    Workflow runs that are paused (due to a [delay](/designing-workflows/delay-function) or [batch](/designing-workflows/batch-function) step) when you set your workflow to `Inactive` aren't affected at first. If the paused step completes and the workflow run progresses to the next step while the workflow remains `Inactive`, Knock terminates the run.
 
     If you set a workflow to `Inactive` and back to `Active` while a given in-progress workflow run remains paused, that workflow run will resume at the end of the delay and continue to completion.
 

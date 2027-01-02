@@ -1,6 +1,6 @@
 ---
 title: Broadcasts
-description: Power one-time, cross-channel messaging to your users through Knock.
+description: What broadcasts are, how they work, when to use them, and what they cost.
 tags:
   [
     "segmentation",
@@ -19,13 +19,41 @@ tags:
 section: Concepts
 ---
 
-Broadcasts are a way to power one-time, cross-channel messaging to your users through Knock. They are built on Knock's [workflow engine](/concepts/workflows), giving you the power to create intelligent messaging across all of the [channels you've configured in Knock](/concepts/channels).
+Broadcasts are Knock's feature for one-time messages to many users, such as product announcements, marketing campaigns, and newsletters. A broadcast can send across email, in-app, push, SMS, and chat, using the [channels you've configured](/concepts/channels). Broadcasts run on Knock's [workflow engine](/concepts/workflows), so one broadcast can also include delays, branches, and experiments.
 
-<Callout
-  type="info"
-  title="Consider using a separate email channel for marketing broadcasts."
-  text="If you plan to send frequent or high-volume marketing broadcasts, we recommend configuring a dedicated email channel that is separate from your transactional email channel, with a unique sending domain or subdomain where possible. Marketing and transactional email can have different engagement and complaint patterns, and separating them helps protect the deliverability and sender reputation of your transactional email."
-/>
+## How broadcasts work
+
+1. **Create the broadcast.** Work in the Knock dashboard, or in code with the [Knock CLI](/cli/broadcast).
+2. **Choose who receives it.** [Target](#targeting-users-for-a-broadcast) an [audience](/concepts/audiences), all users in the environment, or a CSV of users.
+3. **Design the messages.** [Add channel steps and templates](#creating-and-managing-broadcast-content), then [test the broadcast](#testing-broadcasts) with one user.
+4. **Send it now or schedule it.** Knock runs the broadcast once for each recipient, applies their [preferences](/concepts/preferences), and [reports delivery and engagement](#broadcast-analytics).
+
+## When to use a broadcast
+
+Use a broadcast when you choose the moment to send. Use a workflow when each user's own activity starts the message.
+
+| What you need                                                             | What to use                                                                               |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| A launch announcement, campaign, or newsletter issue sent to a list once  | A broadcast                                                                               |
+| A one-time send with a follow-up for users who didn't engage              | A broadcast with a [delay](/designing-workflows/delay-function) and a second channel step |
+| A message that responds to something a user did, such as a password reset | A [workflow](/concepts/workflows)                                                         |
+| An onboarding or win-back journey that each user enters at their own time | A workflow [triggered by an audience](/send-notifications/triggering-workflows/audiences) |
+| A message that repeats, such as a weekly digest                           | A workflow on a [schedule](/concepts/schedules)                                           |
+| A banner or modal in your product                                         | A [guide](/concepts/guides)                                                               |
+
+## Broadcast limits
+
+- **A broadcast sends once.** You can't resend it, or cancel it after it's sent. To message the same users again, create another broadcast.
+- **Recipients must be users.** You can't send a broadcast to [objects](/concepts/objects). To notify an object, trigger a workflow.
+- **Recipients must exist in Knock.** To reach users who don't, [upload a CSV](#targeting-users-for-a-broadcast).
+- **CSV files can be up to 100 MB.** They must be saved as UTF-8. For a larger list, target an [audience](#targeting-users-for-a-broadcast) instead.
+- **The workflow trigger API doesn't send broadcasts.** To send or schedule one from code, use the Management API's [send endpoint](/mapi-reference/broadcasts/send) or the CLI's [send command](/cli/broadcast/send).
+
+## Broadcast pricing
+
+Every plan includes unlimited broadcasts. You pay for the [messages](/manage-your-account/knock-plans#message-counts) they deliver, and each channel counts separately for each user.
+
+For example, a broadcast that reaches 5,000 users by both email and in-app feed uses 10,000 messages, which is the amount the Free plan includes each month. The Starter plan is $250 a month with 50,000 messages included, then $0.005 for each additional message. Your email, SMS, and push providers bill you separately.
 
 ## Broadcasts and the environment model
 
@@ -67,20 +95,20 @@ knock broadcast push product-update
 knock broadcast run product-update --recipient=user_1
 ```
 
-To choose who receives the broadcast, set `target_audience_key` in `broadcast.json` to the key of an [audience](/concepts/audiences). When you're ready to message everyone you've targeted, [send the broadcast](/cli/broadcast/send) with `knock broadcast send`.
+To choose who receives the broadcast, set `target_audience_key` in `broadcast.json` to the key of an audience. When you're ready to message everyone you've targeted, [send the broadcast](/cli/broadcast/send) with `knock broadcast send`.
 
 </SetupTab>
 </SetupTabs>
 
 ## Targeting users for a broadcast
 
-Broadcasts can be targeted to a specific set of users [via an audience](/concepts/audiences), sent to all users in an environment, or sent to a specific set of users by uploading a CSV.
+Broadcasts can be targeted to a specific set of users via an audience, sent to all users in an environment, or sent to a specific set of users by uploading a CSV.
 
-Your users **must** exist within Knock in order to send them a broadcast. If you're looking to send a broadcast to users who don't yet exist within Knock, you can use a CSV to upload a list of users who will first be identified before the broadcast is sent. Knock will upsert the users as they are added to the broadcast and skip any users with malformed or missing IDs. The file must be saved as UTF-8. You can also create a new audience on the fly when uploading a CSV of users to a broadcast.
+When you upload a CSV, Knock creates or updates each user before it sends the broadcast, and skips any users with malformed or missing IDs. You can also create a new audience on the fly when uploading a CSV of users to a broadcast.
 
 You can also include a tenant ID associated with each user when uploading a CSV of users to a broadcast. Each user-tenant pair will be treated as a distinct recipient for the purposes of the broadcast. See [audiences and tenants](/concepts/audiences#audiences-and-tenants) for more details.
 
-**Note**: Uploading the same user multiple times with a different tenant ID will always persist the last user properties uploaded in the list onto the user. If you want to use data specific to a tenant, you can categorize your fields as "broadcast data" so that it will be available for that particular user-tenant pair.
+If a CSV lists the same user more than once with different tenant IDs, Knock saves the user properties from the last row. To use different values for each tenant, map those columns to the "Broadcast" schema. See [per-recipient data](#per-recipient-data).
 
 ## Creating and managing broadcast content
 
@@ -102,13 +130,19 @@ In the broadcast builder, you can add:
 
 When adding a channel step, you can select from any of the channel types you've configured in Knock to send a message to a user on that channel. Once you've added a channel step, you can design and manage the template for the step by selecting the channel step and clicking the "Edit template" button.
 
+<Callout
+  type="info"
+  title="Consider using a separate email channel for marketing broadcasts."
+  text="If you plan to send frequent or high-volume marketing broadcasts, we recommend configuring a dedicated email channel that is separate from your transactional email channel, with a unique sending domain or subdomain where possible. Marketing and transactional email can have different engagement and complaint patterns, and separating them helps protect the deliverability and sender reputation of your transactional email."
+/>
+
 ### Working with the template editor
 
-The broadcast template editor is the same template editor you've come to know and love from [workflows](/concepts/workflows). You can read more about working in the template editor [here](/template-editor/overview).
+Broadcasts use the same [template editor](/template-editor/overview) as workflows.
 
 ### Broadcast state
 
-Knock will automatically expose the following variables to the broadcast builder and template editor which you can use to personalize and control the broadcast:
+Use the following variables in the broadcast builder and template editor to personalize and control the broadcast:
 
 - `recipient`: the user that the broadcast is being sent to.
 - `vars`: the environment variables available to the broadcast.
@@ -122,20 +156,19 @@ When you upload a CSV of users to a broadcast, you can map any columns of your C
 
 <Callout
   type="warning"
-  title="Note:"
+  title="CSV values are strings."
   text={
     <>
-      Due to the nature of the CSV format, all data values (user or broadcast)
-      that are upserted via CSV as part of a broadcast will be treated as
-      strings. You'll need to account for this when using your data in your
-      templates or conditions.
+      Knock stores every user and broadcast value from a CSV as a string.
+      Account for this when you compare or format those values in your templates
+      or conditions.
     </>
   }
 />
 
 ## Scheduling broadcasts
 
-Broadcasts can optionally be scheduled to send at a specific time. When a broadcast is scheduled, you will see the status of the broadcast reflected as scheduled on the date and time you specified. Scheduled broadcasts can be canceled before they are sent, should you wish to make any changes. You can also cancel a scheduled broadcast with the [Knock CLI](/cli/broadcast/cancel).
+You can schedule a broadcast to send at a specific time. The broadcast's status then shows the date and time it's scheduled for. To make changes, cancel the scheduled broadcast before it sends, in the dashboard or with the [Knock CLI](/cli/broadcast/cancel).
 
 ## Broadcast analytics
 
@@ -145,11 +178,11 @@ You can also [attach a goal](/concepts/goals) to a broadcast to measure completi
 
 Sent broadcasts include a recipient summary that highlights key delivery and engagement metrics, including:
 
-- **Sent**: The number of messages that were successfully sent to the delivery provider.
-- **Delivered**: The number of messages that were successfully delivered, as reported by the delivery provider. This may vary based on the configured channel. Learn more about the [delivered status](/send-notifications/message-statuses#7-delivered).
-- **Bounced**: The number of messages that were dropped by the delivery provider due to bad recipient data.
-- **Read**: The number of messages that were opened and read by the recipient at least once.
-- **Interacted**: The number of messages that were interacted with (e.g. the recipient clicked a link).
+- **Sent.** The number of messages sent to the delivery provider.
+- **Delivered.** The number of messages delivered, as reported by the delivery provider. This may vary based on the configured channel. Learn more about the [delivered status](/send-notifications/message-statuses#7-delivered).
+- **Bounced.** The number of messages that were dropped by the delivery provider due to bad recipient data.
+- **Read.** The number of messages that were opened and read by the recipient at least once.
+- **Interacted.** The number of messages that were interacted with (e.g. the recipient clicked a link).
 
 To learn more, see our [message status documentation](/send-notifications/message-statuses).
 
@@ -188,13 +221,13 @@ Additionally, developer tools and extensions are available for broadcasts as the
 
 ## Broadcasts and user preferences
 
-Broadcasts respect all [user preferences](/concepts/preferences) that are configured in Knock. That means for any categories added to a broadcast, preferences linked to those categories will be respected. Additionally, any channel type preferences set for a user will be respected during the execution of a broadcast.
+Broadcasts respect all user preferences that are configured in Knock. That means for any categories added to a broadcast, preferences linked to those categories will be respected. Additionally, any channel type preferences set for a user will be respected during the execution of a broadcast.
 
-Knock also supports [commercial unsubscribe](/preferences/commercial-unsubscribe) preferences that will automatically add a 1-click unsubscribe header and link to your email messages, to respect CAN-SPAM compliance.
+Knock also supports [commercial unsubscribe](/preferences/commercial-unsubscribe) preferences, which add a one-click unsubscribe header and link to your email messages to support CAN-SPAM compliance.
 
 ## Archiving broadcasts
 
-To archive a broadcast, open its "..." menu and select "Archive broadcast." Archiving removes the broadcast from your broadcasts list, cancels any scheduled send, and detaches its [goal](/concepts/goals). A broadcast exists in one environment, so archiving it changes only that environment.
+To archive a broadcast, open its "..." menu and select "Archive broadcast." Archiving removes the broadcast from your broadcasts list, cancels any scheduled send, and detaches its goal. A broadcast exists in one environment, so archiving it changes only that environment.
 
 The <a href="https://dashboard.knock.app/~/broadcasts?view=system.archived" target="_blank">**Archived** view</a> of your broadcasts list shows each archived broadcast, its archive date, and who archived it.
 
@@ -204,7 +237,7 @@ You can also archive and unarchive broadcasts with the [Knock CLI](/cli/broadcas
 
 You can unarchive a broadcast from the **Archived** view. A direct link to a broadcast that has been archived will also open a page where you can unarchive it.
 
-A sent broadcast stays sent, as a record of what went out, and can't be sent again. Any other broadcast returns as a draft, so nothing sends until you schedule or send it. Previously attached goals are not restored.
+A sent broadcast stays sent, as a record of what went out, and can't be sent again. Any other broadcast returns as a draft, so nothing sends until you schedule or send it. Unarchiving doesn't reattach the broadcast's goal.
 
 If an existing broadcast uses the same key as the archived broadcast, the unarchive dialog says so. To free the key, you can archive the live broadcast from the dialog before restoring the archived one.
 
@@ -215,43 +248,8 @@ If an existing broadcast uses the same key as the archived broadcast, the unarch
     title="Who can create and send broadcasts?"
     anchorSlug="faq-broadcast-permissions"
   >
-    `owner`, `admin`, and `member`
+    The owner, admin, and member
     [roles](/manage-your-account/roles-and-permissions) can create and send
     broadcasts to users.
-  </Accordion>
-  <Accordion
-    title="Can I call a broadcast via the API?"
-    anchorSlug="faq-broadcast-via-api"
-  >
-    No, broadcasts are not callable via the API.
-  </Accordion>
-  <Accordion
-    title="Can I work with broadcasts in the Knock CLI?"
-    anchorSlug="faq-broadcasts-in-knock-cli"
-  >
-    Yes, you can manage broadcasts in the Knock CLI. See the [broadcast CLI
-    reference](/cli/broadcast) for details.
-  </Accordion>
-  <Accordion
-    title="Can I send a broadcast to a set of objects?"
-    anchorSlug="faq-broadcast-to-objects"
-  >
-    No, currently broadcasts can only be sent to a set of users, not objects. If
-    you have an object sending use case, we'd [love to hear from
-    you](mailto:support@knock.app?subject=Broadcast%20to%20objects).
-  </Accordion>
-  <Accordion
-    title="Can I send a broadcast to a set of users who don't exist in Knock?"
-    anchorSlug="faq-broadcast-to-nonexistent-users"
-  >
-    Your users must be identified as users in Knock before you can send them a
-    broadcast. When you upload a CSV of users to a broadcast, Knock will
-    automatically identify the users.
-  </Accordion>
-  <Accordion
-    title="What's the maximum size of a CSV upload for a broadcast?"
-    anchorSlug="faq-max-csv-upload-size"
-  >
-    The maximum size of a CSV upload is capped at 100MB.
   </Accordion>
 </AccordionGroup>

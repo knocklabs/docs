@@ -1,9 +1,20 @@
 ---
 title: Guides
-description: Power in-product messaging such as announcements, paywalls, and banners using your own components.
-tags: []
+description: What guides are, how they work, when to use them, and what they cost.
+tags:
+  [
+    "guides",
+    "announcements",
+    "banners",
+    "paywalls",
+    "lifecycle",
+    "marketing",
+    "tours",
+  ]
 section: Concepts
 ---
+
+Guides are Knock's feature for in-product messaging: banners, modals, cards, paywalls, and announcements that appear inside your application. You render guides with your own components or with Knock's prebuilt ones. Your team manages the content, and who sees it, in the Knock dashboard.
 
 <div style={{ position: "relative", paddingBottom: "56.25%", height: 0 }}>
   <iframe
@@ -20,20 +31,50 @@ section: Concepts
   />
 </div>
 
-## An overview
+## How guides work
 
-Guides enable you to power in-product messaging, everything from paywalls and badges, to one-time announcements and banners, using your own components. Your engineering team controls the UI via a new API, while your content team manages content, targeting, and activation rules in the Knock dashboard.
+1. **Create the guide.** Choose a [message type](/in-app-ui/message-types/overview), such as a banner or modal, and write the content.
+2. **Choose who sees it and where.** [Targeting rules](/in-app-ui/guides/create-guides#targeting) select users by [audience](/concepts/audiences), by their properties, or by data your application passes at runtime, such as `data.asset_count` above 25. [Activation rules](/in-app-ui/guides/create-guides#activation) select the pages where it appears.
+3. **Render it in your application.** Engineering adds a component once, with a [client SDK or the guides API](/in-app-ui/guides/render-guides). Each time your application fetches guides, Knock returns the ones the current user is eligible for.
+4. **Measure and update it.** Knock tracks who saw, interacted with, and archived the guide. Content and targeting changes go live when you publish them, without a deploy of your application.
 
-Guides are reactive and data-driven. At runtime, you can pass data from your app into a guide to influence both its content and targeting. For example, you might show a guide only when `currentProject.assetCount` exceeds 25. The API evaluates the current user and returns any eligible guides, enabling personalized, real-time experiences for your users.
+To build your first guide, see [creating guides](/in-app-ui/guides/create-guides).
+
+## When to use guides
+
+Common uses for guides include:
+
+- **Upgrade flows.** Show an upgrade button or paywall to users on a `free` plan.
+- **Outage banners.** Tell all customers about upcoming maintenance.
+- **Feature announcements.** Prompt users to learn about a new feature in the place they'd use it.
+- **Welcome modals.** Help new users get started with your product.
+
+Use a different Knock feature when the message isn't part of your product's UI, or when it starts from an event:
+
+| What you need                                             | What to use                                                                                                   |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| A banner, modal, card, or paywall in your product         | A guide                                                                                                       |
+| A notification inbox with a list of messages for the user | An [in-app feed](/in-app-ui/feeds/overview). See [feeds v. guides](/in-app-ui/feeds-vs-guides).               |
+| A message that reaches users outside your product         | A [broadcast](/concepts/broadcasts) to send once, or a [workflow](/concepts/workflows) to respond to an event |
+| A guide that appears as part of a cross-channel journey   | A workflow or broadcast with an [in-app guide step](/designing-workflows/in-app-guide-step)                   |
+
+## Guide limits
+
+- **Eligibility updates on the next fetch.** When a user enters an audience while your application is open, they see the guide after your application next fetches guides. To show it sooner, refetch the guides.
+- **No built-in product tours.** Guides don't include a multi-step tour. If you need one, tell us about your use case at [support@knock.app](mailto:support@knock.app?subject=Guides%20product%20tours).
+- **SDKs for React, React Native, and JavaScript.** On other platforms, fetch guides with the [guides API](/api-reference/users/guides) and manage their state yourself. Prebuilt components are for React only.
+- **Path-based activation rules.** Activation rules match the page path. To show a guide based on something else, such as a count in your application, pass it as runtime data and use a targeting rule.
+- **No sandbox mode.** To test without showing a guide to all your users, limit it to test users with a targeting rule.
+- **Per-tenant guides are on the Enterprise plan.** On other plans, a guide shows once per user across all [tenants](/multi-tenancy/overview).
 
 ## Guides analytics
 
 Guides include an analytics summary that highlights key metrics over the last N days, based on your account's [retention period](/manage-your-account/data-retention). These metrics include:
 
-- **Audience**: The total number of users in the target audience.
-- **Seen**: The number of users who saw this guide.
-- **Interacted**: The number of users who interacted with this guide.
-- **Archived**: The number of users who archived this guide.
+- **Audience.** The total number of users in the target audience.
+- **Seen.** The number of users who saw this guide.
+- **Interacted.** The number of users who interacted with this guide.
+- **Archived.** The number of users who archived this guide.
 
 To learn more, see our [message status documentation](/send-notifications/message-statuses).
 
@@ -43,25 +84,33 @@ The **Activity** tab lists a guide's message events as they happen. See [guide a
 
 ## Guides pricing
 
-Guides usage is priced using **engaged users**, which is the distinct number of users who have **seen** or **engaged** with a guide in the billing period.
+Knock prices guides by **guide recipient**: a unique user who sees at least one guide in the month. A user who sees several guides in a month counts once. You can create as many guides as you need on every plan.
 
-Messages produced by guides are **not** counted towards your message sent usage.
+| Plan       | Guide recipients included each month | Additional guide recipients |
+| ---------- | ------------------------------------ | --------------------------- |
+| Free       | 500                                  | Not included                |
+| Starter    | 2,500                                | $0.05 each                  |
+| Enterprise | Custom                               | Volume-based pricing        |
 
-You can learn more about guide engagement in our [guide engagement documentation](/in-app-ui/guides/handling-engagement).
+For example, if 3,000 users see a guide in a month on the Starter plan, you pay $275: the $250 plan price, plus $25 for the 500 guide recipients above the included 2,500.
+
+Guides don't count toward the messages in your plan. See [Knock plans and usage](/manage-your-account/knock-plans) for everything each plan includes.
 
 <Callout
   type="enterprise"
-  title="Enterprise plans and guides."
+  title="Guides limit on Enterprise agreements without guides."
   text={
     <>
-      If you're an enterprise customer and you don't have guides included in
-      your current agreement, you'll have the same guides usage limits as our
-      Starter plan. You can use guides up to the limit, at which point we ask
-      that you contact us to increase your limit.
+      If your Enterprise agreement doesn't include guides, you have the Starter
+      plan's limit of 2,500 guide recipients a month. If you go over that limit,
+      we'll ask you to contact us to add guides to your agreement.
     </>
   }
 />
 
 ## Learn more
 
-To learn more about Knock guides and how you can use them to power activate, engage, and retain users, go to our [Guides overview](/in-app-ui/guides/overview).
+- [Building with guides](/in-app-ui/guides/overview). Find the docs for each step of adding guides to your application.
+- [Creating guides](/in-app-ui/guides/create-guides). Write a guide's content and set its targeting and activation rules.
+- [Rendering guides](/in-app-ui/guides/render-guides). Show a guide in your application with an SDK or the API.
+- [Guide engagement](/in-app-ui/guides/handling-engagement). Track when users see, interact with, and archive a guide.
