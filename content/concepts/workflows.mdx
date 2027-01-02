@@ -1,41 +1,56 @@
 ---
 title: Workflows
-description: Learn more about what a workflow in Knock is, and how to think about grouping together your cross-channel notifications into different workflows.
-tags: ["categories", "archive", "archived"]
+description: What workflows are, how they work, when to use them, and what they cost.
+tags: ["categories", "archive", "archived", "lifecycle", "marketing"]
 section: Concepts
 ---
 
-Workflows are triggered journeys that send messages to your recipients. A workflow can send one notification about an event in your product, or run a lifecycle journey, such as onboarding, over days or weeks.
+Workflows are Knock's feature for automated, cross-channel messaging. A workflow is a journey that starts from a trigger and sends messages to one recipient at a time by email, in-app, push, SMS, or chat. It can send one notification about an event in your product, or run a lifecycle journey, such as onboarding, over days or weeks.
 
-Workflows are represented as a set of steps, which are either function or channel steps. Functions apply logic to your workflow run, like batching and branching. Channel steps produce notifications that are delivered via your [configured channels](/concepts/channels).
+## How workflows work
 
-Workflows in Knock:
+1. **Something triggers the workflow.** A trigger can be an API call, an event, a user entering an [audience](/concepts/audiences), or a schedule. See [triggering a workflow](#triggering-a-workflow).
+2. **Knock starts a run for each recipient.** Each run has its own data and applies the recipient's [preferences](/preferences/overview).
+3. **The run moves through the steps.** [Function steps](/designing-workflows/overview) apply logic, such as delays, batches, and branches. [Channel steps](/designing-workflows/channel-step) send messages through your [configured channels](/concepts/channels).
+4. **The run ends.** It ends after the last step, or earlier when the recipient meets your [exit criteria](/designing-workflows/exit-criteria), such as completing a [goal](/concepts/goals).
 
-- Have a unique `key`
-- Execute for a single recipient at a time
-- Contain all of the logic and templates for the notifications you send
-- Evaluate recipient [preferences](/preferences/overview) automatically
-- Are triggered via API calls, events, audience events, or recipient schedules
-- Can stop early when a recipient converts, using [exit criteria](/designing-workflows/exit-criteria)
+## Example workflows
 
-<Callout
-  type="info"
-  title="Note:"
-  text={
-    <>
-      if you're looking to send a one-time message to a set of recipients, you
-      should use a <a href="/concepts/broadcasts">broadcast</a> instead.
-    </>
-  }
-/>
+| Journey                   | What starts it                                                      | What it does                                                                                                           |
+| ------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Onboarding**            | A user enters a "New signups" audience                              | Sends a welcome email, waits two days, and sends a reminder. Exits when the user activates.                            |
+| **Win-back**              | A user enters an "Inactive users" audience                          | Sends an email, waits a week, and sends a push notification. Exits when the user leaves the audience.                  |
+| **Comment notifications** | Your application calls the API when someone comments                | Sends an in-app message, [batches](/designing-workflows/batch-function) comments for ten minutes, and sends one email. |
+| **Password reset**        | Your application calls the API when a user asks to reset a password | Sends one email right away.                                                                                            |
 
-You can read more about how to build your workflows and the features available within the workflow builder under the [designing workflows section of the documentation](/designing-workflows/overview).
+To build the first one step by step, follow the [onboarding journey tutorial](/tutorials/onboarding-journey).
+
+## When to use a workflow
+
+Use a workflow when a message should send automatically, each time something happens for a user. Use a different Knock feature in these cases:
+
+- **A one-time message to a list of users.** Send a [broadcast](/concepts/broadcasts). It uses the same channels and template editor as a workflow.
+- **A banner, modal, or paywall in your product.** Use a [guide](/concepts/guides).
+
+## Workflow limits
+
+- **Each trigger request takes up to 1,000 recipients.** To notify a larger group, use [subscriptions](/concepts/subscriptions), or send a broadcast if it's a one-time message.
+- **A [delay](/designing-workflows/delay-function) can last up to 365 days.** To message someone later than that, use a one-time [schedule](/concepts/schedules).
+- **A workflow can have one audience trigger.** It runs for users who enter the audience after you publish it, not for users already in it.
+- **Templates belong to one channel step.** To reuse content across steps and workflows, use [partials](/template-editor/partials/overview) and [email layouts](/integrations/email/layouts).
+- **You can cancel a run only while it's paused.** See [canceling a workflow run](#canceling-a-workflow-run).
+
+## Workflow pricing
+
+Every plan includes unlimited workflows, and workflow runs don't have a separate charge. You pay for the [messages](/manage-your-account/knock-plans#message-counts) a workflow delivers, and each channel counts separately for each user. Steps that are skipped, and messages that bounce or fail, don't count.
+
+For example, an onboarding workflow that sends three emails to each of 20,000 new users delivers 60,000 messages. In one month on the Starter plan, that costs $300: the $250 plan price, plus $50 for the 10,000 messages above the included 50,000, at $0.005 each. Your email, SMS, and push providers bill you separately.
 
 ## Workflows and notification templates
 
 Each workflow you build will contain one or more [channel steps](/designing-workflows/channel-step). It's these channel steps that contain the templates that will be rendered to produce a notification sent to the recipient of the workflow run.
 
-The templates associated with a channel step **only** exist in the context of that channel step. That means that templates cannot currently be shared across workflows, or even across other channel steps within the same workflow.
+You can read more about the steps and the workflow builder in the [designing workflows docs](/designing-workflows/overview).
 
 ## Creating a workflow
 
@@ -179,15 +194,16 @@ The **Activity** tab lists a workflow's message events as they happen. See [work
 
 ### Triggering a workflow
 
-In Knock, workflows can be triggered in three different ways:
+You can trigger a workflow in these ways. A workflow with an event, audience, or schedule trigger can also be triggered by the API.
 
-- **API call**: workflows can be [triggered directly via an API call](/send-notifications/triggering-workflows/overview) to our workflow trigger endpoint. This is the most common form of integration and means that Knock is integrated into your backend codebase, usually alongside your application logic.
-- **Events**: using different [event sources](/integrations/sources/overview), you can connect Knock to CDPs such as Segment and RudderStack and map the events those systems produce to workflows that should be triggered.
-- **Schedules**: [workflows can be scheduled](/concepts/schedules) to be run for one or more recipients, in a recipient's local timezone on a one-off, or recurring basis.
+- **API call.** [Call the trigger endpoint](/send-notifications/triggering-workflows/api) from your backend, usually alongside your application logic. This is the most common way to trigger a workflow.
+- **Event.** Connect an [event source](/integrations/sources/overview), such as Segment or RudderStack, and [map its events](/send-notifications/triggering-workflows/events) to the workflows they should trigger.
+- **Audience entry.** [Trigger the workflow when a user enters an audience](/send-notifications/triggering-workflows/audiences), such as new signups or inactive users.
+- **Schedule.** [Schedule the workflow](/concepts/schedules) for one or more recipients, once or on a recurring basis, in each recipient's timezone.
 
 ### Canceling a workflow run
 
-Any triggered workflow that has an active delay or batch step can also be canceled to halt the execution of that workflow run. Workflow cancellations today must happen through the cancellation API and can only occur when a `cancellation_key` has been specified on the workflow trigger.
+To stop a run when a recipient converts, add [exit criteria](/designing-workflows/exit-criteria). To stop a run from your application, call the [cancel workflow API](/api-reference/workflows/cancel) while the run is paused, such as at a delay or batch step. The run's trigger must include a `cancellation_key`.
 
 [Read more about canceling workflows](/send-notifications/canceling-workflows)
 
@@ -220,10 +236,6 @@ You can learn more about automating workflow management in the [Knock CLI refere
 ## Frequently asked questions
 
 <AccordionGroup>
-  <Accordion title="Is there a limit to the number of workflows I can have in Knock?" anchorSlug="faq-workflow-limit">
-    No, there's no limit to the number of workflows you can have within your
-    Knock environment.
-  </Accordion>
   <Accordion title="Can I build a single workflow for all of my notification use cases?" anchorSlug="faq-single-workflow-for-all-notifications">
     It's highly recommended to build individual workflows for each use case. While it might be tempting to build a single workflow with conditional logic for all of your notification use cases that can be triggered from anywhere within your application with the same workflow `key`, modularizing your workflows by use case allows you to offer the highest level of configurability to your users via [Preferences](/concepts/preferences). Our customers also find that concise, use-case specific workflows are easier to maintain and iterate on.
 

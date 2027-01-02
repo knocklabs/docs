@@ -20,18 +20,50 @@ tags:
 section: Concepts
 ---
 
-An audience is a user segment that you can use to target users for [workflows](/concepts/workflows), [guides](/in-app-ui/guides/overview), and [broadcasts](/concepts/broadcasts). Knock supports two types of audiences: static and dynamic. Dynamic audiences are maintained in real-time based on a set of defined conditions. Static audiences are maintained via direct updates, either via a reverse ETL source such as Hightouch or Fivetran, a CSV upload, the API, or manually in the Knock dashboard.
+Audiences are Knock's feature for user segmentation. An audience is a group of users, such as trial users or customers on a paid plan, that you can target with [workflows](/concepts/workflows), [broadcasts](/concepts/broadcasts), and [guides](/concepts/guides). Dynamic audiences update themselves from conditions you set on user properties. Static audiences hold the users you add.
 
-Use audiences to:
+## How audiences work
 
-- [Trigger workflows](/send-notifications/triggering-workflows/audiences) for lifecycle messaging (such as new user signups) and transactional messaging (such as payment method updates).
-- Orchestrate branch and conditional logic within your workflows using audience membership (e.g. if a user is in a `paid users` audience, opt them out of the workflow).
-- Target users for an [in-app guide](/in-app-ui/guides/overview).
-- Send a one-time message to a specific audience with a [broadcast](/concepts/broadcasts).
+1. **Send user data to Knock.** [Identify users](/managing-recipients/identifying-recipients) from your application with the properties you want to segment on, such as `plan` or `lifecycle_stage`.
+2. **Create the audience.** Set the conditions for a [dynamic audience](#dynamic-audiences), or add users to a [static audience](#static-audiences).
+3. **Use it in your messaging.** One audience can do all of the following:
+   - [Trigger a workflow](/send-notifications/triggering-workflows/audiences) when a user enters it, such as an onboarding journey for new signups.
+   - Receive a [broadcast](/concepts/broadcasts#targeting-users-for-a-broadcast).
+   - Decide who sees a [guide](/in-app-ui/guides/create-guides#targeting).
+   - Act as a condition in a workflow, such as skipping a step for users in a `paid-users` audience.
+
+## When to use static or dynamic audiences
+
+Use a dynamic audience when the segment depends on user properties you keep in Knock. Use a static audience when another system decides who belongs, or when you have a fixed list.
+
+|                               | Dynamic audience                                              | Static audience                                                                          |
+| ----------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| **Who's in it**               | Users who match conditions you set                            | Users you add                                                                            |
+| **How it updates**            | In real time, as user properties change                       | When you add or remove users by API, CSV, reverse ETL, a workflow step, or the dashboard |
+| **Example**                   | Users whose `plan` is `trial`                                 | Users your data warehouse scores as likely to churn                                      |
+| **Triggers a workflow**       | When a user enters                                            | When a user is added                                                                     |
+| **Ends a workflow run early** | Yes, with [exit criteria](/designing-workflows/exit-criteria) | No                                                                                       |
+| **Membership by tenant**      | No                                                            | Yes. See [audiences and tenants](#audiences-and-tenants).                                |
+
+To message people one at a time about something they did, such as placing an order, you don't need an audience. [Trigger a workflow](/send-notifications/triggering-workflows/overview) from your application instead.
+
+## Audience limits
+
+- **Dynamic audiences use user properties only.** Conditions can't read [source events](/integrations/sources/overview) or [tenant](/multi-tenancy/overview) and [object](/concepts/objects) data. To segment on those, save the value as a user property or add the users to a static audience.
+- **Two user properties aren't available in conditions.** To filter on `created_at` or `updated_at`, store the value as a custom property, such as `signed_up_at`.
+- **An audience's type is fixed.** To switch between static and dynamic, create another audience.
+- **Workflows trigger on entry only.** Users who are already in the audience when you publish the workflow don't trigger it. To message them, send a broadcast.
+- **API requests take up to 1,000 members.** Split larger updates into several requests.
+- **CSV files can be up to 100 MB.** They must be saved as UTF-8.
+- **Audiences can't be edited on a [branch](/version-control/branches).** You can use them in workflows, broadcasts, and guides on a branch. Edit the audience itself on the main branch of an environment.
+
+## Audience pricing
+
+Audiences don't have a separate charge. Every plan includes static and dynamic audiences and unlimited stored user profiles. You pay for the [messages](/manage-your-account/knock-plans#message-counts) you send to an audience, and for the [guide recipients](/concepts/guides#guides-pricing) who see a guide that targets it.
+
+For example, keeping an audience of 20,000 users costs nothing. Sending that audience one email uses 20,000 messages, which fits in the 50,000 that the $250 Starter plan includes each month.
 
 ## Creating an audience
-
-An audience is either dynamic or static. You can't change its type after you create it.
 
 <GetStartedWithKnock />
 
@@ -93,7 +125,7 @@ Knock will automatically update the dynamic audience in real-time as the [user d
 
 When building a dynamic audience, you will see a real-time preview of the audience members that match the query rules you’ve created on the right side of the screen. Remember, these are **users in the current environment** that match the query rules you’ve created.
 
-Changes to dynamic audiences are [versioned](/version-control/commits), so they take effect when you publish them. If you've enabled [environments](/version-control/environments), you [promote](/version-control/commits#promoting-commits) them between environments. Audiences cannot be modified on [branches](/version-control/branches).
+Changes to dynamic audiences are [versioned](/version-control/commits), so they take effect when you publish them. If you've enabled [environments](/version-control/environments), you [promote](/version-control/commits#promoting-commits) them between environments.
 
 <Callout
   type="roadmap"
@@ -116,8 +148,8 @@ Static audiences are populated by adding users directly. You can populate a stat
 
 - **Workflows.** You can use the [update audience function](/designing-workflows/update-audience-function) in a workflow to add or remove users from a static audience.
 - **Reverse ETL support.** Audiences can be synced from [Hightouch](/integrations/sources/hightouch#sync-audiences) models and [Fivetran](/integrations/sources/fivetran#syncing-audiences-into-knock-from-fivetran) segments by configuring Knock as a sync destination. Click through to the integration-specific documentation for more information.
-- **Audiences API.** The Knock API can be used to sync audiences from any data warehouse or reverse ETL system. Create the audience in the Knock dashboard, then use the add and remove API operations to power your sync. The API is designed for batch processing and accepts payloads of up to 1,000 members at a time. For more information see the [audiences API docs](/api-reference/audiences).
-- **CSV upload.** You can upload a CSV of users to an audience. After uploading your CSV, you can map the CSV fields to the corresponding user fields in Knock. Knock will upsert the users as they are added to the audience and skip any users with malformed or missing IDs. The file must be saved as UTF-8, and the maximum size of a CSV upload is capped at 100MB.
+- **Audiences API.** The Knock API can be used to sync audiences from any data warehouse or reverse ETL system. Create the audience in the Knock dashboard, then use the add and remove API operations to power your sync. For more information see the [audiences API docs](/api-reference/audiences).
+- **CSV upload.** You can upload a CSV of users to an audience. After uploading your CSV, you can map the CSV fields to the corresponding user fields in Knock. Knock will upsert the users as they are added to the audience and skip any users with malformed or missing IDs.
 - **Manually.** You can manually add existing users to an audience in the dashboard.
 
 ## Listing audience members with the API
@@ -224,26 +256,8 @@ For more information about how audience membership is evaluated for guides eligi
     However, Knock will not retroactively trigger any audience-entry triggered workflows for users that are identified after being added to the audience.
 
   </Accordion>
-  <Accordion title="Can I create a dynamic audience from user data in Knock?" anchorSlug="faq-dynamic-audience-from-user-data">
-    Yes, you can create a dynamic audience by querying the user data in Knock. Learn more about [building a dynamic audience](/concepts/audiences#dynamic-audiences).
-  </Accordion>
-  <Accordion title="Can I use source event data to build a dynamic audience?" anchorSlug="faq-dynamic-audience-source-event-data">
-    No, currently you cannot use [source event data](/integrations/sources/overview) to build a dynamic audience. We will be adding this capability in the future. Please [get in touch](mailto:support@knock.app) if you have a specific use case for this functionality.
-  </Accordion>
-  <Accordion title="Can I use tenant or other object data to build a dynamic audience?" anchorSlug="faq-dynamic-audience-tenant-object-data">
-    No, you can currently only build dynamic audiences using user data in Knock. We will be adding support for other object data in the future, including the ability to build a list of users based on their relationship to other objects in your system (like tenants). Please [get in touch](mailto:support@knock.app) if you have a specific use case for this functionality.
-  </Accordion>
-  <Accordion title="How quickly are dynamic audiences updated?" anchorSlug="faq-dynamic-audience-update-speed">
-    Dynamic audiences are updated in real-time. Any changes to the user data in Knock will be reflected in the dynamic audience immediately. That means if you have a property `plan_type` on the user object, and you build a dynamic audience for users on the `pro` plan, setting the `plan_type` to `pro` will immediately add the user to the dynamic audience.
-  </Accordion>
   <Accordion title="Can I export more than user IDs from an audience?" anchorSlug="faq-export-more-than-ids">
     Not yet. An [export](#exporting-audience-members) includes only user IDs, plus tenant IDs for static audiences. It doesn't include user properties or other user data. To get the full user object for each member, [list the audience members with the API](#listing-audience-members-with-the-api). Please [get in touch](mailto:support@knock.app) if you have a specific use case for exporting more user data.
-  </Accordion>
-  <Accordion title="Can I use audiences on a branch?" anchorSlug="faq-audiences-on-branch">
-    While you can use an audience on a [branch](/version-control/branches) to power workflows, broadcasts, and guides, you cannot make changes to an audience on a branch. You can only make changes to an audience on the main branch of an environment.
-  </Accordion>
-  <Accordion title="Are all user properties available in the audience builder?" anchorSlug="faq-user-properties-in-audience-builder">
-    The reserved `created_at` and `updated_at` properties on user objects cannot be used in dynamic audience conditions. If you need to filter users by these values, store them as custom properties on your user objects in Knock.
   </Accordion>
   <Accordion title="How can I remove users from a static audience?" anchorSlug="faq-remove-users-from-static-audience">
     Users can be removed from a static audience in the following ways:
